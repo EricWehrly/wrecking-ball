@@ -1,6 +1,18 @@
 # Lessons learned
 
-Format: Context, Issue, Solution, Scope. Roller-ball's lessons that carry over (Godot 4.7 / Jolt): `roller-ball/.github/lessons-learned.md`.
+Format: Context, Issue, Solution, Scope. Sections after "Wrecking ball" were inherited from ball-o-guns (the copy's source). Roller-ball's lessons that carry over (Godot 4.7 / Jolt): `roller-ball/.github/lessons-learned.md`.
+
+## Wrecking ball (2026-11-08)
+
+- **Context:** recording the swing review clip with Movie Maker (`etk godot --force-windowed --write-movie ... -- --swing-demo`).
+  **Issue:** a `const` built from a non-constant call (`Transform3D(Basis.from_scale(...))`) failed to compile, so the scene loaded without its root script. The scripted demo never ran and never quit, and Movie Maker kept writing frames (2 minutes of 1080p, 250 MB) until the run was stopped.
+  **Solution:** run the scene headless with `--quit-after` first; it prints the parse error in seconds. Only then record. A scripted clip must quit itself.
+  **Scope:** any Movie Maker or screenshot run of a scene with new scripts.
+
+- **Context:** the long-reach launch of the wrecking ball.
+  **Issue:** releasing the ball straight forward and letting a taut chain catch it at full length stops it dead: almost all of its velocity points away from the hand, and the constraint removes exactly that.
+  **Solution:** make the launch a kinematic sweep. The chain pays out toward full reach while the ball keeps its boosted speed along the orbit, so it arcs across the front (`SwingSim._step_sweep`).
+  **Scope:** tethered swings and grapples where "big swing" means an arc, not a throw.
 
 ## Milestone 1.1: Phantom Camera and GUIDE against bog (2026-11-05)
 

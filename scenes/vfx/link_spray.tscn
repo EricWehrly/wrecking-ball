@@ -1,0 +1,12 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/vfx/link_spray.gd" id="1_script"]
+
+[node name="LinkSpray" type="Node3D"]
+script = ExtResource("1_script")
+
+[node name="Links" type="MultiMeshInstance3D" parent="."]
+cast_shadow = 1
+
+[node name="Glints" type="MultiMeshInstance3D" parent="."]
+cast_shadow = 0

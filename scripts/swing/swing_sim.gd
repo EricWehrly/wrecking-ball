@@ -1,0 +1,202 @@
+class_name SwingSim
+extends RefCounted
+## The wrecking ball on its chain, held in one hand. Kinematic: a position, a velocity and a
+## chain-length constraint to the hand; no engine physics. The only pull is the raft's radial
+## settle (toward the raft centre), which makes an idle ball hang below the hand like a pendulum.
+##
+## Modes, advanced by `press()` (left click):
+## - FLAIL: the ball trails the hand on a short chain and goes wherever the hand drags it.
+## - SPIN (press from FLAIL or REEL): the ball is pulled onto an orbit around the hand in the
+##   hand's tangent plane, and spools up. Moving the hand carries the orbit with it.
+## - ARMED (press while spinning): still spinning; launches at the first point in the orbit where
+##   the ball's velocity faces `forward`, so a launch always starts forward.
+## - FLIGHT: the big swing. The chain pays out toward `reach_length` while the ball keeps its
+##   boosted speed along the orbit, so it sweeps a wide arc around the hand (for a counter-clockwise
+##   spin: from the right, across the front, to the left). A taut chain alone would kill a straight
+##   release at full length, so the sweep is kinematic, like the spin.
+## - REEL: the chain shortens back to `flail_length`, then FLAIL.
+
+enum Mode { FLAIL, SPIN, ARMED, FLIGHT, REEL }
+
+var flail_length := 1.6
+var spin_radius := 2.0
+var reach_length := 11.0
+## Radians per second at full spin.
+var spin_rate_max := 9.5
+var spin_spool_seconds := 0.9
+## How fast the ball is drawn onto the spin orbit (per second).
+var spin_capture_rate := 8.0
+var release_tolerance_degrees := 14.0
+var launch_boost := 1.3
+## How fast the chain pays out toward `reach_length` during the sweep (per second).
+var payout_rate := 6.0
+## Pull toward the raft centre in FLAIL and REEL (m/s^2).
+var settle_acceleration := 12.0
+var flail_damping := 0.8
+var flight_damping := 0.15
+var reel_damping := 2.0
+var sweep_seconds := 1.3
+var reel_speed := 9.0
+var max_ball_speed := 45.0
+
+var mode := Mode.FLAIL
+var ball_position := Vector3.ZERO
+var ball_velocity := Vector3.ZERO
+var chain_length := 1.6
+## Signed, radians per second about the hand's up (positive = counter-clockwise seen from above).
+var spin_rate := 0.0
+var chain_taut := false
+var flight_time := 0.0
+var launches := 0
+
+var _press_queued := false
+var _last_hand := Vector3.ZERO
+var _has_last_hand := false
+var _sweep_speed := 0.0
+
+
+func reset(hand: Vector3, rest_position: Vector3) -> void:
+	mode = Mode.FLAIL
+	ball_position = rest_position
+	ball_velocity = Vector3.ZERO
+	chain_length = flail_length
+	spin_rate = 0.0
+	_press_queued = false
+	_last_hand = hand
+	_has_last_hand = true
+
+
+func press() -> void:
+	_press_queued = true
+
+
+func is_spinning() -> bool:
+	return mode == Mode.SPIN or mode == Mode.ARMED
+
+
+func ball_speed() -> float:
+	return ball_velocity.length()
+
+
+## One tick. `forward` is where a launch should go (flattened onto the hand's tangent plane).
+func step(delta: float, hand: Vector3, raft_center: Vector3, forward: Vector3) -> void:
+	if delta <= 0.0:
+		return
+	var hand_velocity := (hand - _last_hand) / delta if _has_last_hand else Vector3.ZERO
+	_last_hand = hand
+	_has_last_hand = true
+	var up := (hand - raft_center).normalized()
+	_consume_press(hand, up)
+	match mode:
+		Mode.FLAIL:
+			_step_tethered(delta, hand, hand_velocity, raft_center, flail_damping)
+		Mode.SPIN, Mode.ARMED:
+			_step_spin(delta, hand, up, forward)
+		Mode.FLIGHT:
+			_step_sweep(delta, hand, up)
+		Mode.REEL:
+			chain_length = move_toward(chain_length, flail_length, reel_speed * delta)
+			_step_tethered(delta, hand, hand_velocity, raft_center, reel_damping)
+			if is_equal_approx(chain_length, flail_length):
+				mode = Mode.FLAIL
+	ball_velocity = ball_velocity.limit_length(max_ball_speed)
+
+
+func _consume_press(hand: Vector3, up: Vector3) -> void:
+	if not _press_queued:
+		return
+	_press_queued = false
+	match mode:
+		Mode.FLAIL, Mode.REEL:
+			_start_spin(hand, up)
+		Mode.SPIN:
+			mode = Mode.ARMED
+
+
+func _start_spin(hand: Vector3, up: Vector3) -> void:
+	var offset := ball_position - hand
+	var angular_momentum := up.dot(offset.cross(ball_velocity))
+	var direction := 1.0 if angular_momentum >= -0.5 else -1.0
+	var planar_distance := maxf(RaftFrame.tangent(offset, up).dot(offset), 0.25)
+	var carried_rate := absf(angular_momentum) / (planar_distance * planar_distance)
+	spin_rate = direction * minf(carried_rate, spin_rate_max)
+	mode = Mode.SPIN
+	chain_length = maxf(flail_length, spin_radius)
+
+
+func _step_spin(delta: float, hand: Vector3, up: Vector3, forward: Vector3) -> void:
+	var offset := ball_position - hand
+	var vertical := offset.dot(up)
+	var planar := offset - up * vertical
+	var direction := planar.normalized() if planar.length_squared() > 1e-6 else RaftFrame.tangent(forward, up).cross(up)
+	var spin_sign := signf(spin_rate) if spin_rate != 0.0 else 1.0
+	spin_rate = move_toward(spin_rate, spin_sign * spin_rate_max, spin_rate_max / spin_spool_seconds * delta)
+	direction = direction.rotated(up, spin_rate * delta)
+	var capture := 1.0 - exp(-spin_capture_rate * delta)
+	var radius := lerpf(planar.length(), spin_radius, capture)
+	var height := lerpf(vertical, 0.0, capture)
+	var next_position := hand + direction * radius + up * height
+	ball_velocity = (next_position - ball_position) / delta
+	ball_position = next_position
+	chain_taut = true
+	if mode == Mode.ARMED and _faces_forward(direction, up, forward, spin_sign):
+		_launch()
+
+
+func _faces_forward(direction: Vector3, up: Vector3, forward: Vector3, spin_sign: float) -> bool:
+	var flat_forward := RaftFrame.tangent(forward, up)
+	if flat_forward == Vector3.ZERO:
+		return true
+	var travel := up.cross(direction) * spin_sign
+	return travel.dot(flat_forward) >= cos(deg_to_rad(release_tolerance_degrees))
+
+
+func _launch() -> void:
+	_sweep_speed = absf(spin_rate) * spin_radius * launch_boost
+	mode = Mode.FLIGHT
+	flight_time = 0.0
+	launches += 1
+
+
+func _step_sweep(delta: float, hand: Vector3, up: Vector3) -> void:
+	flight_time += delta
+	var offset := ball_position - hand
+	var vertical := offset.dot(up)
+	var planar := offset - up * vertical
+	var radius := lerpf(planar.length(), reach_length, 1.0 - exp(-payout_rate * delta))
+	_sweep_speed *= exp(-flight_damping * delta)
+	var direction := planar.normalized() if planar.length_squared() > 1e-6 else up.cross(Vector3.FORWARD).normalized()
+	var spin_sign := signf(spin_rate) if spin_rate != 0.0 else 1.0
+	direction = direction.rotated(up, spin_sign * _sweep_speed / maxf(radius, 0.5) * delta)
+	var next_position := hand + direction * radius + up * lerpf(vertical, 0.0, 1.0 - exp(-4.0 * delta))
+	ball_velocity = (next_position - ball_position) / delta
+	ball_position = next_position
+	chain_length = radius
+	chain_taut = true
+	if flight_time >= sweep_seconds:
+		spin_rate = 0.0
+		mode = Mode.REEL
+
+
+func _step_tethered(delta: float, hand: Vector3, hand_velocity: Vector3, raft_center: Vector3, damping: float) -> void:
+	var toward_center := (raft_center - ball_position).normalized()
+	ball_velocity += toward_center * settle_acceleration * delta
+	ball_velocity *= exp(-damping * delta)
+	ball_position += ball_velocity * delta
+	chain_taut = _apply_chain(hand, hand_velocity)
+
+
+## Keeps the ball within `chain_length` of the hand. A taut chain removes only the ball's speed
+## away from the hand (relative to the hand's own motion), so a yank drags the ball along and a
+## sweep keeps its tangential speed. Returns whether the chain is taut.
+func _apply_chain(hand: Vector3, hand_velocity: Vector3) -> bool:
+	var offset := ball_position - hand
+	var distance := offset.length()
+	if distance <= chain_length or distance < 1e-6:
+		return false
+	var normal := offset / distance
+	ball_position = hand + normal * chain_length
+	var outward := (ball_velocity - hand_velocity).dot(normal)
+	if outward > 0.0:
+		ball_velocity -= normal * outward
+	return true

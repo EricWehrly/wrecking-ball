@@ -1,0 +1,47 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/vfx/water_splash.gd" id="1_script"]
+[ext_resource type="Shader" path="res://shaders/vfx_splash_crown.gdshader" id="2_crown"]
+[ext_resource type="Shader" path="res://shaders/vfx_foam.gdshader" id="3_foam"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_crown"]
+shader = ExtResource("2_crown")
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_crown"]
+material = SubResource("ShaderMaterial_crown")
+top_radius = 1.0
+bottom_radius = 0.6
+height = 1.0
+radial_segments = 28
+rings = 1
+cap_top = false
+cap_bottom = false
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_foam"]
+shader = ExtResource("3_foam")
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_foam"]
+material = SubResource("ShaderMaterial_foam")
+size = Vector2(2, 2)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_ripple"]
+size = Vector2(2, 2)
+
+[node name="WaterSplash" type="Node3D"]
+script = ExtResource("1_script")
+
+[node name="Crown" type="MeshInstance3D" parent="."]
+cast_shadow = 0
+mesh = SubResource("CylinderMesh_crown")
+
+[node name="Foam" type="MeshInstance3D" parent="."]
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_foam")
+
+[node name="RippleNear" type="MeshInstance3D" parent="."]
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_ripple")
+
+[node name="RippleFar" type="MeshInstance3D" parent="."]
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_ripple")

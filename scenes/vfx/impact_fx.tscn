@@ -1,0 +1,22 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/vfx/impact_fx.gd" id="1_script"]
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_ring"]
+size = Vector2(2, 2)
+
+[node name="ImpactFx" type="Node3D"]
+script = ExtResource("1_script")
+
+[node name="Ring" type="MeshInstance3D" parent="."]
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_ring")
+
+[node name="Flash" type="MeshInstance3D" parent="."]
+cast_shadow = 0
+
+[node name="Light" type="OmniLight3D" parent="."]
+light_color = Color(1, 0.85, 0.6, 1)
+light_energy = 0.0
+shadow_enabled = false
+omni_range = 5.0
