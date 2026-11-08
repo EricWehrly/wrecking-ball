@@ -1,0 +1,30 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/environment/colosseum_preview.gd" id="1_preview"]
+[ext_resource type="PackedScene" path="res://scenes/environment/drowned_colosseum.tscn" id="2_colosseum"]
+
+[sub_resource type="SphereMesh" id="SphereMesh_raft"]
+radius = 6.0
+height = 12.0
+radial_segments = 48
+rings = 24
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_raft"]
+albedo_color = Color(0.32, 0.3, 0.28, 1)
+metallic = 0.7
+roughness = 0.45
+
+[node name="ColosseumPreview" type="Node3D"]
+script = ExtResource("1_preview")
+
+[node name="DrownedColosseum" parent="." instance=ExtResource("2_colosseum")]
+
+[node name="RaftStandIn" type="MeshInstance3D" parent="."]
+mesh = SubResource("SphereMesh_raft")
+surface_material_override/0 = SubResource("StandardMaterial3D_raft")
+
+[node name="Camera3D" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.97, 0.243, 0, -0.243, 0.97, 0, 12, 9)
+current = true
+fov = 70.0
+far = 1500.0

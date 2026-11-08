@@ -1,0 +1,9 @@
+[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+
+[ext_resource type="Shader" path="res://shaders/env_velarium.gdshader" id="1_velarium"]
+
+[resource]
+shader = ExtResource("1_velarium")
+shader_parameter/wave_amplitude = 0.18
+shader_parameter/wave_speed = 1.1
+shader_parameter/translucency = 0.6

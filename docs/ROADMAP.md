@@ -6,20 +6,24 @@ Status as of 2026-11-08. Order is priority; first incomplete item is next. Detai
 
 ### Milestone 1.0: Foundation
 - ✅ Repo from ball-o-guns `285d57e`, toolkit `831acbe`, private GitHub remote
-- 🔄 Plan ([PLAN.md](PLAN.md)); open questions waiting on you
+- ✅ Plan ([PLAN.md](PLAN.md)); open questions still waiting on you
 - 🔮 Trim bog-only systems (guns, dimensions, altar, track generator, rolling ball), rename `Bog*`
 
 ### Milestone 1.1: Raft and walking
-- 🔮 `RaftFrame` (radial up and height, no engine gravity)
-- 🔮 Greybox raft of chain-link cells
-- 🔮 Kinematic player walker, camera with radial up
+- ✅ `RaftFrame` (radial up and height, no engine gravity)
+- ✅ Raft of chain links (`RaftLinks`, first-pass look, not greybox)
+- ✅ Kinematic player walker, camera with radial up (bog's `OrbitShotDriver` via `gravity_frame()`)
+- 🔮 Walking feel, camera feel (your call)
 
 ### Milestone 1.2: Ball and chain
-- 🔮 Hand from mouse; flail, spin, launch
-- 🔮 Video of spin, carry behind the head, long-reach launch
-- 🔮 Raft strikes: link spray, mass loss by side
+- ✅ Hand from mouse; flail, spin, launch (kinematic sweep); GUIDE swing context
+- ✅ Video of spin, carry behind the head, long-reach launch (`-- --swing-demo`)
+- 🔄 Raft strikes: link spray and mass loss by side wired (`RaftStrikes`); no mass consequence yet (open question)
+- 🔄 First-pass VFX (spray, impact, splash, trail, chain rattle); in-arena tuning not done
 
 ### Milestone 1.3: Enemies
+- ✅ Arena cast from MakeHuman: player, thug, netter, brute ([CHARACTERS.md](CHARACTERS.md)); player arms posed by IK
+- 🔮 Leg IK and stepping on the curved shell
 - 🔮 MakeHuman walker enemies, melee, health
 - 🔮 Ball damage and knockback; kill or knock-off into ragdoll
 
@@ -31,7 +35,8 @@ Status as of 2026-11-08. Order is priority; first incomplete item is next. Detai
 - 🔮 Score, persisted high score, game over
 
 ## Phase 2: "One more run"
-- 🔮 Shop and weapon upgrades; more enemy types; procedural animation polish; drowned-colosseum look
+- 🔄 Drowned-colosseum look: first pass (arcades, water, vines, audience with flowers, curtain gate)
+- 🔮 Shop and weapon upgrades; more enemy types; procedural animation polish
 
 ---
 **Signature**: O2

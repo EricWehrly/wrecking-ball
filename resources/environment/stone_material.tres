@@ -1,0 +1,16 @@
+[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+
+[ext_resource type="Shader" path="res://shaders/env_stone.gdshader" id="1_stone"]
+
+[resource]
+shader = ExtResource("1_stone")
+shader_parameter/travertine_light = Color(0.86, 0.78, 0.63, 1)
+shader_parameter/travertine_dark = Color(0.67, 0.57, 0.43, 1)
+shader_parameter/grime_color = Color(0.33, 0.3, 0.25, 1)
+shader_parameter/moss_color = Color(0.3, 0.4, 0.12, 1)
+shader_parameter/algae_color = Color(0.12, 0.21, 0.12, 1)
+shader_parameter/water_level = -3.0
+shader_parameter/wet_band = 0.9
+shader_parameter/block_size = Vector2(2.1, 0.74)
+shader_parameter/moss_coverage = 0.5
+shader_parameter/grime_strength = 0.6

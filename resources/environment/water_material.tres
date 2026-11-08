@@ -1,0 +1,50 @@
+[gd_resource type="ShaderMaterial" load_steps=6 format=3]
+
+[ext_resource type="Shader" path="res://shaders/env_water.gdshader" id="1_water"]
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_a"]
+noise_type = 1
+seed = 11
+frequency = 0.012
+fractal_octaves = 4
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_a"]
+width = 512
+height = 512
+seamless = true
+as_normal_map = true
+bump_strength = 6.0
+noise = SubResource("FastNoiseLite_a")
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_b"]
+noise_type = 1
+seed = 29
+frequency = 0.02
+fractal_octaves = 3
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_b"]
+width = 256
+height = 256
+seamless = true
+as_normal_map = true
+bump_strength = 4.0
+noise = SubResource("FastNoiseLite_b")
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_water")
+shader_parameter/ripple_normal_a = SubResource("NoiseTexture2D_a")
+shader_parameter/ripple_normal_b = SubResource("NoiseTexture2D_b")
+shader_parameter/shallow_color = Color(0.2, 0.42, 0.36, 1)
+shader_parameter/deep_color = Color(0.05, 0.22, 0.21, 1)
+shader_parameter/edge_band_color = Color(0.07, 0.14, 0.09, 1)
+shader_parameter/foam_color = Color(0.9, 0.92, 0.86, 1)
+shader_parameter/murk_depth = 2.4
+shader_parameter/clarity_depth = 1.2
+shader_parameter/min_alpha = 0.45
+shader_parameter/foam_width = 0.35
+shader_parameter/edge_band_width = 1.4
+shader_parameter/ripple_strength = 0.55
+shader_parameter/glint_strength = 5.0
+shader_parameter/glint_tilt = 3.5
+shader_parameter/glint_sharpness = 260.0

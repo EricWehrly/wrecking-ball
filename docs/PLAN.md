@@ -1,6 +1,6 @@
 # Plan: Wrecking Ball
 
-Status: **draft 2026-11-08, awaiting your answers to [open questions](#open-questions).** Work proceeds on the parts that don't depend on them (raft frame, swing greybox).
+Status: **2026-11-08: M1.1 and most of M1.2 built (raft sandbox, swing, first-pass visuals); awaiting your answers to [open questions](#open-questions).**
 
 ## Pitch (from you, 2026-11-08)
 
@@ -25,7 +25,7 @@ Status: **draft 2026-11-08, awaiting your answers to [open questions](#open-ques
 - The **hand** holding the chain is raised. Mouse motion moves it like the mouse moves on the desk: mouse X/Y map to the tangent plane's right/forward at the player, measured at the point on the raft surface straight below the hand. The cursor is captured.
 - **Flail** (default): the ball trails the hand on its chain and goes wherever the mouse drags it.
 - **Left-click** starts a **spin**: the ball orbits the hand in the tangent plane. Moving the mouse moves the spin's centre (the hand), so the spin can be carried around behind the head.
-- **Left-click while spinning** sends the ball **forward**: the release waits for the point in the orbit where the ball's velocity faces forward, the chain pays out to its long reach, and the ball sweeps a big arc. It then reels back to flail length.
+- **Left-click while spinning** sends the ball **forward**: the launch waits for the point in the orbit where the ball's velocity faces forward, then the chain pays out to its long reach (11 m) while the ball keeps its speed, sweeping a big arc (right, front, left for the default counter-clockwise spin). It then reels back to flail length. A straight release caught by a taut chain stops dead at full length, so the sweep is kinematic ([lessons](../.github/lessons-learned.md#wrecking-ball-2026-11-08)).
 - `WASD` walks. Camera: bog's gravity-frame-aware Phantom orbit shot, up = the player's radial up; it follows on its own since the mouse belongs to the hand.
 - Target to prove (and recorded for review): **spin up, carry the spin behind the head, launch a big long-reach swing.**
 - My earlier take, for comparison: [INPUT_TAKE_CLAUDE.md](INPUT_TAKE_CLAUDE.md). Gamepad comes after mouse + keyboard feels right.
@@ -73,7 +73,10 @@ Shop and weapon upgrades, more enemy types, procedural animation polish, arena l
 3. **Raft damage on purpose:** is hitting your own raft only a penalty, or a tool (shed mass, move faster)?
 4. **Walking under the raft:** can the player walk all the way around the sphere (camera flips with them), or is play limited to the upper half?
 5. **Health per room:** reset to full each room, or carry over (and letters of encouragement matter more)?
-6. **Characters:** player and enemy archetypes (gladiator classes? retiarius with net, murmillo with shield?) and which clothing option above.
+6. **Characters:** first pass is option 2 (gear built in Blender, skinned to the rig): player, thug, netter, brute ([CHARACTERS.md](CHARACTERS.md)). Right archetypes and look?
+7. **Sweep plane:** the spin and the long sweep stay in the hand's tangent plane. On a 6 m raft that plane clears the shell at 11 m, so the long sweep hits things beyond the raft (floaters, enemies coming in), not enemies standing on the far side of the shell. Should the sweep dip to hug the raft's curve?
+8. **UI on a bright sky:** bog's UI standard assumes a dark sky (`test_ui_theme_contrast` fails on the midday arena). Backed panels for all HUD text, or a different theme?
+9. **Spin direction:** always counter-clockwise from above (launch sweeps right to left), or from how the mouse is moving when the spin starts?
 
 ---
 **Signature**: P1 O2
