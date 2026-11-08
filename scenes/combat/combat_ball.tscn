@@ -1,0 +1,11 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/guns/gun_ball.tscn" id="1_ball"]
+[ext_resource type="Script" path="res://scripts/combat/combat_controller.gd" id="2_controller"]
+[ext_resource type="Resource" path="res://resources/combat/targeting_default.tres" id="3_targeting"]
+
+[node name="CombatBall" instance=ExtResource("1_ball")]
+
+[node name="CombatController" type="Node" parent="."]
+script = ExtResource("2_controller")
+targeting = ExtResource("3_targeting")

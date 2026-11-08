@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ControlScheme" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/controls/control_scheme.gd" id="1_scheme"]
+
+[resource]
+script = ExtResource("1_scheme")
+scheme_name = "Arcade"
+description = "Fast and responsive arcade-style controls"
+acceleration = 40.0
+max_speed = 25.0
+friction = 0.5
+brake_force = 50.0
+air_control = 0.5
+gravity_scale = 1.0
+angular_damping = 0.3
+turn_responsiveness = 1.5
+default_bounce = 0.4
+super_bounce_multiplier = 2.5
+control_mode = 0

@@ -1,0 +1,22 @@
+<svg height="128" width="128" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="ballGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#FF6B6B;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#C44D4D;stop-opacity:1" />
+    </linearGradient>
+    <linearGradient id="grassGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#7BC950;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#4A9030;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+  <!-- Sky background -->
+  <rect width="128" height="128" fill="#87CEEB"/>
+  <!-- Ground -->
+  <ellipse cx="64" cy="110" rx="60" ry="20" fill="url(#grassGrad)"/>
+  <!-- Ball -->
+  <circle cx="64" cy="55" r="35" fill="url(#ballGrad)"/>
+  <!-- Ball shine -->
+  <ellipse cx="50" cy="42" rx="12" ry="8" fill="white" opacity="0.4"/>
+  <!-- Ball shadow -->
+  <ellipse cx="64" cy="105" rx="25" ry="8" fill="black" opacity="0.2"/>
+</svg>

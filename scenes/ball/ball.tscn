@@ -1,0 +1,96 @@
+[gd_scene load_steps=13 format=3 uid="uid://ball_scene"]
+
+[ext_resource type="Script" path="res://scripts/ball/ball.gd" id="1_ball"]
+[ext_resource type="Script" path="res://scripts/ball/forward_indicator.gd" id="2_indicator"]
+[ext_resource type="Script" path="res://scripts/ball/ball_visual.gd" id="3_visual"]
+[ext_resource type="Shader" path="res://shaders/ball_magnet.gdshader" id="4_magnet"]
+[ext_resource type="Script" path="res://scripts/ui/world_label.gd" id="world_label"]
+
+[sub_resource type="PhysicsMaterial" id="PhysicsMaterial_ball"]
+friction = 0.5
+bounce = 0.5
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_ball"]
+radius = 0.5
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_bounce"]
+emission_shape = 1
+emission_sphere_radius = 0.5
+direction = Vector3(0, 1, 0)
+spread = 45.0
+initial_velocity_min = 2.0
+initial_velocity_max = 4.0
+gravity = Vector3(0, -9.8, 0)
+
+[sub_resource type="SphereMesh" id="SphereMesh_particle_bounce"]
+radius = 0.1
+height = 0.2
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_perfect"]
+emission_shape = 1
+emission_sphere_radius = 0.5
+direction = Vector3(0, 1, 0)
+spread = 60.0
+initial_velocity_min = 3.0
+initial_velocity_max = 6.0
+gravity = Vector3(0, -9.8, 0)
+
+[sub_resource type="SphereMesh" id="SphereMesh_particle_perfect"]
+radius = 0.15
+height = 0.3
+
+[sub_resource type="SphereMesh" id="SphereMesh_ball"]
+radius = 0.5
+height = 1.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_ball"]
+shader = ExtResource("4_magnet")
+
+[node name="Ball" type="RigidBody3D" groups=["ball", "characters"]]
+mass = 1.0
+physics_material_override = SubResource("PhysicsMaterial_ball")
+continuous_cd = true
+contact_monitor = true
+max_contacts_reported = 4
+script = ExtResource("1_ball")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+shape = SubResource("SphereShape3D_ball")
+
+[node name="BounceParticles" type="GPUParticles3D" parent="."]
+emitting = false
+amount = 16
+lifetime = 0.5
+one_shot = true
+explosiveness = 0.8
+visibility_aabb = AABB(-2, -2, -2, 4, 4, 4)
+process_material = SubResource("ParticleProcessMaterial_bounce")
+draw_pass_1 = SubResource("SphereMesh_particle_bounce")
+
+[node name="PerfectJumpParticles" type="GPUParticles3D" parent="."]
+emitting = false
+amount = 32
+lifetime = 0.8
+one_shot = true
+explosiveness = 0.9
+visibility_aabb = AABB(-3, -3, -3, 6, 6, 6)
+process_material = SubResource("ParticleProcessMaterial_perfect")
+draw_pass_1 = SubResource("SphereMesh_particle_perfect")
+
+[node name="FeedbackLabel" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.0, 0)
+visible = false
+billboard = 1
+no_depth_test = true
+shaded = false
+script = ExtResource("world_label")
+color_role = &"warning"
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="."]
+mesh = SubResource("SphereMesh_ball")
+surface_material_override/0 = SubResource("ShaderMaterial_ball")
+script = ExtResource("3_visual")
+
+[node name="GroundRay" type="RayCast3D" parent="."]
+target_position = Vector3(0, -0.6, 0)
+enabled = true

@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="WaveDef" load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/wave_def.gd" id="1_wave"]
+[ext_resource type="Script" path="res://scripts/combat/wave_entry.gd" id="2_entry"]
+[ext_resource type="Resource" path="res://resources/combat/enemy_chaser.tres" id="3_chaser"]
+[ext_resource type="Resource" path="res://resources/combat/enemy_shooter.tres" id="4_shooter"]
+
+[sub_resource type="Resource" id="Resource_e1"]
+script = ExtResource("2_entry")
+enemy = ExtResource("3_chaser")
+count = 6
+
+[sub_resource type="Resource" id="Resource_e2"]
+script = ExtResource("2_entry")
+enemy = ExtResource("4_shooter")
+count = 2
+
+[resource]
+script = ExtResource("1_wave")
+entries = Array[ExtResource("2_entry")]([SubResource("Resource_e1"), SubResource("Resource_e2")])
+spawn_interval = 0.8
+intermission_seconds = 5.0

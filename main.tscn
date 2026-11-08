@@ -1,0 +1,121 @@
+[gd_scene load_steps=22 format=3 uid="uid://dp8mcok11njnu"]
+
+[ext_resource type="Script" uid="uid://nn1p0526dbwn" path="res://scripts/main.gd" id="1_main"]
+[ext_resource type="PackedScene" path="res://scenes/combat/combat_ball.tscn" id="2_ball"]
+[ext_resource type="PackedScene" path="res://scenes/camera/player_camera_rig.tscn" id="3_camera"]
+[ext_resource type="PackedScene" path="res://scenes/environment/field.tscn" id="4_ground"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="5_hud"]
+[ext_resource type="PackedScene" path="res://scenes/ui/pause_menu.tscn" id="6_pause"]
+[ext_resource type="PackedScene" path="res://scenes/ui/settings_panel.tscn" id="7_settings"]
+[ext_resource type="PackedScene" path="res://scenes/ui/debug_menu.tscn" id="8_debug"]
+[ext_resource type="Script" path="res://scripts/ball/forward_indicator.gd" id="9_indicator"]
+[ext_resource type="PackedScene" path="res://scenes/ui/dev_readout.tscn" id="10_dev_readout"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud_readout.tscn" id="11_hud_readout"]
+[ext_resource type="Script" path="res://scripts/combat/wave_spawner.gd" id="12_spawner"]
+[ext_resource type="Script" path="res://scripts/combat/gun_dropper.gd" id="13_dropper"]
+[ext_resource type="Script" path="res://scripts/combat/wave_def.gd" id="14_wave_script"]
+[ext_resource type="Resource" path="res://resources/combat/wave_1.tres" id="15_wave1"]
+[ext_resource type="Resource" path="res://resources/combat/wave_2.tres" id="16_wave2"]
+[ext_resource type="Resource" path="res://resources/combat/wave_3.tres" id="17_wave3"]
+[ext_resource type="Script" path="res://scripts/debug/sandbox_overlays.gd" id="18_overlays"]
+[ext_resource type="Script" path="res://scripts/ui/gameplay_mouse.gd" id="19_mouse"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_sky"]
+sky_top_color = Color(0.05, 0.07, 0.12, 1)
+sky_horizon_color = Color(0.1, 0.13, 0.2, 1)
+ground_bottom_color = Color(0.04, 0.05, 0.07, 1)
+ground_horizon_color = Color(0.09, 0.11, 0.15, 1)
+ground_curve = 0.05
+
+[sub_resource type="Sky" id="Sky_env"]
+sky_material = SubResource("ProceduralSkyMaterial_sky")
+
+[sub_resource type="Environment" id="Environment_world"]
+background_mode = 2
+sky = SubResource("Sky_env")
+ambient_light_source = 3
+ambient_light_color = Color(0.8, 0.85, 0.9, 1)
+ambient_light_energy = 0.6
+tonemap_mode = 2
+ssao_enabled = true
+glow_enabled = true
+glow_intensity = 0.25
+
+[node name="Main" type="Node3D"]
+script = ExtResource("1_main")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_world")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866025, -0.353553, 0.353553, 0, 0.707107, 0.707107, -0.5, -0.612372, 0.612372, 0, 10, 0)
+light_color = Color(1, 0.98, 0.92, 1)
+light_energy = 1.1
+shadow_enabled = true
+shadow_bias = 0.05
+directional_shadow_max_distance = 150.0
+
+[node name="Field" parent="." instance=ExtResource("4_ground")]
+
+[node name="TrackHolder" type="Node3D" parent="."]
+
+[node name="Ball" parent="." instance=ExtResource("2_ball")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+
+[node name="ForwardIndicator" type="Node3D" parent="."]
+script = ExtResource("9_indicator")
+
+[node name="CameraRig" parent="." instance=ExtResource("3_camera")]
+
+[node name="Spawner" type="Node" parent="."]
+script = ExtResource("12_spawner")
+waves = Array[ExtResource("14_wave_script")]([ExtResource("15_wave1"), ExtResource("16_wave2"), ExtResource("17_wave3")])
+auto_start = false
+
+[node name="Dropper" type="Node" parent="."]
+script = ExtResource("13_dropper")
+
+[node name="Overlays" type="Node" parent="."]
+script = ExtResource("18_overlays")
+
+[node name="GameplayMouse" type="Node" parent="."]
+script = ExtResource("19_mouse")
+
+[node name="HUD" parent="." instance=ExtResource("5_hud")]
+
+[node name="Readouts" type="CanvasLayer" parent="."]
+
+[node name="StatusReadout" parent="Readouts" instance=ExtResource("10_dev_readout")]
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 12.0
+offset_top = -12.0
+offset_bottom = -12.0
+grow_vertical = 0
+
+[node name="HintReadout" parent="Readouts" instance=ExtResource("11_hud_readout")]
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -12.0
+offset_top = -12.0
+offset_right = -12.0
+offset_bottom = -12.0
+grow_horizontal = 0
+grow_vertical = 0
+
+[node name="Text" parent="Readouts/HintReadout" index="0"]
+theme_type_variation = &"SmallLabel"
+text = "0  key help"
+
+[node name="PauseMenu" parent="." instance=ExtResource("6_pause")]
+
+[node name="SettingsPanel" parent="." instance=ExtResource("7_settings")]
+
+[node name="DebugMenu" parent="." instance=ExtResource("8_debug")]
+
+[node name="OverlayLayer" type="CanvasLayer" parent="."]
+layer = 10

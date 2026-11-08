@@ -1,0 +1,5 @@
+[submodule "lib/edub-toolkit"]
+	path = lib/edub-toolkit
+	url = https://github.com/EricWehrly/edub-toolkit.git
+	branch = main
+	ignore = dirty

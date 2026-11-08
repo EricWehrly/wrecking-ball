@@ -1,0 +1,155 @@
+[gd_scene load_steps=3 format=3 uid="uid://settings_panel_scene"]
+
+[ext_resource type="PackedScene" path="res://scenes/ui/ui_overlay.tscn" id="1_base"]
+[ext_resource type="Script" path="res://scripts/ui/settings_panel.gd" id="2_settings"]
+
+[node name="SettingsPanel" instance=ExtResource("1_base")]
+process_mode = 3
+visible = false
+script = ExtResource("2_settings")
+
+[node name="Panel" parent="Center" index="0"]
+custom_minimum_size = Vector2(600, 500)
+
+[node name="Content" type="VBoxContainer" parent="Center/Panel" index="0"]
+layout_mode = 2
+
+[node name="HeaderContainer" type="HBoxContainer" parent="Center/Panel/Content"]
+layout_mode = 2
+
+[node name="TitleLabel" type="Label" parent="Center/Panel/Content/HeaderContainer"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "SETTINGS"
+theme_type_variation = &"TitleLabel"
+
+[node name="CloseButton" type="Button" parent="Center/Panel/Content/HeaderContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "×"
+
+[node name="Separator1" type="HSeparator" parent="Center/Panel/Content"]
+layout_mode = 2
+
+[node name="TabContainer" type="TabContainer" parent="Center/Panel/Content"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Controls" type="VBoxContainer" parent="Center/Panel/Content/TabContainer"]
+layout_mode = 2
+
+[node name="ControlModeLabel" type="Label" parent="Center/Panel/Content/TabContainer/Controls"]
+layout_mode = 2
+text = "Control Mode:"
+
+[node name="ControlModeOption" type="OptionButton" parent="Center/Panel/Content/TabContainer/Controls"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="AccelerationLabel" type="Label" parent="Center/Panel/Content/TabContainer/Controls"]
+layout_mode = 2
+text = "Acceleration: 15.0"
+
+[node name="AccelerationSlider" type="HSlider" parent="Center/Panel/Content/TabContainer/Controls"]
+unique_name_in_owner = true
+layout_mode = 2
+min_value = 5.0
+max_value = 50.0
+value = 15.0
+
+[node name="MaxSpeedLabel" type="Label" parent="Center/Panel/Content/TabContainer/Controls"]
+layout_mode = 2
+text = "Max Speed: 20.0"
+
+[node name="MaxSpeedSlider" type="HSlider" parent="Center/Panel/Content/TabContainer/Controls"]
+unique_name_in_owner = true
+layout_mode = 2
+min_value = 5.0
+max_value = 40.0
+value = 20.0
+
+[node name="Graphics" type="VBoxContainer" parent="Center/Panel/Content/TabContainer"]
+visible = false
+layout_mode = 2
+
+[node name="ShadowsLabel" type="Label" parent="Center/Panel/Content/TabContainer/Graphics"]
+layout_mode = 2
+text = "Shadow Settings"
+theme_type_variation = &"HeaderLabel"
+
+[node name="HSeparator" type="HSeparator" parent="Center/Panel/Content/TabContainer/Graphics"]
+layout_mode = 2
+
+[node name="BallShadowCheck" type="CheckBox" parent="Center/Panel/Content/TabContainer/Graphics"]
+unique_name_in_owner = true
+layout_mode = 2
+button_pressed = true
+text = "Ball Casts Shadow"
+
+[node name="EnvironmentShadowCheck" type="CheckBox" parent="Center/Panel/Content/TabContainer/Graphics"]
+unique_name_in_owner = true
+layout_mode = 2
+button_pressed = true
+text = "Environment Casts Shadows"
+
+[node name="Assists" type="VBoxContainer" parent="Center/Panel/Content/TabContainer"]
+visible = false
+layout_mode = 2
+
+[node name="AssistsLabel" type="Label" parent="Center/Panel/Content/TabContainer/Assists"]
+layout_mode = 2
+text = "Player Assists"
+theme_type_variation = &"HeaderLabel"
+
+[node name="HSeparator" type="HSeparator" parent="Center/Panel/Content/TabContainer/Assists"]
+layout_mode = 2
+
+[node name="ForwardIndicatorCheck" type="CheckBox" parent="Center/Panel/Content/TabContainer/Assists"]
+unique_name_in_owner = true
+layout_mode = 2
+button_pressed = true
+text = "Show Forward Direction Indicator"
+
+[node name="CameraRelativeCheck" type="CheckBox" parent="Center/Panel/Content/TabContainer/Assists"]
+unique_name_in_owner = true
+layout_mode = 2
+button_pressed = true
+text = "Camera-Relative Controls"
+
+[node name="SpeedLinesCheck" type="CheckBox" parent="Center/Panel/Content/TabContainer/Assists"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Speed Lines (Visual Feedback)"
+
+[node name="Separator2" type="HSeparator" parent="Center/Panel/Content"]
+layout_mode = 2
+
+[node name="ButtonContainer" type="HBoxContainer" parent="Center/Panel/Content"]
+layout_mode = 2
+alignment = 2
+
+[node name="ResetButton" type="Button" parent="Center/Panel/Content/ButtonContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Reset to Defaults"
+
+[node name="ApplyButton" type="Button" parent="Center/Panel/Content/ButtonContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Apply"
+
+[node name="Game" type="VBoxContainer" parent="Center/Panel/Content/TabContainer"]
+visible = false
+layout_mode = 2
+
+[node name="SceneSelection" type="HBoxContainer" parent="Center/Panel/Content/TabContainer/Game"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="Center/Panel/Content/TabContainer/Game/SceneSelection"]
+layout_mode = 2
+text = "Scene"
+
+[node name="SceneOptionButton" type="OptionButton" parent="Center/Panel/Content/TabContainer/Game/SceneSelection"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3

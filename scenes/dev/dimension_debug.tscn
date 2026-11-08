@@ -1,0 +1,19 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/dimensions/dimension_debug.gd" id="1_debug"]
+[ext_resource type="PackedScene" path="res://scenes/ui/ui_overlay.tscn" id="2_overlay"]
+
+[node name="DimensionDebug" type="Node3D"]
+script = ExtResource("1_debug")
+
+[node name="Camera3D" type="Camera3D" parent="."]
+
+[node name="Overlay" type="CanvasLayer" parent="."]
+
+[node name="Root" parent="Overlay" instance=ExtResource("2_overlay")]
+mouse_filter = 2
+
+[node name="Readout" type="Label" parent="Overlay/Root/Center/Panel" index="0"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"DevLabel"

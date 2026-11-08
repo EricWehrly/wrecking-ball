@@ -1,0 +1,44 @@
+[gd_scene load_steps=3 format=3 uid="uid://pause_menu_scene"]
+
+[ext_resource type="PackedScene" path="res://scenes/ui/ui_overlay.tscn" id="1_base"]
+[ext_resource type="Script" path="res://scripts/ui/pause_menu.gd" id="2_pause"]
+
+[node name="PauseMenu" instance=ExtResource("1_base")]
+process_mode = 3
+visible = false
+script = ExtResource("2_pause")
+
+[node name="Panel" parent="Center" index="0"]
+custom_minimum_size = Vector2(400, 0)
+
+[node name="Content" type="VBoxContainer" parent="Center/Panel" index="0"]
+layout_mode = 2
+
+[node name="TitleLabel" type="Label" parent="Center/Panel/Content"]
+layout_mode = 2
+theme_type_variation = &"TitleLabel"
+text = "PAUSED"
+horizontal_alignment = 1
+
+[node name="Separator" type="HSeparator" parent="Center/Panel/Content"]
+layout_mode = 2
+
+[node name="ResumeButton" type="Button" parent="Center/Panel/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Resume"
+
+[node name="RestartButton" type="Button" parent="Center/Panel/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Restart"
+
+[node name="SettingsButton" type="Button" parent="Center/Panel/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Settings"
+
+[node name="QuitButton" type="Button" parent="Center/Panel/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Quit to Menu"

@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="RagdollSkeletonMap" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ragdoll/ragdoll_skeleton_map.gd" id="1_map"]
+
+[resource]
+script = ExtResource("1_map")
+driven_bones = {
+&"pelvis": PackedStringArray("pelvis", "spine_01"),
+&"chest": PackedStringArray("spine_02", "spine_03", "clavicle_l", "clavicle_r"),
+&"head": PackedStringArray("neck_01", "head"),
+&"upperarm_l": PackedStringArray("upperarm_l"),
+&"forearm_l": PackedStringArray("lowerarm_l", "hand_l"),
+&"upperarm_r": PackedStringArray("upperarm_r"),
+&"forearm_r": PackedStringArray("lowerarm_r", "hand_r"),
+&"thigh_l": PackedStringArray("thigh_l"),
+&"shin_l": PackedStringArray("calf_l", "foot_l"),
+&"thigh_r": PackedStringArray("thigh_r"),
+&"shin_r": PackedStringArray("calf_r", "foot_r")
+}
+character_faces_positive_z = true

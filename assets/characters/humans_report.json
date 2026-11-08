@@ -1,0 +1,35 @@
+[
+ {
+  "name": "bruiser",
+  "height_m": 1.3,
+  "natural_height_m": 2.144,
+  "body_tris": 2200,
+  "bruiser_clothes_tris": 1500,
+  "bruiser_shoes_tris": 260,
+  "total_tris": 3960,
+  "bytes": 180752,
+  "bones": 53
+ },
+ {
+  "name": "scrapper",
+  "height_m": 1.05,
+  "natural_height_m": 1.219,
+  "body_tris": 2200,
+  "scrapper_clothes_tris": 1499,
+  "scrapper_shoes_tris": 259,
+  "total_tris": 3958,
+  "bytes": 174800,
+  "bones": 53
+ },
+ {
+  "name": "lanky",
+  "height_m": 1.45,
+  "natural_height_m": 2.391,
+  "body_tris": 2200,
+  "lanky_clothes_tris": 1500,
+  "lanky_shoes_tris": 260,
+  "total_tris": 3960,
+  "bytes": 179136,
+  "bones": 53
+ }
+]
