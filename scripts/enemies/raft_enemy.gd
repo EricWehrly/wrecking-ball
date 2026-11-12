@@ -81,6 +81,10 @@ func body_radius() -> float:
 	return archetype.body_radius
 
 
+func body_height() -> float:
+	return archetype.body_height
+
+
 ## The capsule the wrecking ball tests: feet and head.
 func body_segment() -> PackedVector3Array:
 	return PackedVector3Array([global_position + up() * archetype.body_radius, global_position + up() * (archetype.body_height - archetype.body_radius)])
@@ -215,8 +219,18 @@ func _strike() -> void:
 		var away := RaftFrame.tangent(to_target, target_up)
 		if away == Vector3.ZERO:
 			away = facing()
+		var defence := target.defend_against(self)
+		if defence != StrikeGuard.Defence.NONE:
+			var knocked := 7.0 if defence == StrikeGuard.Defence.PARRY else 4.0
+			push(-RaftFrame.tangent(to_target, up()) * knocked / mass())
+			if defence == StrikeGuard.Defence.PARRY:
+				_timer = archetype.recover_seconds * 2.5
+			EventBus.emit(StrikeDeflected.new(self, target, defence))
+			return
 		var change := (away * archetype.shove + target_up * archetype.shove * archetype.shove_lift) / target.mass()
-		target.push(change)
+		var strike_height := EnemyPoses.for_weapon(archetype.weapon)[2].position.y + _rng.randf_range(-0.25, 0.25)
+		var hit_point := target.global_position + target_up * strike_height + right() * _rng.randf_range(-0.1, 0.3)
+		target.take_hit(change, hit_point)
 		EventBus.emit(FighterStruck.new(self, target, change))
 		return
 	var tip := global_position + facing() * archetype.reach * 0.9

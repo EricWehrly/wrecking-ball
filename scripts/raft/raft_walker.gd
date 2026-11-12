@@ -13,6 +13,11 @@ extends Node3D
 ##
 ## `locks_heels` (the hero): landing hooks the heels into the chain, so the landing keeps none of
 ## the flight's speed and the next step can go any way. Walking off, jumping or taking a push frees them.
+##
+## A weapon's blow is `take_hit`: a shove plus a wound (`Wounds`: zone from where it landed, tier
+## from how hard). Wounds slow walking, spoil balance (bigger shoves), slow recovery and weaken the
+## heel lock. `dodge` is a quick low hop along the surface. A `guard` answers strikes (the hero's
+## whirl and parry).
 
 const WALKERS_GROUP := &"raft_walkers"
 
@@ -38,6 +43,10 @@ const WALKERS_GROUP := &"raft_walkers"
 @export var locks_heels := false
 ## Share of the flight's surface speed a landing keeps as a slide when the heels don't lock.
 @export var landing_slide_share := 0.25
+## Dodge: speed along the surface, the small lift that takes it off the shell, and the rest between dodges.
+@export var dodge_speed := 7.5
+@export var dodge_lift := 2.2
+@export var dodge_cooldown := 0.6
 
 var raft: RaftFrame
 var height := 0.0
@@ -53,6 +62,10 @@ var _in_water := false
 var _heels_locked := false
 var _tangle_factor := 1.0
 var _tangle_left := 0.0
+var _dodge_cooldown_left := 0.0
+
+var wounds := Wounds.new()
+var guard: StrikeGuard
 
 
 func _enter_tree() -> void:
@@ -178,7 +191,59 @@ func jump() -> bool:
 	return true
 
 
-## A change of velocity from a hit (the caller divides the blow by the walker's mass).
+## A quick low hop along the surface in `direction` (flattened onto the tangent plane; zero means
+## straight back). False while airborne or cooling down.
+func dodge(direction: Vector3) -> bool:
+	if raft == null or airborne or _dodge_cooldown_left > 0.0:
+		return false
+	var up_now := up()
+	var along := RaftFrame.tangent(direction, up_now)
+	if along == Vector3.ZERO:
+		along = -_facing
+	_dodge_cooldown_left = dodge_cooldown
+	_take_off(along * dodge_speed * wounds.walk_factor() + up_now * dodge_lift)
+	EventBus.emit(FighterDodged.new(self, along))
+	return true
+
+
+## `dodge` toward a camera-relative walk intent (as `walk` takes it).
+func dodge_with_intent(intent: Vector3) -> bool:
+	return dodge(_drive_direction(intent, up()))
+
+
+## How this fighter answers a strike from `attacker` (the guard's call; none without one).
+func defend_against(attacker: RaftWalker) -> StrikeGuard.Defence:
+	return guard.defend(attacker) if guard != null else StrikeGuard.Defence.NONE
+
+
+## A weapon's blow landing at `hit_point`: wounds the zone it struck (tier from the blow's size
+## after mass) and shoves, harder on bad balance. `velocity_change` is already divided by mass.
+func take_hit(velocity_change: Vector3, hit_point: Vector3) -> void:
+	if raft == null:
+		return
+	var tier := Wounds.tier_for(velocity_change.length())
+	var zone := hit_zone(hit_point)
+	wounds.add(zone, tier)
+	push(velocity_change * wounds.balance_factor())
+	if zone == Wounds.Zone.HEAD:
+		tangle(0.3, 0.4 + 0.4 * float(tier))
+	EventBus.emit(WoundTaken.new(self, zone, tier))
+
+
+## Which zone a hit at `point` strikes, from its height over the feet and its side.
+func hit_zone(point: Vector3) -> Wounds.Zone:
+	var offset := point - global_position
+	var up_now := up()
+	var height_share := clampf(offset.dot(up_now) / body_height(), 0.0, 1.0)
+	var side_share := offset.dot(right()) / body_radius()
+	return Wounds.zone_for(height_share, side_share)
+
+
+func body_height() -> float:
+	return 1.75
+
+
+## A change of velocity from a bump or a hit (the caller divides the blow by the walker's mass).
 func push(velocity_change: Vector3) -> void:
 	if raft == null:
 		return
@@ -200,6 +265,10 @@ func walk(intent: Vector3, delta: float) -> void:
 	if raft == null or delta <= 0.0:
 		return
 	_tangle_left = maxf(_tangle_left - delta, 0.0)
+	_dodge_cooldown_left = maxf(_dodge_cooldown_left - delta, 0.0)
+	wounds.tick(delta)
+	if guard != null:
+		guard.tick(delta)
 	if airborne:
 		_fly(intent, delta)
 	else:
@@ -226,12 +295,12 @@ func _walk_shell(intent: Vector3, delta: float) -> void:
 	if _heels_locked and intent != Vector3.ZERO:
 		_heels_locked = false
 	var control := (1.0 - stagger()) * (_tangle_factor if is_tangled() else 1.0)
-	var surface_velocity := _drive_direction(intent, up_now) * walk_speed * control + _slide
+	var surface_velocity := _drive_direction(intent, up_now) * walk_speed * wounds.walk_factor() * control + _slide
 	var before := global_position
 	global_position = raft.surface_point(global_position + surface_velocity * delta, height)
 	velocity = (global_position - before) / delta
 	var new_up := up()
-	_slide = RaftFrame.tangent(_slide, new_up) * move_toward(_slide.length(), 0.0, stagger_friction * delta)
+	_slide = RaftFrame.tangent(_slide, new_up) * move_toward(_slide.length(), 0.0, stagger_friction * wounds.recovery_factor() * delta)
 	_turn_toward_camera(delta)
 
 
@@ -261,8 +330,9 @@ func _land_if_touching() -> void:
 		raft = other
 		airborne = false
 		var landing_up := raft.up_at(global_position)
-		_heels_locked = locks_heels
-		_slide = Vector3.ZERO if locks_heels else (velocity - landing_up * velocity.dot(landing_up)) * landing_slide_share
+		var plants := locks_heels and wounds.heels_hold()
+		_heels_locked = plants
+		_slide = Vector3.ZERO if plants else (velocity - landing_up * velocity.dot(landing_up)) * landing_slide_share
 		velocity = Vector3.ZERO
 		global_position = raft.surface_point(global_position, height)
 		EventBus.emit(RaftLanded.new(self, raft, raft != _takeoff_raft))
