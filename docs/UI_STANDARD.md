@@ -19,29 +19,23 @@ Declare in the theme, read from the theme. No exemptions: dev scenes, debug over
 
 ## The theme
 
-`tools/ui_palettes.gd` (colours, one place) -> `tools/gen_ui_theme.gd` (sizes, spacing, styleboxes, outline) -> `resources/themes/bog_dark.tres`, set as `gui/theme/custom`. Never hand-edit the `.tres`.
+`tools/ui_palettes.gd` (colours, one place) -> `tools/gen_ui_theme.gd` (sizes, spacing, styleboxes, outline) -> `resources/themes/wb_dark.tres`, set as `gui/theme/custom`. Never hand-edit the `.tres`.
 
 ```bash
 etk godot --headless --path . --script tools/gen_ui_theme.gd
 ```
 
-Swap the palette: add an entry to `PALETTES`, regenerate, point `gui/theme/custom` at `bog_<id>.tres`. The guards below run over every generated theme. Fonts: Orbitron (body) and Audiowide (headings), both OFL, copied from surfer (`resources/fonts/*/OFL.txt`); dev text uses the system monospace.
+Swap the palette: add an entry to `PALETTES`, regenerate, point `gui/theme/custom` at `wb_<id>.tres`. The guards below run over every generated theme. Fonts: Orbitron (body) and Audiowide (headings), both OFL, copied from surfer (`resources/fonts/*/OFL.txt`); dev text uses the system monospace.
 
 ## Guards (`tests/unit/`)
 
 - `test_ui_theme_contrast.gd`: every text colour >= 4.5:1 (disabled 3:1) on every panel surface (judged over white) and on the clear colour and every scene's sky. A light sky or a pale text colour fails the build.
 - `test_ui_theme_scan.gd`: no overrides or literal colours/sizes on UI text in `scenes/`, `scripts/`, `autoload/`; the allowlist in the test needs a reason per entry.
-- `test_ui_text_in_panels.gd`: every text control in the dev and UI scenes and the hub has a `UiPanel` ancestor.
+- `test_ui_text_in_panels.gd`: every text control in the dev and UI scenes and the raft sandbox has a `UiPanel` ancestor.
 
-## Screens bog will need (from `docs/design/`, none designed yet)
+## Screens
 
-- Build menu inside the ball (gun layout, add/remove, gem-cost previews)
-- Altar: ranked preference list per slot, +1/+10/+100 re-rank, conditional rules, resolved result
-- Dimension navigation: stack, lock/erosion state, erosion warnings, switch prompts
-- HUD: guns, bond health, wave, speed, dimension and warning toasts
-- Gem dealer; save/password screen; pause/settings (exist, restyled)
-
-Shared widgets those imply (build when the first screen needs one): ranked-list row (index, name, state, re-rank buttons), meter (bond, erosion, cooldown), toast/warning, tab strip, labeled row (label + value/control), confirm dialog.
+None designed yet; the game's screens follow from [PLAN.md](PLAN.md). Pause and settings exist (restyled from the copy), and the HUD shows only FPS. Build shared widgets (meter, toast, labeled row, confirm dialog) when the first screen needs one.
 
 ## Promote to `edub-toolkit` later
 
