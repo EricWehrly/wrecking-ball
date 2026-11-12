@@ -28,7 +28,7 @@ static func spawn(parent: Node3D, archetype: EnemyArchetype, center: Vector3, he
 	raft.radius = archetype.raft_radius
 	raft.density = archetype.raft_density
 	parent.add_child(raft)
-	raft.global_position = center
+	raft.float_at(center)
 	var links := RaftLinks.new()
 	links.name = "Links"
 	raft.add_child(links)
@@ -42,6 +42,6 @@ static func spawn(parent: Node3D, archetype: EnemyArchetype, center: Vector3, he
 	enemy.setup(archetype, raft, hero, seed_value)
 	enemy.name = archetype.display_name.to_pascal_case()
 	parent.add_child(enemy)
-	var toward_hero := (hero.global_position - center)
+	var toward_hero := (hero.global_position - raft.center())
 	enemy.place_on(raft, Vector3.UP, toward_hero)
 	return enemy

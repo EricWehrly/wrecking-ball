@@ -1,5 +1,5 @@
 extends GutTest
-## Enemies on their own rafts: the archetypes, the brain (close in, wind up, strike, leap, net),
+## Enemies on their own rafts: the archetypes, the brain (steer the raft in, wind up, strike, net),
 ## the wrecking ball's hits and shields, and the bout (out in the water, won, lost, fouls).
 
 const DELTA := 1.0 / 60.0
@@ -81,16 +81,19 @@ func test_a_shove_interrupts_a_wind_up() -> void:
 	assert_eq(_of(FighterStruck).size(), 0, "the blow never landed")
 
 
-func test_a_thug_leaps_across_to_your_raft() -> void:
-	var enemy_raft := _raft(Vector3(0.0, 0.0, -11.5), 2.8)
+func test_a_thug_steers_his_raft_in_and_stays_on_it() -> void:
+	var enemy_raft := _raft(Vector3(0.0, 0.0, -13.0), 2.8)
 	var enemy := _enemy(&"thug", enemy_raft, Vector3(0.0, 1.0, 0.0))
-	var boarded := false
+	var closest_gap := INF
 	for step in 600:
 		enemy.think(DELTA)
-		if enemy.raft == _hero_raft and not enemy.airborne:
-			boarded = true
-			break
-	assert_true(boarded, "landed on the hero's raft")
+		enemy_raft.drift(DELTA)
+		_hero_raft.drift(DELTA)
+		var gap := Vector2(enemy_raft.center().x, enemy_raft.center().z).distance_to(Vector2(_hero_raft.center().x, _hero_raft.center().z)) - enemy_raft.radius - _hero_raft.radius
+		closest_gap = minf(closest_gap, gap)
+	assert_lt(closest_gap, enemy.archetype.engage_gap + 0.3, "closed the gap")
+	assert_eq(enemy.raft, enemy_raft, "fights from his own raft")
+	assert_false(enemy.airborne)
 
 
 func test_a_spear_reaches_across_the_gap() -> void:
@@ -116,8 +119,6 @@ func test_a_miss_comes_down_on_a_raft() -> void:
 func test_a_netter_tangles_you_from_range() -> void:
 	var enemy_raft := _raft(Vector3(0.0, 0.0, -10.0), 3.2)
 	var enemy := _enemy(&"netter", enemy_raft, Vector3(0.0, 0.6, 1.0))
-	enemy.archetype = enemy.archetype.duplicate()
-	enemy.archetype.leap_appetite = 0.0
 	for step in 240:
 		enemy.think(DELTA)
 		for net in get_children().filter(func is_net(node: Node) -> bool: return node is ThrownNet):
@@ -146,7 +147,7 @@ func test_the_wrecking_ball_shoves_an_enemy() -> void:
 	add_child_autofree(hits)
 	hits.set_physics_process(false)
 	hits.watch(rig, _hero, _hero_raft)
-	rig.sim.ball_position = enemy.global_position + enemy.up() * 1.0
+	rig.sim.ball_position = enemy.global_position + enemy.up() * 1.0 - Vector3.RIGHT * 0.3
 	rig.sim.ball_velocity = Vector3(12.0, 0.0, 0.0)
 	hits.check(DELTA)
 	var events := _of(BallHitFighter)
@@ -208,3 +209,43 @@ func test_bodies_on_one_raft_keep_apart() -> void:
 	var enemy := _enemy(&"thug", _hero_raft, Vector3(0.0, 1.0, -0.05))
 	enemy.think(DELTA)
 	assert_gte(enemy.global_position.distance_to(_hero.global_position), enemy.body_radius() + _hero.body_radius() - 0.02)
+
+
+func test_a_slow_ball_still_pushes_on_contact() -> void:
+	var enemy := _enemy(&"shieldman", _hero_raft, Vector3(0.3, 1.0, -0.8))
+	var rig := WreckingRig.new()
+	add_child_autofree(rig)
+	var hits := BallHits.new()
+	add_child_autofree(hits)
+	hits.set_physics_process(false)
+	hits.watch(rig, _hero, _hero_raft)
+	var start := enemy.global_position
+	rig.sim.ball_position = enemy.global_position + enemy.up() * 1.0 - enemy.right() * 0.6
+	rig.sim.ball_velocity = enemy.right() * 1.0
+	hits.check(DELTA)
+	assert_eq(_of(BallHitFighter).size(), 0, "too slow to count as a hit")
+	assert_gt((enemy.global_position - start).dot(enemy.right()), 0.05, "pushed out of the ball")
+	assert_gt(enemy.stagger(), 0.0, "and given the ball's push")
+
+
+func test_the_ball_shoves_an_enemy_raft() -> void:
+	var enemy_raft := _raft(Vector3(0.0, 0.0, -12.0), 3.0)
+	var rig := WreckingRig.new()
+	add_child_autofree(rig)
+	var hits := BallHits.new()
+	add_child_autofree(hits)
+	hits.set_physics_process(false)
+	hits.watch(rig, _hero, _hero_raft)
+	rig.sim.ball_position = enemy_raft.center() + Vector3(0.0, 0.0, 3.5)
+	rig.sim.ball_velocity = Vector3(0.0, 0.0, -15.0)
+	hits.check(DELTA)
+	assert_lt(enemy_raft.velocity.z, -1.0, "knocked away")
+	assert_gte(rig.sim.ball_position.distance_to(enemy_raft.center()), enemy_raft.radius + rig.contact_radius() - 1e-3, "the ball doesn't sink in")
+
+
+func test_the_wrecking_ball_is_spiked() -> void:
+	var rig := WreckingRig.new()
+	add_child_autofree(rig)
+	var spikes := rig.find_children("Spike*", "MeshInstance3D", true, false)
+	assert_gt(spikes.size(), 12)
+	assert_gt(rig.contact_radius(), rig.ball_radius)

@@ -1,7 +1,7 @@
 class_name EnemyArchetype
 extends Resource
 ## What makes one kind of enemy fight differently: body, weapon, timing, reach and appetite for
-## leaping. The five are built in `EnemyArchetypes`.
+## pressing in. The five are built in `EnemyArchetypes`. Enemies fight from their own raft.
 
 enum Weapon { SWORD_AND_SHIELD, SPEAR, HAND_AXES, NET_AND_TRIDENT, GREAT_AXE }
 
@@ -22,9 +22,10 @@ enum Weapon { SWORD_AND_SHIELD, SPEAR, HAND_AXES, NET_AND_TRIDENT, GREAT_AXE }
 @export var shove_lift := 0.2
 ## Weapon mass for raft damage (kg-ish; `WeaponHitRaft.impulse` is strike speed times this).
 @export var weapon_mass := 3.0
-## Gap between rafts it will leap across (m), and how keen it is (0 never, 1 whenever it can).
-@export var leap_range := 4.0
-@export var leap_appetite := 0.5
+## How it works its raft: the shell-to-shell gap it closes to (m), and drift top speed and acceleration.
+@export var engage_gap := 0.4
+@export var raft_speed := 1.6
+@export var raft_acceleration := 1.2
 ## Frontal arc a shield covers (degrees, 0 = no shield) and the share of a blocked hit that still shoves.
 @export var block_arc_degrees := 0.0
 @export var block_share := 0.3

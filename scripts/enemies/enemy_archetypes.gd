@@ -32,7 +32,8 @@ static func shieldman() -> EnemyArchetype:
 	a.windup_seconds = 0.45
 	a.recover_seconds = 0.6
 	a.shove = 5.0
-	a.leap_appetite = 0.3
+	a.engage_gap = 0.4
+	a.raft_speed = 1.6
 	a.block_arc_degrees = 110.0
 	return a
 
@@ -51,7 +52,8 @@ static func spearman() -> EnemyArchetype:
 	a.shove = 6.0
 	a.shove_lift = 0.1
 	a.weapon_mass = 2.0
-	a.leap_appetite = 0.1
+	a.engage_gap = 1.3
+	a.raft_speed = 1.2
 	return a
 
 
@@ -68,8 +70,8 @@ static func thug() -> EnemyArchetype:
 	a.recover_seconds = 0.35
 	a.shove = 3.5
 	a.weapon_mass = 1.5
-	a.leap_range = 6.0
-	a.leap_appetite = 0.9
+	a.engage_gap = 0.3
+	a.raft_speed = 2.6
 	a.raft_radius = 2.8
 	a.raft_density = 0.5
 	return a
@@ -88,7 +90,8 @@ static func netter() -> EnemyArchetype:
 	a.recover_seconds = 0.6
 	a.shove = 4.5
 	a.weapon_mass = 2.0
-	a.leap_appetite = 0.4
+	a.engage_gap = 3.0
+	a.raft_speed = 1.4
 	a.net_range = 9.0
 	return a
 
@@ -107,8 +110,8 @@ static func brute() -> EnemyArchetype:
 	a.shove = 11.0
 	a.shove_lift = 0.35
 	a.weapon_mass = 9.0
-	a.leap_range = 3.0
-	a.leap_appetite = 0.2
+	a.engage_gap = 0.1
+	a.raft_speed = 1.0
 	a.raft_radius = 3.8
 	a.raft_density = 0.8
 	a.body_radius = 0.45

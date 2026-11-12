@@ -14,6 +14,8 @@ extends Node3D
 ## `locks_heels` (the hero): landing hooks the heels into the chain, so the landing keeps none of
 ## the flight's speed and the next step can go any way. Walking off, jumping or taking a push frees them.
 
+const WALKERS_GROUP := &"raft_walkers"
+
 @export var walk_speed := 4.0
 ## Turn rate of the body toward the camera's forward, per second.
 @export var face_rate := 10.0
@@ -28,7 +30,7 @@ extends Node3D
 @export var stagger_friction := 9.0
 ## Outward speed from a push that lifts the walker off the shell.
 @export var lift_off_speed := 2.5
-@export var water_level := -3.0
+@export var water_level := RaftFrame.WATER_LEVEL
 ## Upward speed out of the water, back toward the raft the walker came from.
 @export var water_bounce_speed := 9.0
 ## Enemies don't come back out: the water ends their bout.
@@ -51,6 +53,10 @@ var _in_water := false
 var _heels_locked := false
 var _tangle_factor := 1.0
 var _tangle_left := 0.0
+
+
+func _enter_tree() -> void:
+	add_to_group(WALKERS_GROUP)
 
 
 func place_on(new_raft: RaftFrame, surface_direction: Vector3, forward: Vector3) -> void:
@@ -84,6 +90,15 @@ func is_in_water() -> bool:
 
 func heels_locked() -> bool:
 	return _heels_locked
+
+
+## The raft under its feet rolled by `roll`: facing and slide turn with it.
+func turn_with_raft(roll: Basis) -> void:
+	_facing = RaftFrame.tangent(roll * _facing, up())
+	if _facing == Vector3.ZERO:
+		_facing = RaftFrame.tangent(Vector3.FORWARD, up())
+	_slide = roll * _slide
+	global_basis = RaftFrame.upright_basis(up(), _facing)
 
 
 ## Relative to the hero's (1); a blow's velocity change is divided by it.

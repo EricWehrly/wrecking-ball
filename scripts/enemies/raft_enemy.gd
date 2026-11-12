@@ -4,8 +4,10 @@ extends RaftWalker
 ## the water by the hero's rules) driven by a small brain. No health: it is out of the bout when it
 ## touches the water (`EnemyOut`).
 ##
-## HOLD/ADVANCE: walk at the hero on her raft, or to the edge of its own raft nearest her, and leap
-## across when the gap is in range and it's the leaping kind. A netter throws from range.
+## HOLD/ADVANCE: enemies fight from their own raft. Walk to its edge nearest the hero and steer the
+## raft at hers until the gap is `engage_gap` (a brute rams, a netter stands off and throws). If the
+## hero boards its raft, walk straight at her.
+## A weapon that comes down on a raft also shoves that raft along the blow.
 ## WINDUP → strike (a shove if she's in reach and in front; `WeaponHitRaft` if the blow comes down
 ## on a raft instead) → RECOVER. A shove taken during a wind-up interrupts it.
 ##
@@ -18,7 +20,8 @@ const OUT_SECONDS := 2.5
 const STRIKE_HOLD_SECONDS := 0.15
 const STRIKE_FRONT_DEGREES := 60.0
 const STRIKE_SPEED := 9.0
-const LEAP_DECISION_SECONDS := 0.5
+## Share of a blow's impulse that shoves the raft it lands on.
+const RAFT_SHOVE_SHARE := 0.3
 const EDGE_TOLERANCE := 0.8
 const NET_SPEED := 13.0
 
@@ -31,7 +34,6 @@ var state := State.HOLD
 
 var _timer := 0.0
 var _strike_hold := 0.0
-var _leap_decision := 0.0
 var _net_cooldown := 0.0
 var _out_time := 0.0
 var _rng := RandomNumberGenerator.new()
@@ -136,30 +138,26 @@ func _advance(delta: float) -> void:
 		state = State.ADVANCE
 		walk_toward(target.global_position, 1.0, delta)
 		return
+	_steer_raft(delta)
 	var edge := raft.surface_point(target.global_position)
 	if global_position.distance_to(edge) > EDGE_TOLERANCE:
 		state = State.ADVANCE
 		walk_toward(edge, 1.0, delta)
 		return
 	face_toward(target.global_position, delta)
-	_consider_leap(delta)
 
 
-func _consider_leap(delta: float) -> void:
-	if target.raft == null or target.raft == raft:
+## Steers its own raft toward the hero's until the gap between the shells is `engage_gap`.
+func _steer_raft(delta: float) -> void:
+	if raft != home_raft or target.raft == null or target.raft == raft:
 		return
-	var gap := raft.center().distance_to(target.raft.center()) - raft.radius - target.raft.radius
-	if gap > archetype.leap_range:
-		return
-	_leap_decision -= delta
-	if _leap_decision > 0.0:
-		return
-	_leap_decision = LEAP_DECISION_SECONDS
-	if _rng.randf() >= archetype.leap_appetite:
-		return
-	var landing := target.raft.surface_point(target.global_position)
-	var distance := global_position.distance_to(landing)
-	leap_toward(landing, clampf(distance * 1.7, 6.0, 12.0))
+	var offset := target.raft.center() - raft.center()
+	offset.y = 0.0
+	var gap := offset.length() - raft.radius - target.raft.radius
+	if gap > archetype.engage_gap:
+		raft.paddle(offset, archetype.raft_acceleration, archetype.raft_speed, delta)
+	elif gap < archetype.engage_gap * 0.5:
+		raft.paddle(-offset, archetype.raft_acceleration * 0.5, archetype.raft_speed * 0.5, delta)
 
 
 ## Bodies don't overlap: step back out of the hero and other fighters on the same raft.
@@ -207,7 +205,9 @@ func _strike() -> void:
 	var tip := global_position + facing() * archetype.reach * 0.9
 	var struck := _raft_under(tip)
 	if struck != null:
-		EventBus.emit(WeaponHitRaft.new(struck, struck.surface_point(tip), STRIKE_SPEED * archetype.weapon_mass))
+		var impulse := STRIKE_SPEED * archetype.weapon_mass
+		struck.push(facing() * impulse * RAFT_SHOVE_SHARE / struck.mass())
+		EventBus.emit(WeaponHitRaft.new(struck, struck.surface_point(tip), impulse))
 
 
 func _raft_under(point: Vector3) -> RaftFrame:

@@ -35,6 +35,7 @@ func _ready() -> void:
 	raft.name = "Raft"
 	raft.radius = RAFT_RADIUS
 	add_child(raft)
+	raft.float_at(Vector3.ZERO)
 	links = RaftLinks.new()
 	links.name = "Links"
 	raft.add_child(links)

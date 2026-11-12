@@ -11,10 +11,12 @@ const SHOULDER_SIDE := 0.22
 const HAND_RAISE := 0.55
 const CHAIN_LINK_PITCH := 0.19
 const MAX_CHAIN_LINKS := 80
+const SPIKE_COUNT := 18
 
 @export var arm_reach := 0.85
 @export var hand_meters_per_pixel := 0.005
 @export var ball_radius := 0.5
+@export var spike_length := 0.22
 ## During the sweep the hand stays put and vertical input tips the sweep plane instead.
 @export var tilt_radians_per_pixel := 0.006
 @export var tilt_radians_per_second := 2.5
@@ -72,6 +74,11 @@ func set_hand_offset(offset: Vector2) -> void:
 
 func press_swing() -> void:
 	sim.press()
+
+
+## What the ball touches with: the ball plus most of a spike.
+func contact_radius() -> float:
+	return ball_radius + spike_length * 0.6
 
 
 func ball_position() -> Vector3:
@@ -201,6 +208,7 @@ func _build_visuals() -> void:
 	band.mesh = band_mesh
 	band.material_override = _steel_material()
 	_ball.add_child(band)
+	_add_spikes()
 
 	var link_mesh := TorusMesh.new()
 	link_mesh.inner_radius = 0.045
@@ -232,6 +240,32 @@ func _build_visuals() -> void:
 	_arm.material_override = skin
 	_arm.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(_arm)
+
+
+## Conical iron spikes spread evenly over the ball (a Fibonacci sphere), clear of the eye on top.
+func _add_spikes() -> void:
+	var spike_mesh := CylinderMesh.new()
+	spike_mesh.top_radius = 0.0
+	spike_mesh.bottom_radius = 0.075
+	spike_mesh.height = spike_length + 0.06
+	spike_mesh.radial_segments = 8
+	spike_mesh.rings = 1
+	var material := _steel_material()
+	var golden := PI * (3.0 - sqrt(5.0))
+	for index in SPIKE_COUNT:
+		var y := 1.0 - 2.0 * (float(index) + 0.5) / float(SPIKE_COUNT)
+		if y > 0.85:
+			continue
+		var ring := sqrt(1.0 - y * y)
+		var direction := Vector3(cos(golden * index) * ring, y, sin(golden * index) * ring)
+		var spike := MeshInstance3D.new()
+		spike.name = "Spike%d" % index
+		spike.mesh = spike_mesh
+		spike.material_override = material
+		var side := direction.cross(Vector3.FORWARD if absf(direction.dot(Vector3.FORWARD)) < 0.95 else Vector3.RIGHT).normalized()
+		var spike_basis := Basis(side, direction, side.cross(direction))
+		spike.transform = Transform3D(spike_basis, direction * (ball_radius + spike_mesh.height * 0.5 - 0.04))
+		_ball.add_child(spike)
 
 
 static func _iron_material() -> StandardMaterial3D:
