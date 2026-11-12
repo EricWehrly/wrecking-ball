@@ -7,12 +7,12 @@ Status as of 2026-11-08. Order is priority; first incomplete item is next. Detai
 ### Milestone 1.0: Foundation
 - ✅ Repo from ball-o-guns `285d57e`, toolkit `831acbe`, private GitHub remote
 - ✅ Plan ([PLAN.md](PLAN.md)); open questions still waiting on you
-- 🔮 Trim bog-only systems (guns, dimensions, altar, track generator, rolling ball), rename `Bog*`
+- ✅ Trim bog-only systems (guns, dimensions, altar, save codec, track generator, rolling ball, hub, build menu), rename `Bog*` to `Wb*`
 
 ### Milestone 1.1: Raft and walking
 - ✅ `RaftFrame` (radial up and height, no engine gravity)
 - ✅ Raft of chain links (`RaftLinks`, first-pass look, not greybox)
-- ✅ Kinematic player walker, camera with radial up (bog's `OrbitShotDriver` via `gravity_frame()`)
+- ✅ Kinematic player walker, camera with radial up (`OrbitShotDriver` via `gravity_frame()`)
 - 🔮 Walking feel, camera feel (your call)
 
 ### Milestone 1.2: Ball and chain

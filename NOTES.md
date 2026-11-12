@@ -22,7 +22,7 @@ If `.envrc` can't find Godot, `export GODOT_CMD=/path/to/Godot_v4.7*_console.exe
 
 ## State (2026-11-08)
 
-- Baseline copied from ball-o-guns `285d57e`: GUIDE input, Phantom Camera player rig, UI standard and theme, HUD/pause/settings/debug keys, persistence, ragdoll spike with three MakeHuman characters, combat and gun code. Bog-only systems (guns, dimensions, altar, track generator) are still present and get trimmed per [docs/PLAN.md](docs/PLAN.md).
+- Baseline copied from ball-o-guns `285d57e`: GUIDE input, Phantom Camera player rig, UI standard and theme, HUD/pause/settings/debug keys, persistence, ragdoll spike with three MakeHuman characters, enemy/wave basics. Bog-only systems (guns, dimensions, altar, save codec, track generator, rolling ball, hub, build menu) were removed 2026-11-11 and `Bog*` renamed to `Wb*`.
 - Built: `RaftFrame`/`RaftWalker` (`scripts/raft/`), `SwingSim`/`WreckingRig`/`SwingDemo` (`scripts/swing/`), `SwingInputScheme` (GUIDE), `RaftLinks`/`RaftStrikes` (links knocked out and sprayed where the ball passes), VFX (`scripts/vfx/`), arena (`scripts/environment/`, `scenes/environment/drowned_colosseum.tscn`), characters (`assets/characters/arena/`, [docs/CHARACTERS.md](docs/CHARACTERS.md)); the player is posed by `TwoBoneIK3D` (`PlayerCharacter`).
 - Known failures: `test_ragdoll_rig` push threshold (inherited from bog); `test_ui_theme_contrast` (bog's dark-sky UI rule fails on the bright arena sky; needs a UI decision).
 - Toolkit pinned at `831acbe` (same as bog and roller).

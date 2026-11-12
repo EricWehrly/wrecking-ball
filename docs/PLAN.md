@@ -41,7 +41,7 @@ Status: **2026-11-11: round 2 planned ([below](#round-2-2026-11-11)). It needs y
 | Ragdoll seam and the three MakeHuman characters; `tools/blender/gen_humans.py` | Rolling `Ball` and its gel visual (raft and wrecking ball are new) |
 | `combat/` health, enemy defs, wave spawner (rework for walkers) | Bog design vault (`docs/design/`) and bog-only docs |
 
-Trimming happens in its own commit after the swing greybox, so the baseline tests keep telling us what broke.
+Done 2026-11-11: the right column is removed and `Bog*` renamed to `Wb*`. Health lives on `Enemy`; the old bog characters stay because the ragdoll spike loads them.
 
 ## Characters (MakeHuman)
 
@@ -133,7 +133,7 @@ Round 1 asked for flat colours and no textures (my brief). Every surface is one 
 
 ### Round 2 order
 
-1. **Remove unused bog code**, rename `Bog*` to `Wb*` (in progress).
+1. ✅ **Remove unused bog code**, rename `Bog*` to `Wb*`.
 2. **Movement:** jump with multi-raft pull, air control, water damage, gamepad (analogue fine control on land and in air, right-stick hand), spin direction from the hand, sweep tilt.
 3. **Raft look rework** (needs your OK above) + shrink consequences + force-based raft damage.
 4. **Enemies:** own rafts (chain now, then cheaper material builders), three weapon archetypes, leaping, contact rules and flourish scoring.
