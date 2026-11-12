@@ -135,8 +135,38 @@ From you: the vibe of a famous red-haired heroine you named (lithe, fierce, with
 - **Footwear:** laced heeled boots whose heels are hooked spurs that catch in the chain links (the heel lock above). The landing animation should show the heel driving into a link.
 - **Hair:** a very long, high, thick red ponytail (to about the knees), bound in a few places with bronze rings, with loose strands at the face.
   - **Mesh:** clumps of tapered ribbon cards built in Blender with the toolkit's `prim_ribbon` and `prim_tube` (`lib/edub-toolkit/docs/tools/blender/mpfb-characters.md`), skinned to a chain of about 10 to 14 extra bones off `head`.
-  - **Motion: undecided.** Not Godot's spring-bone chain: surfer tried it and it didn't look good, and surfer moved to something else. We use surfer's approach once you've reviewed it (surfer isn't on this machine). Whatever drives it needs its "down" pointed at the current raft's centre, and inertia from the body, so spins, jumps and the launch whip it around. That's the payoff: the hair shows the swing.
-  - **Shading:** a hair material with anisotropic highlights (StandardMaterial3D anisotropy along the strand, or a small Kajiya-Kay shader), alpha-to-coverage edges, and a dark-red root to bright tips.
+  - See [Hair: best-looking pass](#hair-best-looking-pass-proposed-2026-11-11-needs-your-sign-off) for motion, mesh, textures, shader and lighting.
+
+### Hair: best-looking pass (proposed 2026-11-11, needs your sign-off)
+
+**What surfer actually has** (researched from `EricWehrly/surfer`, all branches):
+- Its hair went from a flat ribbon ponytail (`a52cb254`) to 28 + 42 procedural tubes (`ca54e588`).
+- It then called that look "worth replacing" and a stopgap, and wrote `docs/features/hair-research.md` (`edf7bfbc`).
+- That doc decided "a TressFX spike first, spring bones as the fallback". Its Findings section is empty, and no spike was ever pushed.
+- Its current motion is a shader-time sine sway, and its shading is unshaded rainbow.
+- **There's no SpringBoneSimulator3D attempt anywhere in surfer's pushed history.** If you remember one looking bad, it was in an unpushed session. Nothing in surfer can be reused for hair motion, so this plan treats hair as unfinished, as you asked.
+
+**Plan:**
+- **Motion: our own chain solver**, not spring bones and not TressFX.
+  - A Verlet/PBD chain of 12-16 particles from the ponytail root. Gravity is the vector toward the current raft's centre.
+  - It integrates in world space, so spins, jumps, the heel-lock stop and the launch whip it with real inertia.
+  - Length constraints, bend stiffness (stiffer at each bronze ring), and capsules on head, neck, back and hips for collision.
+  - It writes a bone chain the hair mesh is skinned to. Cost: about a day, under 0.05 ms per frame.
+  - Optional half-day A/B against SpringBoneSimulator3D with its gravity reset per frame, since its rejection isn't on record.
+  - TressFX (strand-level) is the bigger bet: 1-2 ms GPU, one author, unsorted alpha and no deep shadows. Not now.
+- **Mesh:** an opaque tapered core (nothing shows through), plus 40-80 layered hair cards generated in Blender from guide curves. Add 6-10 flyaway cards at the face and at each ring. Cost: 2-3 days for the generator.
+- **Textures:** one packed strand atlas, baked in Blender. Strand direction comes from the card UV. Cost: about a day.
+  - R = alpha.
+  - G = root-to-tip gradient: dark red root to bright tips, baked root occlusion, highlight shift.
+  - B = per-strand random ID: hue, brightness and shift jitter.
+  - A = depth: highlight offset.
+- **Shader:** about a day.
+  - Two-lobe Kajiya-Kay: a white primary highlight and a red-tinted secondary.
+  - Alpha scissor with alpha-to-coverage, so no sorting; it needs MSAA 2x/4x, with alpha hash as the fallback.
+  - An opaque depth prepass.
+  - Red-tinted backlight for light passing through the hair.
+- **Lighting:** red hair sells on rim and back light. Either a camera-relative back light behind the hero, or a view-dependent rim term in the shader (free). Cards cast scissored shadows; the core gives contact shadow on the neck and back.
+- **Total:** about 5-6 days. Order: chain solver on the round-1 ribbon stand-in first (motion is the payoff), then cards and atlas, then shader and light.
 
 ### Characters: why they look plastic
 
@@ -148,14 +178,48 @@ Round 1 asked for flat colours and no textures (my brief). Every surface is one 
 - Baked ambient occlusion.
 - Real thickness and a few creases on the cloth pieces.
 
+### Tutorial (proposed 2026-11-11, needs your sign-off)
+
+**Runs on startup** (the main scene for now) and **ends in the first proper arena**. The attack steps are real fights, so you can sign off on them by playing them.
+
+**On-screen prompts, surfer's way.** Surfer has no linear tutorial, but it has the parts:
+- **Toolkit (already in our pinned `831acbe`, no bump):** the prompt step engine, `ControlPromptHud` / `ControlPromptDevice` / `ControlPromptCurriculum` / `ControlPromptStage`.
+- **Copy from surfer:**
+  - `KeycapCaption`: drawn keys and pad buttons through GUIDE's `GUIDEInputFormatter`, with the plain glyph until the icon is ready.
+  - Its key renderer tweak.
+  - The control-prompts builder, adapted to our schemes. It needs new cases surfer lacks: WASD as one 2D value, the mouse button, the right trigger, and both sticks as 2D axes.
+- **Pad art:** GUIDE's bundled CC0 set (Xelu): Xbox, PlayStation, Nintendo, Steam Deck. GUIDE picks the family from the pad's name. Surfer's text glyphs are Xbox-only; ours follow the pad.
+- **Keyboard/pad switching** is live through our existing `ActiveInputDevice`, a port of surfer's. Prompts swap the moment you touch the other device.
+- **"Did they do it":**
+  - Raw-device checks for the press steps, as surfer does. GUIDE merges devices, so a key would otherwise tick the pad step.
+  - Gameplay events for the doing steps: spin started, launched, landed, heels locked, enemy out.
+
+**Steps:**
+1. **Walk** (WASD / left stick). On a pad it also shows the light-touch creep.
+2. **Turn the camera** (Q/E / LB-RB).
+3. **Move the hand** (mouse / right stick); the ball flails after it.
+4. **Spin** (left click / RT), then **spin the other way** (circle the hand the other way first).
+5. **Launch** (press again while spinning), then **tip the sweep** (mouse up/down during it).
+6. **Jump, land, plant** (Space / A): the heels lock and you stop dead. Then **change direction** off the plant.
+7. **First fight:** a lone thug on his own raft. Knock him in the water. He leaps at you, so this also teaches the shove.
+8. **Shield:** a shieldman; you must go round or over his shield.
+9. **Water loses:** a prompt before step 7, and a free retry if you fall in during the tutorial.
+10. **Graduation:** the gates open and your raft rides into the first proper arena (a 2-3 enemy bout).
+
+**Mechanics:**
+- **Skip:** hold the menu key. A hints setting (Off / Once / Always) goes through the toolkit's `SettingDef`, and progress is saved through the toolkit persistence, as surfer does.
+- **Layout:** right-centre, with a typed-in caption, on a backed panel (the UI rule).
+- **Dependency:** step 10 needs the gate and track ride from Rounds (item 5). The tutorial builds the minimal ride; item 5 grows it.
+
 ### Round 2 order
 
 1. ✅ **Remove unused bog code**, rename `Bog*` to `Wb*`.
 2. **Movement:** jump with multi-raft pull, air control, water damage, gamepad (analogue fine control on land and in air, right-stick hand), spin direction from the hand, sweep tilt.
 3. **Raft look rework** (needs your OK above) + shrink consequences + force-based raft damage.
-4. **Enemies:** own rafts (chain now, then cheaper material builders), five archetypes (two new models), leaping, contact rules and flourish scoring.
+4. 🔄 **Enemies:** first pass built (five archetypes on their own rafts, ball hits, shields, nets, bouts, foul and flourish events). Next: the two new models and Blender props (the side session), scoring for fouls and flourishes, cheaper raft materials.
+4a. **Tutorial** (needs your sign-off, [above](#tutorial-proposed-2026-11-11-needs-your-sign-off)).
 5. **Rooms:** bout won or lost, curtain, track to the next room, cheering crowd, and the adaptive difficulty director (count, variety, competence, tactics).
-6. **Character look pass:** the protagonist (hair motion waits on surfer's approach), and de-plasticking the cast.
+6. **Character look pass:** the protagonist with the [hair pass](#hair-best-looking-pass-proposed-2026-11-11-needs-your-sign-off) (needs your sign-off), and de-plasticking the cast.
 
 Items 3 and 6, and the weapon props for 4, don't touch each other's files and can run in parallel sessions.
 
