@@ -102,9 +102,11 @@ The same wound-strand builder takes other materials: rope and hawser, reed or wi
 
 | Archetype | Model now | Weapon | Behaviour |
 |---|---|---|---|
-| Sword and shield | brute | gladius and scutum | Blocks frontal ball hits; the ball must come round the shield or over it. |
-| Polearm / 2-handed spear | netter | long spear | Reach; pokes from range, can damage your raft from theirs. |
+| Sword and shield | new (shieldman) | gladius and scutum | Blocks frontal ball hits; the ball must come round the shield or over it. |
+| Polearm / 2-handed spear | new (spearman) | long spear | Reach; pokes from range, can damage your raft from theirs. |
 | Hand axes | thug | two hand axes | Fast and aggressive, leaps raft to raft; most likely to board you. |
+| Netter (your idea, 2026-11-11) | netter | weighted net and trident | Casts a net that tangles the chain (the ball drags, the spin stalls) or you (slowed); the trident finishes. |
+| Brute (2026-11-11) | brute | big two-handed axe | Slow, huge wind-ups; a hit takes a big bite out of a raft. Heavy enough to rock your raft when he lands. |
 
 Each one: their own raft, a state machine (hold raft, close distance, leap, melee, recover), health, and knock-off. Weapons are generated props on a `BoneAttachment3D` at the hand; arms are posed by IK to the weapon's grip, as the player's are.
 
@@ -116,10 +118,8 @@ From you: the vibe of a famous red-haired heroine you named (lithe, fierce, with
 - **Armour:** practical arena kit for heat: a bronze manica and a padded wrap on the chain arm, a leather cuirass over a short linen chiton, a belt with a chain-hook, greaves, and laced sandals. Nothing loose except the hair.
 - **Hair:** a very long, high, thick red ponytail (to about the knees), bound in a few places with bronze rings, with loose strands at the face.
   - **Mesh:** clumps of tapered ribbon cards built in Blender with the toolkit's `prim_ribbon` and `prim_tube` (`lib/edub-toolkit/docs/tools/blender/mpfb-characters.md`), skinned to a chain of about 10 to 14 extra bones off `head`.
-  - **Motion:** Godot's `SpringBoneSimulator3D` on that chain, with its gravity pointed at the current raft's centre (no world down) and inertia from the body, so spins, jumps and the launch whip it around. That's the payoff: the hair shows the swing.
+  - **Motion: undecided.** Not Godot's spring-bone chain: surfer tried it and it didn't look good, and surfer moved to something else. We use surfer's approach once you've reviewed it (surfer isn't on this machine). Whatever drives it needs its "down" pointed at the current raft's centre, and inertia from the body, so spins, jumps and the launch whip it around. That's the payoff: the hair shows the swing.
   - **Shading:** a hair material with anisotropic highlights (StandardMaterial3D anisotropy along the strand, or a small Kajiya-Kay shader), alpha-to-coverage edges, and a dark-red root to bright tips.
-  - Surfer's hair work isn't on this machine (no surfer checkout here). The toolkit has only the ribbon/tube helpers and `docs/tools/shell-fur.md`. If surfer solved something specific (strand shading, collision with the body), point me at it or bring it over when we branch on the other machine.
-- Hair collision with the body: capsules on spine, neck and shoulders as `SpringBoneCollision3D`.
 
 ### Characters: why they look plastic
 
@@ -136,9 +136,9 @@ Round 1 asked for flat colours and no textures (my brief). Every surface is one 
 1. ✅ **Remove unused bog code**, rename `Bog*` to `Wb*`.
 2. **Movement:** jump with multi-raft pull, air control, water damage, gamepad (analogue fine control on land and in air, right-stick hand), spin direction from the hand, sweep tilt.
 3. **Raft look rework** (needs your OK above) + shrink consequences + force-based raft damage.
-4. **Enemies:** own rafts (chain now, then cheaper material builders), three weapon archetypes, leaping, contact rules and flourish scoring.
+4. **Enemies:** own rafts (chain now, then cheaper material builders), five archetypes (two new models), leaping, contact rules and flourish scoring.
 5. **Rooms:** clear, curtain, track to the next room, cheering crowd.
-6. **Character look pass:** the protagonist with her hair, and de-plasticking the cast.
+6. **Character look pass:** the protagonist (hair motion waits on surfer's approach), and de-plasticking the cast.
 
 Items 3 and 6, and the weapon props for 4, don't touch each other's files and can run in parallel sessions.
 
@@ -159,7 +159,7 @@ Shop and weapon upgrades, more enemy types, procedural animation polish, arena l
 
 ## Open questions
 
-Answered 2026-11-11: raft travel (a track after a cleared room), raft mass (shrink: speed, bump mass, room), raft damage (any weapon, by force), sweep plane (mouse after release tilts it), spin direction (from the hand's motion), archetypes (sword and shield, spear, hand axes), protagonist look.
+Answered 2026-11-11: raft travel (a track after a cleared room), raft mass (shrink: speed, bump mass, room), raft damage (any weapon, by force), sweep plane (mouse after release tilts it), spin direction (from the hand's motion), archetypes (sword and shield, spear, hand axes, plus a netter and an axe brute), protagonist look (hair motion: surfer's approach, not spring bones).
 
 1. **Enemy-raft contact cost:** fewer points, disqualification, or only no flourish? (Suggestion: no flourish plus a point penalty; disqualification seems harsh for an accidental bump.)
 2. **Walking under the raft:** all the way round the sphere (the camera flips with you), or the upper half only?
