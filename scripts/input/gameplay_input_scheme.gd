@@ -1,6 +1,6 @@
 class_name GameplayInputScheme
 extends RefCounted
-## The GUIDE context for walking the raft: move, camera look, and jump, brake and reset (placeholders). Built once (`setup()` is idempotent), registered under
+## The GUIDE context for walking the raft: move, camera look, jump, dodge (Shift / B), parry (right mouse / X) and reset (placeholder). Built once (`setup()` is idempotent), registered under
 ## `WbInputContexts.GAMEPLAY`, enabled by `WbInput`. The readers below are the only way the rest
 ## of the game asks "what is the player doing".
 ##
@@ -19,7 +19,8 @@ static var move_action: GUIDEAction
 static var look_mouse_action: GUIDEAction
 static var look_rate_action: GUIDEAction
 static var jump_action: GUIDEAction
-static var brake_action: GUIDEAction
+static var dodge_action: GUIDEAction
+static var parry_action: GUIDEAction
 static var reset_action: GUIDEAction
 
 static var _context: GUIDEMappingContext
@@ -34,7 +35,8 @@ static func setup() -> GUIDEMappingContext:
 	look_mouse_action.is_remappable = false
 	look_rate_action = _make("look_rate", GUIDEAction.GUIDEActionValueType.AXIS_2D)
 	jump_action = _make("jump", GUIDEAction.GUIDEActionValueType.BOOL)
-	brake_action = _make("brake", GUIDEAction.GUIDEActionValueType.BOOL)
+	dodge_action = _make("dodge", GUIDEAction.GUIDEActionValueType.BOOL)
+	parry_action = _make("parry", GUIDEAction.GUIDEActionValueType.BOOL)
 	reset_action = _make("reset", GUIDEAction.GUIDEActionValueType.BOOL)
 
 	_context = GUIDEMappingContext.new()
@@ -44,7 +46,8 @@ static func setup() -> GUIDEMappingContext:
 		InputMappingBuilder.mapping(look_mouse_action, [InputMappingBuilder.continuous(GUIDEInputMouseAxis2D.new())]),
 		InputMappingBuilder.mapping(look_rate_action, _look_rate_inputs()),
 		InputMappingBuilder.mapping(jump_action, _pressed_pair(KEY_SPACE, JOY_BUTTON_A)),
-		InputMappingBuilder.mapping(brake_action, _brake_inputs()),
+		InputMappingBuilder.mapping(dodge_action, _pressed_pair(KEY_SHIFT, JOY_BUTTON_B)),
+		InputMappingBuilder.mapping(parry_action, _parry_inputs()),
 		InputMappingBuilder.mapping(reset_action, _pressed_pair(KEY_R, JOY_BUTTON_BACK)),
 	] as Array[GUIDEActionMapping]
 	InputContexts.register(WbInputContexts.GAMEPLAY, _context)
@@ -91,9 +94,6 @@ static func look_rate() -> Vector2:
 	return look_rate_action.value_axis_2d
 
 
-static func is_braking() -> bool:
-	setup()
-	return brake_action.is_triggered()
 
 
 static func _make(action_name: String, value_type: GUIDEAction.GUIDEActionValueType) -> GUIDEAction:
@@ -121,10 +121,12 @@ static func _look_rate_inputs() -> Array[GUIDEInputMapping]:
 	]
 
 
-static func _brake_inputs() -> Array[GUIDEInputMapping]:
+static func _parry_inputs() -> Array[GUIDEInputMapping]:
+	var right_button := GUIDEInputMouseButton.new()
+	right_button.button = MOUSE_BUTTON_RIGHT
 	return [
-		InputMappingBuilder.continuous(InputMappingBuilder.key(KEY_SHIFT)),
-		InputMappingBuilder.continuous(InputMappingBuilder.pad_axis(JOY_AXIS_TRIGGER_LEFT)),
+		InputMappingBuilder.pressed(right_button),
+		InputMappingBuilder.pressed(InputMappingBuilder.pad_button(JOY_BUTTON_X)),
 	]
 
 

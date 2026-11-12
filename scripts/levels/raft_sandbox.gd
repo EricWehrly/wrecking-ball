@@ -3,7 +3,8 @@ extends Node3D
 ## The raft sandbox: the chain-link raft in the arena, the player walking its shell (WASD,
 ## camera-relative; Q/E turn the camera) and the wrecking ball on the mouse hand (move the mouse
 ## to move the hand; left click spins, left click again launches; Space jumps). Pad: left stick
-## walks (analogue), right stick places the hand, RT swings, A jumps, LB/RB turn the camera.
+## walks (analogue), right stick places the hand, RT swings, A jumps, B dodges, X parries,
+## LB/RB turn the camera. Keyboard/mouse: Shift dodges toward the walk direction, right click parries.
 ## `-- --swing-demo` replaces the input with the scripted review clip (`SwingDemo`).
 ##
 ## Enemies ring the raft, each on its own raft: `-- --enemies=thug,shieldman` picks them
@@ -27,6 +28,7 @@ var bout: Bout
 var enemies: Array[RaftEnemy] = []
 
 var _demo_mode := false
+var _dodge_pending := false
 
 ## Tests set this to run the scene as if launched with these user args.
 static var args_override := PackedStringArray()
@@ -59,6 +61,7 @@ func _ready() -> void:
 	rig.name = "WreckingRig"
 	add_child(rig)
 	rig.attach(walker)
+	walker.guard = HeroGuard.new(rig, walker.wounds)
 	if not PlayerCharacter.attach(walker, rig):
 		walker.add_child(PlayerFigure.build())
 
@@ -99,6 +102,8 @@ func _ready() -> void:
 	else:
 		SwingInputScheme.enable()
 		SwingInputScheme.swing_action.just_triggered.connect(_on_swing_pressed)
+		GameplayInputScheme.dodge_action.just_triggered.connect(_on_dodge_pressed)
+		GameplayInputScheme.parry_action.just_triggered.connect(_on_parry_pressed)
 
 
 func _exit_tree() -> void:
@@ -107,6 +112,10 @@ func _exit_tree() -> void:
 	if not _demo_mode and SwingInputScheme.swing_action != null:
 		if SwingInputScheme.swing_action.just_triggered.is_connected(_on_swing_pressed):
 			SwingInputScheme.swing_action.just_triggered.disconnect(_on_swing_pressed)
+		if GameplayInputScheme.dodge_action.just_triggered.is_connected(_on_dodge_pressed):
+			GameplayInputScheme.dodge_action.just_triggered.disconnect(_on_dodge_pressed)
+		if GameplayInputScheme.parry_action.just_triggered.is_connected(_on_parry_pressed):
+			GameplayInputScheme.parry_action.just_triggered.disconnect(_on_parry_pressed)
 		SwingInputScheme.disable()
 
 
@@ -116,6 +125,9 @@ func _physics_process(delta: float) -> void:
 		return
 	if InputManager.consume_jump_press():
 		walker.jump()
+	if _dodge_pending:
+		_dodge_pending = false
+		walker.dodge_with_intent(GameplayInputScheme.movement())
 	walker.walk(GameplayInputScheme.movement(), delta)
 	rig.steer_hand(SwingInputScheme.hand_stick(), delta)
 
@@ -127,6 +139,14 @@ func _process(_delta: float) -> void:
 
 func _on_swing_pressed() -> void:
 	rig.press_swing()
+
+
+func _on_dodge_pressed() -> void:
+	_dodge_pending = true
+
+
+func _on_parry_pressed() -> void:
+	(walker.guard as HeroGuard).parry()
 
 
 ## `--camera-pitch=<degrees>` / `--camera-yaw=<degrees>` for review shots.

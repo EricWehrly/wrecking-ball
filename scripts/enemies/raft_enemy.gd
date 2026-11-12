@@ -20,12 +20,32 @@ const OUT_SECONDS := 2.5
 const STRIKE_HOLD_SECONDS := 0.15
 const STRIKE_FRONT_DEGREES := 60.0
 const STRIKE_SPEED := 9.0
+## The wrecking ball is coming at it from `ball`: once per approach, a `defence_skill` chance to
+## dodge away from it, never downhill toward the water. True when it dodged.
+func react_to_ball(ball: Vector3) -> bool:
+	if is_out() or airborne or _ball_reaction_cooldown > 0.0:
+		return false
+	_ball_reaction_cooldown = BALL_REACTION_COOLDOWN
+	if _rng.randf() >= archetype.defence_skill:
+		return false
+	var away := RaftFrame.tangent(global_position - ball, up())
+	if away.y < 0.0:
+		away = RaftFrame.tangent(Vector3.UP, up())
+	if not dodge(away):
+		return false
+	EventBus.emit(BallEvaded.new(self))
+	return true
+
+
 ## Footing: the edge it holds is never lower on its raft than `HOLD_UP` (the vertical part of the
 ## radial up there), and below `FOOTING_UP` it drops everything and climbs back toward the top.
 const HOLD_UP := 0.6
 const FOOTING_UP := 0.4
 ## Share of a blow's impulse that shoves the raft it lands on.
 const RAFT_SHOVE_SHARE := 0.3
+## Enemies dodge shorter than the hero (their rafts are small) and judge each incoming ball once.
+const ENEMY_DODGE_SPEED := 4.0
+const BALL_REACTION_COOLDOWN := 1.0
 const EDGE_TOLERANCE := 0.8
 const NET_SPEED := 13.0
 
@@ -39,6 +59,7 @@ var state := State.HOLD
 var _timer := 0.0
 var _strike_hold := 0.0
 var _net_cooldown := 0.0
+var _ball_reaction_cooldown := 0.0
 var _out_time := 0.0
 var _rng := RandomNumberGenerator.new()
 var _grip: Node3D
@@ -60,6 +81,7 @@ func _ready() -> void:
 	if archetype == null:
 		archetype = EnemyArchetypes.thug()
 	walk_speed = archetype.walk_speed
+	dodge_speed = ENEMY_DODGE_SPEED
 	_net_cooldown = archetype.net_cooldown * 0.5
 	EventBus.subscribe(WaterTouched, _on_water_touched)
 	_build_body()
@@ -109,6 +131,7 @@ func _physics_process(delta: float) -> void:
 ## One brain tick (public so tests can step it without the scene's physics).
 func think(delta: float) -> void:
 	_net_cooldown = maxf(_net_cooldown - delta, 0.0)
+	_ball_reaction_cooldown = maxf(_ball_reaction_cooldown - delta, 0.0)
 	_strike_hold = maxf(_strike_hold - delta, 0.0)
 	if airborne:
 		walk(Vector3.ZERO, delta)

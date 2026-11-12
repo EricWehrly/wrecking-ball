@@ -80,16 +80,34 @@ func test_shape_movement_rescales_the_live_range() -> void:
 	assert_almost_eq(GameplayInputScheme.shape_movement(Vector2(3.0, 4.0)).length(), 1.0, 0.001)
 
 
-func test_shift_and_left_trigger_brake() -> void:
-	assert_false(GameplayInputScheme.is_braking())
+func test_shift_and_b_dodge_x_parries() -> void:
+	_dodges = 0
+	_parries = 0
+	GameplayInputScheme.dodge_action.just_triggered.connect(_on_dodge)
+	GameplayInputScheme.parry_action.just_triggered.connect(_on_parry)
 	TestInputDriver.key(KEY_SHIFT, true)
 	await _frames(2)
-	assert_true(GameplayInputScheme.is_braking(), "shift")
 	TestInputDriver.key(KEY_SHIFT, false)
+	TestInputDriver.button(JOY_BUTTON_B, true)
 	await _frames(2)
-	TestInputDriver.axis(JOY_AXIS_TRIGGER_LEFT, 1.0)
+	TestInputDriver.button(JOY_BUTTON_X, true)
 	await _frames(2)
-	assert_true(GameplayInputScheme.is_braking(), "left trigger")
+	GameplayInputScheme.dodge_action.just_triggered.disconnect(_on_dodge)
+	GameplayInputScheme.parry_action.just_triggered.disconnect(_on_parry)
+	assert_eq(_dodges, 2, "Shift and B")
+	assert_eq(_parries, 1, "X")
+
+
+var _dodges := 0
+var _parries := 0
+
+
+func _on_dodge() -> void:
+	_dodges += 1
+
+
+func _on_parry() -> void:
+	_parries += 1
 
 
 func test_shoulders_and_q_e_turn_the_camera_at_a_rate() -> void:

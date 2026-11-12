@@ -6,6 +6,7 @@ extends Node
 ##   momentum (ball mass against the other's mass), so a slow drag shoves and a fast swing launches;
 ## - a fighter hit at `HIT_SPEED` or more is a hit (`BallHitFighter`, once per `COOLDOWN_SECONDS`), with
 ##   some lift; a shield facing the ball (inside its arc) cuts the push to `block_share`;
+## - a hit that isn't blocked wounds the zone it lands on (`RaftWalker.take_hit`);
 ## - a hit while the hero is in the air from her own raft is a flourish.
 
 const BALL_MASS := 2.4
@@ -13,6 +14,9 @@ const RESTITUTION := 0.3
 const LIFT_SHARE := 0.25
 const HIT_SPEED := 2.0
 const COOLDOWN_SECONDS := 0.3
+## An enemy reacts (`RaftEnemy.react_to_ball`) to a ball this close and closing at least this fast.
+const THREAT_RANGE := 3.0
+const THREAT_SPEED := 6.0
 
 var rig: WreckingRig
 var hero: RaftWalker
@@ -42,11 +46,22 @@ func check(delta: float) -> void:
 	for node in get_tree().get_nodes_in_group(RaftEnemy.GROUP):
 		var enemy := node as RaftEnemy
 		if enemy != null and not enemy.is_out():
+			_warn(enemy)
 			_touch_fighter(enemy)
 	for node in get_tree().get_nodes_in_group(RaftFrame.GROUP):
 		var raft := node as RaftFrame
 		if raft != null and raft != home_raft:
 			_touch_raft(raft)
+
+
+func _warn(enemy: RaftEnemy) -> void:
+	var ball := rig.sim.ball_position
+	var chest := enemy.global_position + enemy.up() * enemy.body_height() * 0.6
+	var toward := chest - ball
+	if toward.length() > THREAT_RANGE or toward.length() < 1e-4:
+		return
+	if rig.sim.ball_velocity.dot(toward.normalized()) >= THREAT_SPEED:
+		enemy.react_to_ball(ball)
 
 
 func _touch_fighter(enemy: RaftEnemy) -> void:
@@ -72,7 +87,10 @@ func _touch_fighter(enemy: RaftEnemy) -> void:
 	var blocked := is_blocked(enemy, ball)
 	if blocked:
 		change *= enemy.archetype.block_share
-	enemy.push(change)
+	if is_hit and not blocked:
+		enemy.take_hit(change, closest)
+	else:
+		enemy.push(change)
 	rig.sim.ball_velocity -= normal * closing * enemy.mass() * (1.0 + RESTITUTION) / (BALL_MASS + enemy.mass())
 	if not is_hit or _cooldowns.has(enemy.get_instance_id()):
 		return

@@ -29,6 +29,8 @@ enum Weapon { SWORD_AND_SHIELD, SPEAR, HAND_AXES, NET_AND_TRIDENT, GREAT_AXE }
 ## Frontal arc a shield covers (degrees, 0 = no shield) and the share of a blocked hit that still shoves.
 @export var block_arc_degrees := 0.0
 @export var block_share := 0.3
+## Chance (0 to 1) it sees the wrecking ball coming and dodges it. Low for basic fighters: technique beats them.
+@export var defence_skill := 0.15
 ## A thrown net: range (0 = none), seconds of tangle, walk factor while tangled, seconds between casts.
 @export var net_range := 0.0
 @export var net_seconds := 2.0

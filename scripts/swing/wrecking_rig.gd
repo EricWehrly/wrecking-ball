@@ -12,6 +12,7 @@ const HAND_RAISE := 0.55
 const CHAIN_LINK_PITCH := 0.19
 const MAX_CHAIN_LINKS := 80
 const SPIKE_COUNT := 18
+const SPIN_SPOOL_SECONDS := 0.9
 
 @export var arm_reach := 0.85
 @export var hand_meters_per_pixel := 0.005
@@ -54,7 +55,7 @@ func move_hand(pixels: Vector2) -> void:
 	if sim.mode == SwingSim.Mode.FLIGHT:
 		sim.tilt_sweep(-pixels.y * tilt_radians_per_pixel)
 		return
-	set_hand_offset(hand_offset + Vector2(pixels.x, -pixels.y) * hand_meters_per_pixel)
+	set_hand_offset(hand_offset + Vector2(pixels.x, -pixels.y) * hand_meters_per_pixel * _arm_factor())
 
 
 ## Right-stick deflection (y toward the player): places the hand inside arm reach, or tips the
@@ -65,11 +66,16 @@ func steer_hand(stick: Vector2, delta: float) -> void:
 	if sim.mode == SwingSim.Mode.FLIGHT:
 		sim.tilt_sweep(-stick.y * tilt_radians_per_second * delta)
 		return
-	set_hand_offset(Vector2(stick.x, -stick.y).limit_length(1.0) * arm_reach)
+	set_hand_offset(Vector2(stick.x, -stick.y).limit_length(1.0) * arm_reach * _arm_factor())
 
 
 func set_hand_offset(offset: Vector2) -> void:
-	hand_offset = offset.limit_length(arm_reach)
+	hand_offset = offset.limit_length(arm_reach * _arm_factor())
+
+
+## A wounded chain arm (the walker's `Wounds`) moves the hand more slowly and less far.
+func _arm_factor() -> float:
+	return walker.wounds.chain_arm_factor() if walker != null else 1.0
 
 
 func press_swing() -> void:
@@ -106,6 +112,8 @@ func _physics_process(delta: float) -> void:
 	if walker == null or walker.raft == null:
 		return
 	var hand := hand_position()
+	sim.spin_spool_seconds = SPIN_SPOOL_SECONDS / _arm_factor()
+	sim.aim_wander_degrees = walker.wounds.aim_wander_degrees()
 	sim.step(delta, hand, walker.raft.center(), walker.facing())
 	_hand_marker.global_position = hand
 	_ball.global_transform = Transform3D(_ball_basis(hand, sim.ball_position), sim.ball_position)

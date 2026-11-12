@@ -44,6 +44,8 @@ var sweep_seconds := 1.3
 var reel_speed := 9.0
 var max_ball_speed := 45.0
 var max_sweep_tilt_degrees := 65.0
+## How far a launch's aim can wander either way (a wounded chain arm), degrees.
+var aim_wander_degrees := 0.0
 ## Radians of hand circling that decide a spin's direction; older circling fades over `hand_turn_memory` seconds.
 var hand_turn_threshold := 0.6
 var hand_turn_memory := 0.35
@@ -70,6 +72,7 @@ var _last_hand_velocity := Vector3.ZERO
 ## Signed radians the hand's velocity has turned through recently (positive = counter-clockwise).
 var _hand_turn := 0.0
 var _tangle_left := 0.0
+var _rng := RandomNumberGenerator.new()
 
 
 func reset(hand: Vector3, rest_position: Vector3) -> void:
@@ -210,6 +213,9 @@ func _faces_forward(direction: Vector3, up: Vector3, forward: Vector3, spin_sign
 
 func _launch(travel: Vector3) -> void:
 	_sweep_axis = travel.normalized()
+	if aim_wander_degrees > 0.0:
+		var wander := deg_to_rad(_rng.randf_range(-aim_wander_degrees, aim_wander_degrees))
+		_sweep_axis = _sweep_axis.rotated(Vector3.UP, wander)
 	_sweep_tilt = 0.0
 	_sweep_speed = absf(spin_rate) * spin_radius * launch_boost
 	mode = Mode.FLIGHT

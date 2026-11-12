@@ -83,7 +83,7 @@ func test_a_slot_the_player_may_not_rebind_is_refused() -> void:
 
 func test_reset_all_drops_every_override() -> void:
 	EventBus.emit(InputRebindRequested.new(WbInputContexts.GAMEPLAY, &"jump", 0, _key(KEY_J)))
-	EventBus.emit(InputRebindRequested.new(WbInputContexts.GAMEPLAY, &"brake", 0, _key(KEY_X)))
+	EventBus.emit(InputRebindRequested.new(WbInputContexts.GAMEPLAY, &"dodge", 0, _key(KEY_X)))
 	await _frames(2)
 	assert_eq(_bindings.overrides_snapshot().gameplay.size(), 2)
 	EventBus.emit(InputRebindResetAllRequested.new())
