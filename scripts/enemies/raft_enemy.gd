@@ -46,7 +46,8 @@ const RAFT_SHOVE_SHARE := 0.3
 ## Enemies dodge shorter than the hero (their rafts are small) and judge each incoming ball once.
 const ENEMY_DODGE_SPEED := 4.0
 const BALL_REACTION_COOLDOWN := 1.0
-const EDGE_TOLERANCE := 0.8
+## How close to its held point it stands before it stops stepping (m); the roll keeps nudging it off.
+const EDGE_TOLERANCE := 0.12
 const NET_SPEED := 13.0
 
 enum State { HOLD, ADVANCE, WINDUP, RECOVER, OUT }
@@ -141,7 +142,7 @@ func think(delta: float) -> void:
 		return
 	_keep_apart()
 	if up().y < FOOTING_UP and raft == home_raft:
-		walk_toward(raft.center() + Vector3.UP * raft.radius, 1.0, delta)
+		step_toward_facing(raft.center() + Vector3.UP * raft.radius, target.global_position, 1.0, delta)
 		return
 	match state:
 		State.HOLD, State.ADVANCE:
@@ -174,9 +175,10 @@ func _advance(delta: float) -> void:
 		return
 	_steer_raft(delta)
 	var edge := held_edge()
-	if global_position.distance_to(edge) > EDGE_TOLERANCE:
+	var off_by := global_position.distance_to(edge)
+	if off_by > EDGE_TOLERANCE:
 		state = State.ADVANCE
-		walk_toward(edge, 1.0, delta)
+		step_toward_facing(edge, target.global_position, clampf(off_by / 0.5, 0.3, 1.0), delta)
 		return
 	face_toward(target.global_position, delta)
 

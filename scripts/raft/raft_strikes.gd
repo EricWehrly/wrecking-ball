@@ -47,13 +47,13 @@ func _check_raft(ball: Vector3, speed: float) -> void:
 		center += point
 	center /= float(removed.size())
 	var travel := rig.sim.ball_velocity.normalized()
-	LinkSpray.spawn(get_tree().current_scene, center, travel, raft.center(), clampi(removed.size() * 3, 6, 48))
+	LinkSpray.spawn(get_parent(), center, travel, raft.center(), clampi(removed.size() * 3, 6, 48))
 	if speed >= heavy_hit_speed:
-		ImpactFx.spawn(get_tree().current_scene, center, raft.up_at(center), clampf(speed / 30.0, 0.3, 1.0))
+		ImpactFx.spawn(get_parent(), center, raft.up_at(center), clampf(speed / 30.0, 0.3, 1.0))
 
 
 func _check_water(ball: Vector3, speed: float) -> void:
 	var under := ball.y < water_level
 	if under != _was_under_water and speed > 2.0:
-		WaterSplash.spawn(get_tree().current_scene, Vector3(ball.x, water_level, ball.z), clampf(speed / 20.0, 0.2, 1.0))
+		WaterSplash.spawn(get_parent(), Vector3(ball.x, water_level, ball.z), clampf(speed / 20.0, 0.2, 1.0))
 	_was_under_water = under

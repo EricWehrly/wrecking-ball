@@ -20,6 +20,8 @@ const MASS_SCALE := 0.15
 const BUMP_RESTITUTION := 0.3
 ## Share of a bump's closing speed that shoves each rider.
 const BUMP_RIDER_SHOVE := 0.8
+## Rafts resting against each other don't shove their riders: only a knock this fast or faster does.
+const BUMP_SHOVE_FROM := 0.8
 
 @export var radius := 6.0
 ## Mass per cubic metre of radius; cheaper enemy rafts are lighter.
@@ -133,8 +135,9 @@ func _bump_neighbours() -> void:
 		var impulse := (1.0 + BUMP_RESTITUTION) * closing / (1.0 / mass() + 1.0 / other.mass())
 		velocity -= normal * impulse / mass()
 		other.velocity += normal * impulse / other.mass()
-		_shove_riders(-normal, closing * other.mass() / total)
-		other._shove_riders(normal, closing * mass() / total)
+		if closing >= BUMP_SHOVE_FROM:
+			_shove_riders(-normal, closing * other.mass() / total)
+			other._shove_riders(normal, closing * mass() / total)
 		EventBus.emit(RaftBumped.new(self, other, closing))
 
 

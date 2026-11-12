@@ -18,7 +18,8 @@ const DEMO_ARG := "--swing-demo"
 const ENEMIES_ARG := "--enemies="
 const DEFAULT_ENEMIES: Array[StringName] = [&"thug", &"shieldman", &"netter"]
 const RESTART_SECONDS := 3.0
-const RAFT_RADIUS := 6.0
+## The same size as the enemies' rafts for now.
+const RAFT_RADIUS := 3.2
 
 var raft: RaftFrame
 var links: RaftLinks

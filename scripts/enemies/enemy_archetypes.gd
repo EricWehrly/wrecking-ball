@@ -75,7 +75,6 @@ static func thug() -> EnemyArchetype:
 	a.weapon_mass = 1.5
 	a.engage_gap = 0.3
 	a.raft_speed = 2.6
-	a.raft_radius = 2.8
 	a.raft_density = 0.5
 	return a
 
@@ -117,7 +116,6 @@ static func brute() -> EnemyArchetype:
 	a.weapon_mass = 9.0
 	a.engage_gap = 0.1
 	a.raft_speed = 1.0
-	a.raft_radius = 3.8
 	a.raft_density = 0.8
 	a.body_radius = 0.45
 	a.body_height = 1.95

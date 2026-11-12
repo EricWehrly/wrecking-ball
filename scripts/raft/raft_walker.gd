@@ -159,6 +159,20 @@ func walk_toward(point: Vector3, throttle: float, delta: float) -> void:
 	walk(Vector3(0.0, 0.0, -clampf(throttle, 0.0, 1.0)), delta)
 
 
+## For a walker with no camera: steps toward `point` at `throttle` while facing `look_at` (a
+## fighter keeps its eyes on its opponent while it shifts its feet).
+func step_toward_facing(point: Vector3, look_at: Vector3, throttle: float, delta: float) -> void:
+	var up_now := up()
+	var look := RaftFrame.tangent(look_at - global_position, up_now)
+	if look == Vector3.ZERO:
+		look = _facing
+	var drive_basis := RaftFrame.upright_basis(up_now, look)
+	set_camera_basis(drive_basis)
+	var move := RaftFrame.tangent(point - global_position, up_now)
+	var intent := Vector3(move.dot(drive_basis.x), 0.0, move.dot(drive_basis.z)) * clampf(throttle, 0.0, 1.0)
+	walk(intent, delta)
+
+
 ## Faces `point` without moving (turning at `face_rate`).
 func face_toward(point: Vector3, delta: float) -> void:
 	var up_now := up()
