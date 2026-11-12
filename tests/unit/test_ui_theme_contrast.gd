@@ -9,7 +9,7 @@ const SURFACE_ROLES: Array[StringName] = [
 	&"surface", &"surface_raised", &"surface_dev", &"control", &"control_hover", &"control_pressed",
 	&"field", &"selection", &"control_disabled",
 ]
-const SCENE_ROOTS: Array[String] = ["res://scenes", "res://main.tscn"]
+const SCENE_ROOTS: Array[String] = ["res://scenes"]
 
 ## [type, stylebox item, font colour item, minimum ratio]
 const STATE_PAIRS: Array = [

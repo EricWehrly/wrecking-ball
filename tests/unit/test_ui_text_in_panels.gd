@@ -3,7 +3,7 @@ extends GutTest
 ## panel), so it always has a known background. Covers every dev scene, every UI scene and the hub.
 
 const SCENE_DIRS: Array[String] = ["res://scenes/dev", "res://scenes/ui"]
-const EXTRA_SCENES: Array[String] = ["res://main.tscn"]
+const EXTRA_SCENES: Array[String] = ["res://scenes/levels/raft_sandbox.tscn"]
 const TEXT_TYPES: Array[String] = [
 	"Label", "RichTextLabel", "Button", "LineEdit", "TextEdit", "ItemList", "Tree", "TabContainer",
 ]
@@ -20,7 +20,7 @@ func test_every_text_control_is_inside_a_ui_panel() -> void:
 		for node in _text_controls(root):
 			checked += 1
 			assert_not_null(_panel_above(node), "%s: %s is text outside a UiPanel" % [path, root.get_path_to(node)])
-	assert_gt(checked, 20, "the scan found the text controls")
+	assert_gt(checked, 10, "the scan found the text controls")
 
 
 func test_the_check_rejects_bare_text() -> void:

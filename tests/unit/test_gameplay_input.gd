@@ -2,14 +2,11 @@ extends GutTest
 ## The gameplay GUIDE context, driven with real key, stick, trigger and mouse events.
 
 var _pause_requests := 0
-var _reset_requests := 0
-var _menu_events: Array[BuildMenuToggled] = []
 var _device_changes: Array[ActiveInputDeviceChanged] = []
 
 
 func after_each() -> void:
 	TestInputDriver.release_all()
-	BogInput.set_build_menu_open(false)
 	InterfaceStack.reset()
 	await _frames(2)
 
@@ -21,17 +18,14 @@ func _frames(count: int) -> void:
 
 func test_contexts_are_registered_under_stable_ids() -> void:
 	assert_not_null(InputContexts.context_for(BogInputContexts.GAMEPLAY))
-	assert_not_null(InputContexts.context_for(BogInputContexts.BUILD_MENU))
 	assert_not_null(InputContexts.context_for(BogInputContexts.MENU))
 	assert_eq(BogInputContexts.GAMEPLAY, &"gameplay")
-	assert_eq(BogInputContexts.BUILD_MENU, &"build_menu")
 	assert_eq(BogInputContexts.MENU, &"menu")
 
 
-func test_gameplay_and_menu_are_enabled_and_build_menu_is_not() -> void:
+func test_gameplay_and_menu_are_enabled() -> void:
 	assert_true(GUIDE.is_mapping_context_enabled(InputContexts.context_for(BogInputContexts.GAMEPLAY)))
 	assert_true(GUIDE.is_mapping_context_enabled(InputContexts.context_for(BogInputContexts.MENU)))
-	assert_false(GUIDE.is_mapping_context_enabled(InputContexts.context_for(BogInputContexts.BUILD_MENU)))
 
 
 func test_w_moves_forward_and_release_stops() -> void:
@@ -126,15 +120,6 @@ func test_jump_press_is_consumed_once() -> void:
 	assert_false(InputManager.consume_jump_press())
 
 
-func test_reset_press_raises_the_intent_event() -> void:
-	_reset_requests = 0
-	EventBus.subscribe(BallResetRequested, _count_reset)
-	TestInputDriver.key(KEY_R, true)
-	await _frames(2)
-	EventBus.unsubscribe(BallResetRequested, _count_reset)
-	assert_eq(_reset_requests, 1)
-
-
 func test_escape_with_nothing_open_asks_for_the_pause_menu_once() -> void:
 	_pause_requests = 0
 	EventBus.unsubscribe(PauseMenuRequested, GameManager._on_pause_menu_requested)
@@ -144,41 +129,6 @@ func test_escape_with_nothing_open_asks_for_the_pause_menu_once() -> void:
 	EventBus.unsubscribe(PauseMenuRequested, _count_pause)
 	EventBus.subscribe(PauseMenuRequested, GameManager._on_pause_menu_requested)
 	assert_eq(_pause_requests, 1, "Esc fires toggle and close together; one decision")
-
-
-func test_the_build_menu_swaps_contexts_and_closes_from_the_interface_stack() -> void:
-	_menu_events.clear()
-	EventBus.subscribe(BuildMenuToggled, _record_menu_event)
-	TestInputDriver.key(KEY_W, true)
-	await _frames(2)
-	assert_lt(GameplayInputScheme.movement().z, -0.9)
-
-	BogInput.set_build_menu_open(true)
-	await _frames(2)
-	assert_true(BogInput.is_build_menu_open())
-	assert_false(GameplayInputScheme.is_enabled(), "gameplay input is off while the menu is up")
-	assert_eq(GameplayInputScheme.movement(), Vector3.ZERO, "held W no longer drives")
-	assert_true(InterfaceStack.is_any_open())
-
-	assert_true(InterfaceStack.close_top())
-	await _frames(2)
-	EventBus.unsubscribe(BuildMenuToggled, _record_menu_event)
-	assert_false(BogInput.is_build_menu_open())
-	assert_true(GameplayInputScheme.is_enabled())
-	assert_eq(_menu_events.size(), 2)
-	assert_true(_menu_events[0].open)
-	assert_false(_menu_events[1].open)
-
-
-func test_the_build_menu_key_toggles_the_menu() -> void:
-	TestInputDriver.key(KEY_B, true)
-	await _frames(2)
-	assert_true(BogInput.is_build_menu_open(), "B opens")
-	TestInputDriver.key(KEY_B, false)
-	await _frames(2)
-	TestInputDriver.key(KEY_B, true)
-	await _frames(2)
-	assert_false(BogInput.is_build_menu_open(), "B closes")
 
 
 func test_active_input_device_follows_the_last_touched_device() -> void:
@@ -206,16 +156,8 @@ func test_active_input_device_follows_the_last_touched_device() -> void:
 	ActiveInputDevice.reset()
 
 
-func _count_reset(_event: BallResetRequested) -> void:
-	_reset_requests += 1
-
-
 func _count_pause(_event: PauseMenuRequested) -> void:
 	_pause_requests += 1
-
-
-func _record_menu_event(event: BuildMenuToggled) -> void:
-	_menu_events.append(event)
 
 
 func _record_device_change(event: ActiveInputDeviceChanged) -> void:

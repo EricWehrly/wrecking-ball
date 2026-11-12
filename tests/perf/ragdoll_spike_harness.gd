@@ -6,7 +6,6 @@ extends Node
 ## See docs/RAGDOLL_SPIKE.md.
 
 const GROUND_SCENE := "res://scenes/environment/ground.tscn"
-const BALL_SCENE := "res://scenes/ball/ball.tscn"
 const GRAVITY_STRENGTH := 20.0
 const SETTLE_TICKS := 120
 const MAX_WAIT_TICKS := 420
@@ -20,7 +19,6 @@ const EXPLOSION_SPEED := 40.0
 const STRETCH_LIMIT := 0.12
 const SKIP_ENV_TICKS := 2
 
-var _original_scheme: ControlScheme
 var _rng := RandomNumberGenerator.new()
 
 
@@ -47,14 +45,10 @@ static func options(overrides: Dictionary = {}) -> Dictionary:
 
 
 func begin() -> void:
-	_original_scheme = InputManager.current_scheme
-	InputManager.current_scheme = _original_scheme.duplicate_scheme()
 	Gravity.reset()
 
 
 func finish() -> void:
-	TestInputDriver.key(KEY_W, false)
-	InputManager.current_scheme = _original_scheme
 	Gravity.reset()
 
 
@@ -91,7 +85,6 @@ func build_world(orientation: Basis = Basis.IDENTITY, thin_floor: bool = false) 
 
 
 func free_world(world: Node3D) -> void:
-	TestInputDriver.key(KEY_W, false)
 	world.queue_free()
 	for frame in 4:
 		await get_tree().physics_frame
@@ -386,20 +379,11 @@ func run_shot(opts: Dictionary, count: int, thin_floor: bool = false, downward: 
 	return result
 
 
-func make_ball(world: Node3D, radius: float, mass: float, local_position: Vector3) -> Ball:
-	var ball: Ball = load(BALL_SCENE).instantiate()
-	var shape_node: CollisionShape3D = ball.get_node("CollisionShape3D")
-	var sphere := SphereShape3D.new()
-	sphere.radius = radius
-	shape_node.shape = sphere
-	ball.get_node("MeshInstance3D").scale = Vector3.ONE * radius / 0.5
-	(ball.get_node("GroundRay") as RayCast3D).target_position = Vector3(0, -(radius + 0.1), 0)
-	ball.mass = mass
+func make_ball(world: Node3D, radius: float, mass: float, local_position: Vector3) -> RagdollSpikeBall:
+	var ball := RagdollSpikeBall.create(radius, mass)
 	ball.position = local_position
 	world.add_child(ball)
-	ball.set_camera_basis(Basis.IDENTITY)
-	var frame := GravityFrame.new(Vector3.DOWN, GRAVITY_STRENGTH)
-	ball.set_gravity_override(frame, 0.0)
+	ball.set_gravity_override(GravityFrame.new(Vector3.DOWN, GRAVITY_STRENGTH), 0.0)
 	ball.gravity_state.snap(ball.global_position)
 	return ball
 
@@ -422,7 +406,7 @@ func run_ball_pile(opts: Dictionary, count: int, ball_radius: float, ball_mass: 
 	var before: Array[Vector3] = _origins(rids)
 	var ball := make_ball(world, ball_radius, ball_mass, Vector3(0, ball_radius + 0.05, pile_radius + 6.0))
 	await plain_ticks(SKIP_ENV_TICKS)
-	TestInputDriver.key(KEY_W, true)
+	ball.drive = Vector3.FORWARD
 	var ticks: Array[float] = []
 	var elapsed := 0
 	var peak_awake := 0

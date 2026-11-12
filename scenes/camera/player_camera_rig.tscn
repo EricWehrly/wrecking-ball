@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://scripts/camera/player_camera_rig.gd" id="1_rig"]
 [ext_resource type="Script" path="res://scripts/camera/orbit_shot_driver.gd" id="2_driver"]
@@ -11,16 +11,7 @@
 script = ExtResource("5_res")
 fov = 70.0
 
-[sub_resource type="Resource" id="Resource_build"]
-script = ExtResource("5_res")
-fov = 100.0
-near = 0.05
-
 [sub_resource type="Resource" id="Resource_orbit_tween"]
-script = ExtResource("6_tween")
-duration = 0.0
-
-[sub_resource type="Resource" id="Resource_build_tween"]
 script = ExtResource("6_tween")
 duration = 0.0
 
@@ -39,14 +30,6 @@ priority = 10
 tween_resource = SubResource("Resource_orbit_tween")
 tween_on_load = false
 camera_3d_resource = SubResource("Resource_orbit")
-
-[node name="BuildMenuShot" type="Node3D" parent="."]
-visible = false
-script = ExtResource("3_pcam")
-priority = 20
-tween_resource = SubResource("Resource_build_tween")
-tween_on_load = false
-camera_3d_resource = SubResource("Resource_build")
 
 [node name="OrbitShotDriver" type="Node" parent="." node_paths=PackedStringArray("shot")]
 script = ExtResource("2_driver")

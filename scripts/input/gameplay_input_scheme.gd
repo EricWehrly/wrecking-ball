@@ -1,6 +1,6 @@
 class_name GameplayInputScheme
 extends RefCounted
-## The GUIDE context for rolling the ball: move, camera look, jump (placeholder), brake and reset. Built once (`setup()` is idempotent), registered under
+## The GUIDE context for walking the raft: move, camera look, and jump, brake and reset (placeholders). Built once (`setup()` is idempotent), registered under
 ## `BogInputContexts.GAMEPLAY`, enabled by `BogInput`. The readers below are the only way the rest
 ## of the game asks "what is the player doing".
 ##

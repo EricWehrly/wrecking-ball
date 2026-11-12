@@ -1,6 +1,6 @@
 extends GutTest
-## The hub's debug keys: no two share a key, none shares one with a GUIDE binding, none sits on the
-## reserved dimension-switch keys, and every scene they open exists.
+## The debug keys: no two share a key, none shares one with a GUIDE binding or a reserved key, and
+## every scene they open exists.
 
 func before_all() -> void:
 	BogInputContexts.register_builders()
@@ -22,27 +22,15 @@ func test_no_debug_key_sits_on_a_reserved_key() -> void:
 	for id: StringName in all:
 		for owner_id: StringName in reserved:
 			assert_ne(all[id].key, reserved[owner_id], "%s collides with %s" % [id, owner_id])
-	assert_eq(reserved[&"dimension_previous"], KEY_1)
-	assert_eq(reserved[&"dimension_next"], KEY_3)
 
 
 func test_no_debug_key_collides_with_a_guide_binding() -> void:
 	var bound := _guide_keys()
-	assert_gt(bound.size(), 10, "found the GUIDE key bindings")
+	assert_gt(bound.size(), 5, "found the GUIDE key bindings")
 	var all := DebugKeys.entries()
 	for id: StringName in all:
 		var keycode: Key = all[id].key
 		assert_false(bound.has(keycode), "%s (%s) is also bound by GUIDE action %s" % [id, DebugKeys.key_label(keycode), bound.get(keycode)])
-
-
-func test_the_digit_row_is_used_in_order_from_five() -> void:
-	var digits := [KEY_5, KEY_6, KEY_7, KEY_8, KEY_9, KEY_0]
-	var all := DebugKeys.entries()
-	var used := []
-	for id: StringName in all:
-		if digits.has(all[id].key):
-			used.append(all[id].key)
-	assert_eq(used, digits)
 
 
 func test_every_scene_a_key_opens_loads() -> void:
@@ -51,7 +39,6 @@ func test_every_scene_a_key_opens_loads() -> void:
 		var scene: String = all[id].scene
 		if scene != "":
 			assert_true(ResourceLoader.exists(scene), "%s opens %s" % [id, scene])
-	assert_true(ResourceLoader.exists(DebugKeys.HUB_SCENE))
 
 
 func test_the_help_text_lists_every_key() -> void:

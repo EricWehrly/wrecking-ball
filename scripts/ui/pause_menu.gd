@@ -57,8 +57,8 @@ func _on_settings_pressed() -> void:
 
 
 func _on_restart_pressed() -> void:
-	GameManager.reset_ball()
 	GameManager.is_paused = false
+	get_tree().reload_current_scene()
 
 
 func _on_quit_pressed() -> void:

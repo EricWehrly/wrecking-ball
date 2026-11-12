@@ -32,23 +32,6 @@ layout_mode = 2
 mouse_filter = 2
 size_flags_horizontal = 3
 
-[node name="SpeedReadout" parent="Margin/TopBar/LeftInfo" instance=ExtResource("2_readout")]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 0
-
-[node name="Text" parent="Margin/TopBar/LeftInfo/SpeedReadout" index="0"]
-theme_type_variation = &"HudHeaderLabel"
-text = "Speed: 0.0 m/s"
-
-[node name="ControlModeReadout" parent="Margin/TopBar/LeftInfo" instance=ExtResource("2_readout")]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 0
-
-[node name="Text" parent="Margin/TopBar/LeftInfo/ControlModeReadout" index="0"]
-text = "Control Mode: Force"
-
 [node name="RightInfo" type="VBoxContainer" parent="Margin/TopBar"]
 layout_mode = 2
 mouse_filter = 2
@@ -61,11 +44,3 @@ size_flags_horizontal = 8
 
 [node name="Text" parent="Margin/TopBar/RightInfo/FPSReadout" index="0"]
 text = "FPS: 60"
-
-[node name="BounceReadout" parent="Margin/TopBar/RightInfo" instance=ExtResource("2_readout")]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 8
-
-[node name="Text" parent="Margin/TopBar/RightInfo/BounceReadout" index="0"]
-text = "Bounces: 0"

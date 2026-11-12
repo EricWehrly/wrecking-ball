@@ -1,5 +1,6 @@
 extends Control
-## In-game debug menu for real-time control parameter tuning.
+## In-game debug menu for real-time parameter tuning. The owner fills `menu_items` (label, parameter,
+## value, min, max, step) and applies each `value_changed`; Tab toggles it.
 
 signal value_changed(parameter: String, value: float)
 
@@ -14,7 +15,6 @@ var _menu_visible: bool = false
 
 func _ready() -> void:
 	hide()
-	_setup_default_items()
 	_build_menu()
 	
 	# Toggle with Tab key
@@ -26,7 +26,7 @@ func _input(event: InputEvent) -> void:
 		_toggle_menu()
 		get_viewport().set_input_as_handled()
 	
-	if not _menu_visible:
+	if not _menu_visible or menu_items.is_empty():
 		return
 	
 	if event.is_action_pressed("ui_up"):
@@ -43,70 +43,10 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-func _setup_default_items() -> void:
-	var scheme := InputManager.current_scheme
-	if not scheme:
-		return
-	
-	menu_items = [
-		{
-			"label": "Acceleration",
-			"parameter": "acceleration",
-			"value": scheme.acceleration,
-			"min": 5.0,
-			"max": 100.0,
-			"step": 1.0
-		},
-		{
-			"label": "Max Speed",
-			"parameter": "max_speed",
-			"value": scheme.max_speed,
-			"min": 5.0,
-			"max": 50.0,
-			"step": 1.0
-		},
-		{
-			"label": "Friction",
-			"parameter": "friction",
-			"value": scheme.friction,
-			"min": 0.0,
-			"max": 1.0,
-			"step": 0.05
-		},
-		{
-			"label": "Brake Force",
-			"parameter": "brake_force",
-			"value": scheme.brake_force,
-			"min": 10.0,
-			"max": 100.0,
-			"step": 5.0
-		},
-		{
-			"label": "Air Control",
-			"parameter": "air_control",
-			"value": scheme.air_control,
-			"min": 0.0,
-			"max": 1.0,
-			"step": 0.05
-		},
-		{
-			"label": "Max Climb Angle",
-			"parameter": "max_climb_angle",
-			"value": scheme.max_climb_angle,
-			"min": 20.0,
-			"max": 75.0,
-			"step": 5.0
-		},
-		{
-			"label": "Control Mode",
-			"parameter": "control_mode",
-			"value": float(scheme.control_mode),
-			"min": 0.0,
-			"max": 3.0,
-			"step": 1.0,
-			"format": "mode"
-		}
-	]
+func set_items(items: Array[Dictionary]) -> void:
+	menu_items = items
+	_current_index = 0
+	_build_menu()
 
 
 func _build_menu() -> void:
@@ -136,11 +76,7 @@ func _build_menu() -> void:
 
 
 func _update_value_label(label: Label, item: Dictionary) -> void:
-	if item.get("format") == "mode":
-		var mode_names := ["Force", "Velocity", "Hybrid", "Tank"]
-		label.text = mode_names[int(item.value)]
-	else:
-		label.text = "%.2f" % item.value
+	label.text = "%.2f" % item.value
 
 
 func _toggle_menu() -> void:
@@ -166,7 +102,6 @@ func _adjust_value(direction: int) -> void:
 	
 	if new_value != item.value:
 		item.value = new_value
-		_apply_to_scheme(item.parameter, new_value)
 		
 		# Update display
 		var row := items_container.get_child(_current_index)
@@ -174,30 +109,6 @@ func _adjust_value(direction: int) -> void:
 		_update_value_label(value_label, item)
 		
 		value_changed.emit(item.parameter, new_value)
-
-
-func _apply_to_scheme(parameter: String, value: float) -> void:
-	var scheme := InputManager.current_scheme
-	if not scheme:
-		return
-	
-	match parameter:
-		"acceleration":
-			scheme.acceleration = value
-		"max_speed":
-			scheme.max_speed = value
-		"friction":
-			scheme.friction = value
-		"brake_force":
-			scheme.brake_force = value
-		"air_control":
-			scheme.air_control = value
-		"max_climb_angle":
-			scheme.max_climb_angle = value
-		"control_mode":
-			scheme.control_mode = int(value)
-	
-	InputManager.notify_scheme_edited()
 
 
 func _highlight_current() -> void:

@@ -1,8 +1,8 @@
 class_name SandboxOverlays
 extends Node
-## Opens one dev scene at a time over the hub and closes it on the same key or Esc (`InterfaceStack`, which
-## the GUIDE menu input already drives). While one is open the rolling input is off and the cursor is free,
-## so typing into an overlay does not push the ball. The cursor is `GameplayMouse`'s job: it sees `InterfaceStack`.
+## Opens one dev scene at a time over the current scene and closes it on the same key or Esc (`InterfaceStack`, which
+## the GUIDE menu input already drives). While one is open gameplay input is off and the cursor is free,
+## so typing into an overlay does not move the player. The cursor is `GameplayMouse`'s job: it sees `InterfaceStack`.
 
 var control_host: Node
 var world_host: Node

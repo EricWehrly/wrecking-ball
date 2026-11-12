@@ -1,7 +1,7 @@
 extends Node3D
 ## Dev scene for the ragdoll seam (docs/RAGDOLL_SPIKE.md). Standing capsules are the "alive" placeholder; killing one
-## swaps it for a ragdoll from the pool, struck by a strong random impulse. Roll the ball through them with the normal
-## controls. Keys: 1/2/3 spawn 10/50/100 alive, K kill all alive, N kill the nearest, C clear everything,
+## swaps it for a ragdoll from the pool, struck by a strong random impulse. Roll the push ball through them with WASD
+## (camera-relative). Keys: 1/2/3 spawn 10/50/100 alive, K kill all alive, N kill the nearest, C clear everything,
 ## P ragdoll-vs-ragdoll collision, B bone count (3/6/11/15), G gravity mode (engine / GravityBody / batched),
 ## F freeze mode (static / ghost / bake), M max active (unlimited/20/40/100), T tilt the arena 25 degrees with gravity,
 ## H drop a generated human (assets/characters) driven by an 11-bone ragdoll through the committed skeleton map.
@@ -23,7 +23,7 @@ const HUMAN_HEIGHTS := [1.3, 1.05, 1.45]
 const HUMAN_MAP := "res://resources/ragdoll/game_engine_to_humanoid_11.tres"
 
 @onready var _arena: Node3D = $Arena
-@onready var _ball: Ball = $Ball
+@onready var _ball: RagdollSpikeBall = $Ball
 @onready var _camera: Camera3D = $Camera3D
 @onready var _readout: DevReadout = $Hud/Readout
 
@@ -79,7 +79,7 @@ func _process(_delta: float) -> void:
 	var offset := Vector3(0.0, 4.0, 9.0)
 	_camera.global_position = _camera.global_position.lerp(_ball.global_position + offset, 0.1)
 	_camera.look_at(_ball.global_position, Vector3.UP)
-	_ball.set_camera_basis(_camera.global_basis)
+	_ball.drive = _camera.global_basis * GameplayInputScheme.movement()
 	_readout.text = _status_text()
 
 

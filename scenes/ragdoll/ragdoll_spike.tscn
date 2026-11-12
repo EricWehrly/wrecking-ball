@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/ragdoll/ragdoll_spike.gd" id="1_spike"]
 [ext_resource type="PackedScene" path="res://scenes/environment/ground.tscn" id="2_ground"]
-[ext_resource type="PackedScene" path="res://scenes/ball/ball.tscn" id="3_ball"]
+[ext_resource type="Script" path="res://scripts/ragdoll/ragdoll_spike_ball.gd" id="3_ball"]
 [ext_resource type="PackedScene" path="res://scenes/ui/dev_readout.tscn" id="4_readout"]
 
 [sub_resource type="Environment" id="Environment_dev"]
@@ -18,8 +18,9 @@ script = ExtResource("1_spike")
 
 [node name="Ground" parent="Arena" instance=ExtResource("2_ground")]
 
-[node name="Ball" parent="." instance=ExtResource("3_ball")]
+[node name="Ball" type="RigidBody3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+script = ExtResource("3_ball")
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
 transform = Transform3D(0.866, -0.354, 0.354, 0, 0.707, 0.707, -0.5, -0.612, 0.612, 0, 10, 0)

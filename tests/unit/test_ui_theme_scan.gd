@@ -3,11 +3,10 @@ extends GutTest
 ## colours or sizes on UI text, outside the generator and the allowlist below. An allowlist entry
 ## needs a reason a reviewer can disagree with.
 
-const SCAN_ROOTS: Array[String] = ["res://scenes", "res://scripts", "res://autoload", "res://main.tscn"]
+const SCAN_ROOTS: Array[String] = ["res://scenes", "res://scripts", "res://autoload"]
 
 const ALLOWLIST := {
 	"res://scripts/ui/world_label.gd": "Label3D sizes are texture pixels, scaled from the theme size; colours come from UiColors",
-	"res://scripts/ball/ball.gd": "mentions a Label3D; its only literal is the climb-boost VFX tint, not text",
 }
 
 const UI_NODE_TYPES: Array[String] = [

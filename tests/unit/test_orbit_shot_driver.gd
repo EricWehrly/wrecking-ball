@@ -3,7 +3,6 @@ extends GutTest
 ## change yaw), driven through `OrbitShotDriver.step()` and read off the pcam it writes.
 
 const RIG_SCENE := "res://scenes/camera/player_camera_rig.tscn"
-const BALL_SCENE := "res://scenes/ball/ball.tscn"
 const TICK := 1.0 / 60.0
 
 var _world: Node3D
@@ -20,14 +19,14 @@ func after_each() -> void:
 
 
 func _setup() -> Dictionary:
-	var ball: Ball = load(BALL_SCENE).instantiate()
-	_world.add_child(ball)
-	ball.global_position = Vector3(0, 1, 0)
+	var body := OrbitTestTarget.new()
+	_world.add_child(body)
+	body.global_position = Vector3(0, 1, 0)
 	var rig: PlayerCameraRig = load(RIG_SCENE).instantiate()
 	_world.add_child(rig)
 	rig.orbit.drive_from_game_input = false
-	rig.set_target(ball)
-	return {"ball": ball, "rig": rig, "orbit": rig.orbit, "shot": rig.orbit_shot}
+	rig.set_target(body)
+	return {"body": body, "rig": rig, "orbit": rig.orbit, "shot": rig.orbit_shot}
 
 
 func _settle(orbit: OrbitShotDriver, frames: int = 60) -> void:
@@ -40,7 +39,7 @@ func test_yaw_change_preserves_height() -> void:
 	var orbit: OrbitShotDriver = s.orbit
 	var shot: PhantomCamera3D = s.shot
 	_settle(orbit)
-	var center := (s.ball as Ball).global_position + Vector3(0, orbit.orbit_height, 0)
+	var center := (s.body as OrbitTestTarget).global_position + Vector3(0, orbit.orbit_height, 0)
 	var initial := shot.global_position.y - center.y
 	for quarter in range(4):
 		orbit.rotate_view(deg_to_rad(90), 0.0)
@@ -64,7 +63,7 @@ func test_distance_to_the_orbit_center_is_constant_at_every_yaw() -> void:
 	var orbit: OrbitShotDriver = s.orbit
 	var shot: PhantomCamera3D = s.shot
 	_settle(orbit)
-	var center := (s.ball as Ball).global_position + Vector3(0, orbit.orbit_height, 0)
+	var center := (s.body as OrbitTestTarget).global_position + Vector3(0, orbit.orbit_height, 0)
 	for degrees in range(0, 360, 45):
 		orbit.yaw = deg_to_rad(float(degrees))
 		_settle(orbit)
@@ -87,10 +86,10 @@ func test_the_orbit_follows_a_moving_target() -> void:
 	var shot: PhantomCamera3D = s.shot
 	_settle(orbit)
 	var before := shot.global_position
-	(s.ball as Ball).global_position = Vector3(10, 1, 10)
+	(s.body as OrbitTestTarget).global_position = Vector3(10, 1, 10)
 	_settle(orbit, 120)
 	assert_false(before.is_equal_approx(shot.global_position))
-	assert_lt(shot.global_position.distance_to((s.ball as Ball).global_position), orbit.follow_distance + orbit.orbit_height + 1.0)
+	assert_lt(shot.global_position.distance_to((s.body as OrbitTestTarget).global_position), orbit.follow_distance + orbit.orbit_height + 1.0)
 
 
 func test_pitch_is_clamped_to_its_range() -> void:
@@ -106,14 +105,14 @@ func test_default_position_is_behind_the_target_and_yaw_90_is_to_its_right() -> 
 	var s := _setup()
 	var orbit: OrbitShotDriver = s.orbit
 	var shot: PhantomCamera3D = s.shot
-	var ball: Ball = s.ball
+	var body: OrbitTestTarget = s.body
 	_settle(orbit)
-	var behind := shot.global_position - ball.global_position
+	var behind := shot.global_position - body.global_position
 	assert_gt(behind.z, 0.0, "yaw 0 is behind (+Z)")
 	assert_almost_eq(behind.x, 0.0, 0.5)
 	orbit.yaw = deg_to_rad(90)
 	_settle(orbit)
-	var beside := shot.global_position - ball.global_position
+	var beside := shot.global_position - body.global_position
 	assert_gt(beside.x, 0.0, "yaw 90 is to the right (+X)")
 	assert_almost_eq(beside.z, 0.0, 0.5)
 
@@ -152,10 +151,10 @@ func test_a_free_mouse_does_not_turn_the_camera() -> void:
 func test_the_target_is_handed_the_drive_basis_each_step() -> void:
 	var s := _setup()
 	var orbit: OrbitShotDriver = s.orbit
-	var ball: Ball = s.ball
+	var body: OrbitTestTarget = s.body
 	orbit.yaw = deg_to_rad(90)
 	_settle(orbit)
-	var forward := ball.camera_relative_input(Vector3(0, 0, -1))
-	var away := (ball.global_position - (s.shot as PhantomCamera3D).global_position)
+	var forward := body.camera_relative_input(Vector3(0, 0, -1))
+	var away := (body.global_position - (s.shot as PhantomCamera3D).global_position)
 	away.y = 0.0
 	assert_gt(forward.dot(away.normalized()), 0.99, "forward is away from the camera")
