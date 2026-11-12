@@ -12,6 +12,7 @@ extends Node3D
 ## the scene (room flow comes later).
 
 const CAMERA_RIG_SCENE := preload("res://scenes/camera/player_camera_rig.tscn")
+const HUD_SCENE := preload("res://scenes/ui/hud.tscn")
 const ARENA_SCENE_PATH := "res://scenes/environment/drowned_colosseum.tscn"
 const DEMO_ARG := "--swing-demo"
 const ENEMIES_ARG := "--enemies="
@@ -54,6 +55,7 @@ func _ready() -> void:
 	walker = RaftWalker.new()
 	walker.name = "Player"
 	walker.locks_heels = true
+	walker.reports_wounds = true
 	add_child(walker)
 	walker.place_on(raft, Vector3.UP, Vector3.FORWARD)
 
@@ -81,6 +83,13 @@ func _ready() -> void:
 	bout.start(walker, enemies)
 	EventBus.subscribe(BoutEnded, _on_bout_ended)
 	EventBus.subscribe(NetTangled, _on_net_tangled)
+	var combat_fx := CombatFx.new()
+	combat_fx.name = "CombatFx"
+	add_child(combat_fx)
+	var hud_layer := CanvasLayer.new()
+	hud_layer.name = "HudLayer"
+	add_child(hud_layer)
+	hud_layer.add_child(HUD_SCENE.instantiate())
 
 	camera_rig = CAMERA_RIG_SCENE.instantiate() as PlayerCameraRig
 	camera_rig.capture_mouse_on_ready = not _demo_mode

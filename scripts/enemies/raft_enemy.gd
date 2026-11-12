@@ -248,7 +248,8 @@ func _strike() -> void:
 			push(-RaftFrame.tangent(to_target, up()) * knocked / mass())
 			if defence == StrikeGuard.Defence.PARRY:
 				_timer = archetype.recover_seconds * 2.5
-			EventBus.emit(StrikeDeflected.new(self, target, defence))
+			var contact := (global_position + target.global_position) * 0.5 + up() * 1.3
+			EventBus.emit(StrikeDeflected.new(self, target, defence, contact))
 			return
 		var change := (away * archetype.shove + target_up * archetype.shove * archetype.shove_lift) / target.mass()
 		var strike_height := EnemyPoses.for_weapon(archetype.weapon)[2].position.y + _rng.randf_range(-0.25, 0.25)

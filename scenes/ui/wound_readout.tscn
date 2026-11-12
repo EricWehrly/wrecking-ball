@@ -1,0 +1,24 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/ui/ui_panel.tscn" id="1_base"]
+[ext_resource type="Script" path="res://scripts/ui/wound_figure.gd" id="2_figure"]
+
+[node name="WoundReadout" instance=ExtResource("1_base")]
+mouse_filter = 2
+theme_type_variation = &"HudPanel"
+
+[node name="Rows" type="VBoxContainer" parent="." index="0"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Title" type="Label" parent="Rows"]
+layout_mode = 2
+theme_type_variation = &"HudLabel"
+text = "Wounds"
+horizontal_alignment = 1
+
+[node name="Figure" type="Control" parent="Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
+script = ExtResource("2_figure")

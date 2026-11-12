@@ -1,7 +1,8 @@
-[gd_scene load_steps=3 format=3 uid="uid://hud_scene"]
+[gd_scene load_steps=4 format=3 uid="uid://hud_scene"]
 
 [ext_resource type="Script" path="res://scripts/ui/hud.gd" id="1_hud"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud_readout.tscn" id="2_readout"]
+[ext_resource type="PackedScene" path="res://scenes/ui/wound_readout.tscn" id="3_wounds"]
 
 [node name="HUD" type="Control"]
 layout_mode = 3
@@ -32,6 +33,10 @@ layout_mode = 2
 mouse_filter = 2
 size_flags_horizontal = 3
 
+[node name="WoundReadout" parent="Margin/TopBar/LeftInfo" instance=ExtResource("3_wounds")]
+layout_mode = 2
+size_flags_horizontal = 0
+
 [node name="RightInfo" type="VBoxContainer" parent="Margin/TopBar"]
 layout_mode = 2
 mouse_filter = 2
@@ -44,3 +49,16 @@ size_flags_horizontal = 8
 
 [node name="Text" parent="Margin/TopBar/RightInfo/FPSReadout" index="0"]
 text = "FPS: 60"
+
+[node name="BottomBar" type="HBoxContainer" parent="Margin"]
+layout_mode = 2
+mouse_filter = 2
+size_flags_vertical = 8
+alignment = 1
+
+[node name="CombatToast" parent="Margin/BottomBar" instance=ExtResource("2_readout")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Text" parent="Margin/BottomBar/CombatToast" index="0"]
+text = "Parried!"

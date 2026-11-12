@@ -47,6 +47,8 @@ const WALKERS_GROUP := &"raft_walkers"
 @export var dodge_speed := 7.5
 @export var dodge_lift := 2.2
 @export var dodge_cooldown := 0.6
+## The hero: raise `HeroWoundsChanged` whenever the wounds change, for the HUD.
+@export var reports_wounds := false
 
 var raft: RaftFrame
 var height := 0.0
@@ -66,6 +68,8 @@ var _dodge_cooldown_left := 0.0
 
 var wounds := Wounds.new()
 var guard: StrikeGuard
+
+var _reported_loads := PackedFloat32Array()
 
 
 func _enter_tree() -> void:
@@ -227,7 +231,22 @@ func take_hit(velocity_change: Vector3, hit_point: Vector3) -> void:
 	push(velocity_change * wounds.balance_factor())
 	if zone == Wounds.Zone.HEAD:
 		tangle(0.3, 0.4 + 0.4 * float(tier))
-	EventBus.emit(WoundTaken.new(self, zone, tier))
+	EventBus.emit(WoundTaken.new(self, zone, tier, hit_point, reports_wounds))
+	_report_wounds()
+
+
+func _report_wounds() -> void:
+	if not reports_wounds:
+		return
+	var loads := PackedFloat32Array()
+	var lasting := PackedFloat32Array()
+	for zone in Wounds.Zone.size():
+		loads.append(snappedf(wounds.load_of(zone), 0.01))
+		lasting.append(snappedf(wounds.lasting(zone), 0.01))
+	if loads == _reported_loads:
+		return
+	_reported_loads = loads
+	EventBus.emit(HeroWoundsChanged.new(loads, lasting))
 
 
 ## Which zone a hit at `point` strikes, from its height over the feet and its side.
@@ -267,6 +286,7 @@ func walk(intent: Vector3, delta: float) -> void:
 	_tangle_left = maxf(_tangle_left - delta, 0.0)
 	_dodge_cooldown_left = maxf(_dodge_cooldown_left - delta, 0.0)
 	wounds.tick(delta)
+	_report_wounds()
 	if guard != null:
 		guard.tick(delta)
 	if airborne:
