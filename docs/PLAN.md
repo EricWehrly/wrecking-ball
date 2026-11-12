@@ -1,6 +1,6 @@
 # Plan: Wrecking Ball
 
-Status: **2026-11-08: M1.1 and most of M1.2 built (raft sandbox, swing, first-pass visuals); awaiting your answers to [open questions](#open-questions).**
+Status: **2026-11-11: round 2 planned ([below](#round-2-2026-11-11)). It needs your sign-off on the [order](#round-2-order), the [raft look](#raft-look-a-ball-of-wound-chain) and the [protagonist](#protagonist).** Round 1 (2026-11-08) built the raft sandbox, the swing and first-pass visuals.
 
 ## Pitch (from you, 2026-11-08)
 
@@ -51,6 +51,97 @@ The pipeline works on this machine ([NOTES.md](../NOTES.md#characters-makehuman)
 2. Gear as simple Blender primitives skinned to the rig (straps, a manica on the chain arm, greaves, a subligaculum wrap, sandals), generated in `gen_humans.py`.
 3. Community MakeHuman clothes (tunic, sandals, armour) if their licences suit; needs a licence check per asset.
 
+## Round 2 (2026-11-11)
+
+### Design rules (from you)
+
+- **Every enemy has its own spherical raft.** Chains for now; later typically cheaper stuff (see [enemy rafts](#enemy-rafts)).
+- **Touching the water hurts.**
+- **Touching an enemy's raft while they are alive** is something to avoid. The cost is undecided: fewer points, disqualification, or only losing the chance at a "flourish" win.
+- **Leaping onto an enemy and hitting them before touching their raft** is celebrated (a flourish), and often suicidal.
+- **Any weapon that hits a raft damages it in proportion to the force,** the player's included.
+- **Room flow:** once every enemy in the room is beaten, the curtain opens and the player's raft rides a track into the next room. The player moves freely on it during the ride. The audience cheers.
+- **A smaller raft** (mass lost) means a lower max speed, less mass to bump enemies off balance with, and less room to manoeuvre.
+
+### Jumping
+
+- A jump keeps your momentum: the take-off velocity is your walking velocity along the surface plus a radial kick. The sphere curves away beneath you, so a running jump separates you from it; that is how you change your angle to the ball.
+- In the air you are always pulled back toward a raft centre ("work your way back toward the center"). With several rafts, the pull comes from the raft whose attraction is strongest (mass over distance squared), so a big enough leap carries you over to an enemy's raft. That's how flourishes and boarding happen.
+- Air control: the left stick (or WASD) steers with reduced authority.
+- Landing in the water: damage over time and a radial bounce back toward your raft.
+- `RaftWalker` gains a radial velocity (it already has `height`) and a "current raft" that can change mid-air.
+
+### Gamepad
+
+- **Left stick:** analogue speed, fine-tunable on land and in air. The radial deadzone stays; speed follows a response curve (exponent about 1.6 to 2, tunable) so small deflections give a slow, precise walk. Air steering uses the same curve at lower acceleration.
+- **Right stick:** the chain hand, as an absolute offset inside arm reach (deflection = hand position), so circling the stick spins the ball by hand.
+- `RT` = the swing button (spin, launch), `A` = jump. On keyboard and mouse, jump is `Space`.
+- Tests drive it through the existing GUIDE test driver (`tests/unit/input_driver.gd`).
+
+### Swing changes (your answers 3 and 4)
+
+- **Spin direction** comes from how the hand is moving when the spin starts (clockwise or counter-clockwise from above). A still hand keeps counter-clockwise.
+- **Sweep tilt:** after a launch, mouse motion (right stick on a pad) tips the sweep's plane about the launch axis, so a sweep can dip down the raft's curve onto an enemy, or rise over one.
+- **Raft damage** becomes force-based for every weapon: link loss scales with impulse (speed times mass), not just "the ball touched it".
+
+### Raft look: a ball of wound chain
+
+The round-1 raft (random rings on a sphere) reads as confetti and has no structure for damage to show. Proposal:
+
+- **A ball of wound chain.** Real chain *strands* wound around the centre like a ball of twine, in layers. Each strand is a proper chain: alternating links turned 90 degrees, with heavy stud-link anchor chain in the core and lighter chain outside. Strands follow slowly drifting great circles, so the surface reads as crossing bands of chain.
+- **Damage unwinds it.** A hit snaps the strand under it. The loose end peels off the surface and whips about (a kinematic rope), then its links fall away into the water (the existing spray). The outer layer comes off first, so the ball visibly steps down in size while its surface stays dense. The struck side goes first.
+- **Detail:** one properly modelled link mesh (stadium shape, plus a stud variant) with a rust and wet normal/roughness texture; inner layers darker and older; weed and barnacles at the waterline; a few shackles, hooks and tags; a loose end or two always trailing in the water.
+- **Budget:** about 3k to 5k visible links, one MultiMesh per layer, each strand a contiguous instance range so unwinding is cheap.
+- Rejected: a sculpted chain-mail shell with a normal map and a few real links on top (cheaper, but breakage can't look good); bundled cables (doesn't read as chain).
+
+### Enemy rafts
+
+The same wound-strand builder takes other materials: rope and hawser, reed or wicker bundles. A second "lashed objects" builder does barrels, amphorae in netting, cork and driftwood, and inflated hides. They're cheaper, lighter, and break differently (rope frays, wicker splinters, barrels pop loose).
+
+### Enemies
+
+| Archetype | Model now | Weapon | Behaviour |
+|---|---|---|---|
+| Sword and shield | brute | gladius and scutum | Blocks frontal ball hits; the ball must come round the shield or over it. |
+| Polearm / 2-handed spear | netter | long spear | Reach; pokes from range, can damage your raft from theirs. |
+| Hand axes | thug | two hand axes | Fast and aggressive, leaps raft to raft; most likely to board you. |
+
+Each one: their own raft, a state machine (hold raft, close distance, leap, melee, recover), health, and knock-off. Weapons are generated props on a `BoneAttachment3D` at the hand; arms are posed by IK to the weapon's grip, as the player's are.
+
+### Protagonist
+
+From you: the vibe of a famous red-haired heroine you named (lithe, fierce, with a huge mane of flowing red hair), but a different weapon and more practical armour. She will be **our own character**: a new face, build and outfit, no borrowed costume details. Her one signature is the hair.
+
+- **Body:** female, athletic, about 1.75 m, built for swinging a heavy weight (strong shoulders and core), from MakeHuman.
+- **Armour:** practical arena kit for heat: a bronze manica and a padded wrap on the chain arm, a leather cuirass over a short linen chiton, a belt with a chain-hook, greaves, and laced sandals. Nothing loose except the hair.
+- **Hair:** a very long, high, thick red ponytail (to about the knees), bound in a few places with bronze rings, with loose strands at the face.
+  - **Mesh:** clumps of tapered ribbon cards built in Blender with the toolkit's `prim_ribbon` and `prim_tube` (`lib/edub-toolkit/docs/tools/blender/mpfb-characters.md`), skinned to a chain of about 10 to 14 extra bones off `head`.
+  - **Motion:** Godot's `SpringBoneSimulator3D` on that chain, with its gravity pointed at the current raft's centre (no world down) and inertia from the body, so spins, jumps and the launch whip it around. That's the payoff: the hair shows the swing.
+  - **Shading:** a hair material with anisotropic highlights (StandardMaterial3D anisotropy along the strand, or a small Kajiya-Kay shader), alpha-to-coverage edges, and a dark-red root to bright tips.
+  - Surfer's hair work isn't on this machine (no surfer checkout here). The toolkit has only the ribbon/tube helpers and `docs/tools/shell-fur.md`. If surfer solved something specific (strand shading, collision with the body), point me at it or bring it over when we branch on the other machine.
+- Hair collision with the body: capsules on spine, neck and shoulders as `SpringBoneCollision3D`.
+
+### Characters: why they look plastic
+
+Round 1 asked for flat colours and no textures (my brief). Every surface is one uniform colour on a smooth, decimated mesh, with no skin subsurface scattering and no surface detail. The gear is the body's own faces pushed outward, so clothes have no folds, seams or thickness. Fix:
+
+- MakeHuman's CC0 textured skins (`assets/makehuman/system/skins`).
+- A Godot skin material with subsurface scattering.
+- Procedural detail maps on the gear (leather grain, linen weave, hammered bronze).
+- Baked ambient occlusion.
+- Real thickness and a few creases on the cloth pieces.
+
+### Round 2 order
+
+1. **Remove unused bog code**, rename `Bog*` to `Wb*` (in progress).
+2. **Movement:** jump with multi-raft pull, air control, water damage, gamepad (analogue fine control on land and in air, right-stick hand), spin direction from the hand, sweep tilt.
+3. **Raft look rework** (needs your OK above) + shrink consequences + force-based raft damage.
+4. **Enemies:** own rafts (chain now, then cheaper material builders), three weapon archetypes, leaping, contact rules and flourish scoring.
+5. **Rooms:** clear, curtain, track to the next room, cheering crowd.
+6. **Character look pass:** the protagonist with her hair, and de-plasticking the cast.
+
+Items 3 and 6, and the weapon props for 4, don't touch each other's files and can run in parallel sessions.
+
 ## Organisation
 
 ### Phase 1: "The swing feels good"
@@ -68,15 +159,13 @@ Shop and weapon upgrades, more enemy types, procedural animation polish, arena l
 
 ## Open questions
 
-1. **Raft travel:** how does the raft move between rooms? (a) drifts on its own once a room is clear, (b) walking rolls it like a circus ball, (c) hook scenery with the ball and reel the raft over.
-2. **Raft mass:** what does losing mass do? Shrinks the radius, leaves holes you can fall into, slows the raft, or ends the run at zero?
-3. **Raft damage on purpose:** is hitting your own raft only a penalty, or a tool (shed mass, move faster)?
-4. **Walking under the raft:** can the player walk all the way around the sphere (camera flips with them), or is play limited to the upper half?
-5. **Health per room:** reset to full each room, or carry over (and letters of encouragement matter more)?
-6. **Characters:** first pass is option 2 (gear built in Blender, skinned to the rig): player, thug, netter, brute ([CHARACTERS.md](CHARACTERS.md)). Right archetypes and look?
-7. **Sweep plane:** the spin and the long sweep stay in the hand's tangent plane. On a 6 m raft that plane clears the shell at 11 m, so the long sweep hits things beyond the raft (floaters, enemies coming in), not enemies standing on the far side of the shell. Should the sweep dip to hug the raft's curve?
-8. **UI on a bright sky:** bog's UI standard assumes a dark sky (`test_ui_theme_contrast` fails on the midday arena). Backed panels for all HUD text, or a different theme?
-9. **Spin direction:** always counter-clockwise from above (launch sweeps right to left), or from how the mouse is moving when the spin starts?
+Answered 2026-11-11: raft travel (a track after a cleared room), raft mass (shrink: speed, bump mass, room), raft damage (any weapon, by force), sweep plane (mouse after release tilts it), spin direction (from the hand's motion), archetypes (sword and shield, spear, hand axes), protagonist look.
+
+1. **Enemy-raft contact cost:** fewer points, disqualification, or only no flourish? (Suggestion: no flourish plus a point penalty; disqualification seems harsh for an accidental bump.)
+2. **Walking under the raft:** all the way round the sphere (the camera flips with you), or the upper half only?
+3. **Health per room:** reset to full each room, or carry over?
+4. **UI on a bright sky:** backed panels for HUD text, or a different theme? (`test_ui_theme_contrast` fails until this is decided.)
+5. **Raft at zero mass:** game over, or you're left swimming (taking water damage) until you board an enemy raft?
 
 ---
 **Signature**: P1 O2
