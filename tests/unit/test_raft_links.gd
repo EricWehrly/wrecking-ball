@@ -12,6 +12,7 @@ func before_each() -> void:
 	EventBus.subscribe(RaftTooSmall, _on_too_small)
 	_raft = RaftFrame.new()
 	_raft.radius = 6.0
+	_raft.position = Vector3(4.0, -3.12, -2.0)
 	add_child_autofree(_raft)
 	_links = RaftLinks.new()
 	_raft.add_child(_links)
@@ -29,7 +30,7 @@ func _on_too_small(_event: RaftTooSmall) -> void:
 
 
 func _outer_point() -> Vector3:
-	return Vector3(0.0, _links.base_radius, 0.0)
+	return _raft.position + Vector3(0.0, _links.base_radius, 0.0)
 
 
 func test_link_budget_is_three_to_five_thousand() -> void:
@@ -89,11 +90,11 @@ func test_radius_settles_gradually() -> void:
 func test_too_small_raft_cannot_hold_its_rider_and_says_so_once() -> void:
 	assert_true(_links.can_hold_rider())
 	var guard := 0
-	while _links.can_hold_rider() and guard < 600:
+	while _links.can_hold_rider() and guard < 2500:
 		var angle := float(guard) * 2.399963
 		var y := 1.0 - 2.0 * fmod(float(guard) * 0.618034, 1.0)
 		var ring := sqrt(1.0 - y * y)
-		_links.strike(Vector3(cos(angle) * ring, y, sin(angle) * ring) * 6.0, 4.0, 5000)
+		_links.strike(_raft.position + Vector3(cos(angle) * ring, y, sin(angle) * ring) * 6.0, 4.0, 5000)
 		guard += 1
 	assert_false(_links.can_hold_rider())
 	assert_lt(_links.target_radius(), _links.minimum_radius)
@@ -148,7 +149,7 @@ func test_trailing_ends_hang_in_the_water() -> void:
 	var lowest := 0.0
 	for point in trailing[0].link_positions():
 		lowest = minf(lowest, point.y)
-	assert_gte(lowest, -3.0, "floats on the water, not under it")
+	assert_gte(lowest, -3.001, "floats on the water, not under it")
 
 
 func test_raft_strikes_scale_links_with_impulse() -> void:

@@ -45,7 +45,7 @@ func strike_camera_side() -> void:
 		var y := 0.55 - 1.1 * fmod(float(index) * 0.618034, 1.0)
 		var angle := PI * 0.5 + (float(index) / 36.0 - 0.5) * PI * 1.3
 		var ring := sqrt(1.0 - y * y)
-		var point := Vector3(cos(angle) * ring, y, sin(angle) * ring) * RAFT_RADIUS
+		var point := raft.position + Vector3(cos(angle) * ring, y, sin(angle) * ring) * RAFT_RADIUS
 		links.strike(point, 1.6, 400, (point - Vector3(0, 0, 3)).normalized() * 9.0)
 	print("RAFT_LOOK links=%d mass=%.2f target_radius=%.2f can_hold=%s" % [links.link_count(), links.mass_fraction(), links.target_radius(), links.can_hold_rider()])
 
@@ -79,6 +79,7 @@ func _build_stage() -> void:
 	add_child(water)
 	raft = RaftFrame.new()
 	raft.radius = RAFT_RADIUS
+	raft.position = Vector3(0.0, WATER_Y - 0.02 * RAFT_RADIUS, 0.0)
 	add_child(raft)
 	links = RaftLinks.new()
 	raft.add_child(links)

@@ -56,7 +56,8 @@ const STRAND_DEPTH_STEP := 0.12
 const LINK_HALF_EXTENT := 0.3
 
 @export var random_seed := 7
-@export var waterline := -3.0
+## Raft-local height of the water surface as a fraction of the radius (rafts float centre 2% of the radius below the water).
+@export var waterline_fraction := 0.02
 ## The raft cannot hold a rider once its radius falls below this fraction of the built radius.
 @export_range(0.1, 0.9) var minimum_radius_fraction := 0.5
 @export var settle_speed := 2.5
@@ -143,6 +144,10 @@ func can_hold_rider() -> bool:
 
 func _physics_process(delta: float) -> void:
 	settle(delta)
+	var water := world_waterline()
+	for trailing in _trailing:
+		if is_instance_valid(trailing.chain) and trailing.chain.pinned:
+			trailing.chain.water_level = water
 
 
 ## Moves the live radius toward the target and writes radius, density and so mass to the raft.
@@ -236,7 +241,7 @@ func _snap(strand: Strand, cut_index: int, kick: Vector3, removed: PackedVector3
 	var spawn_parent: Node = get_tree().current_scene if is_inside_tree() and get_tree().current_scene != null else get_parent()
 	if spawn_parent != null and is_inside_tree():
 		var chain := LooseChain.spawn_free(spawn_parent, layer.mesh, origins, tints, kick, global_position, up)
-		chain.water_level = waterline
+		chain.water_level = world_waterline()
 	return lost
 
 
@@ -344,8 +349,8 @@ func _link_color(position: Vector3, layer_index: int, strand_bias: float, rng: R
 	var rust := Color(0.42, 0.22, 0.11)
 	var algae := Color(0.17, 0.26, 0.12)
 	var color := steel.lerp(rust, clampf(pow(rng.randf(), 2.2) * 0.7 + strand_bias * 0.3, 0.0, 1.0))
-	var world_y := global_position.y + position.y
-	var wet_depth := (waterline + 0.9) - world_y
+	var local_y := position.y
+	var wet_depth := (local_waterline() + 0.9) - local_y
 	if wet_depth > 0.0:
 		color = color.lerp(algae, clampf(wet_depth / 1.8, 0.0, 1.0) * rng.randf_range(0.5, 1.0))
 		color = color.darkened(clampf(wet_depth / 6.0, 0.0, 0.35))
@@ -379,8 +384,8 @@ func _add_dressing(rng: RandomNumberGenerator) -> void:
 	var band: Array[Array] = []
 	for strand in outer.strands:
 		for link in strand.total():
-			var world_y := global_position.y + strand.centres[link].y
-			if world_y > waterline - 0.9 and world_y < waterline + 0.7:
+			var local_y := strand.centres[link].y
+			if local_y > local_waterline() - 0.9 and local_y < local_waterline() + 0.7:
 				band.append([strand, link])
 	if band.is_empty():
 		return
@@ -435,8 +440,8 @@ func _add_trailing_ends(rng: RandomNumberGenerator) -> void:
 			for link in strand.total():
 				var centre := strand.centres[link]
 				var angle_error := absf(wrapf(atan2(centre.z, centre.x) - wanted_angle, -PI, PI))
-				var score := absf(centre.y + 2.6 - 0.0) * 2.0 + angle_error
-				if centre.y < waterline + 0.8 and centre.y > waterline - 0.2 and score < best_score:
+				var score := absf(centre.y - local_waterline() + 0.4) * 2.0 + angle_error
+				if centre.y < local_waterline() + 0.8 and centre.y > local_waterline() - 0.2 and score < best_score:
 					best_score = score
 					best_strand = strand
 					best_link = link
@@ -446,7 +451,7 @@ func _add_trailing_ends(rng: RandomNumberGenerator) -> void:
 		trailing.strand = best_strand
 		trailing.link_index = best_link
 		var chain := LooseChain.spawn_trailing(parent, RaftLinkMesh.link_mesh(LAYER_WIRES[0], false), self, best_strand.centres[best_link], 18, RaftLinkMesh.pitch(LAYER_WIRES[0]), global_position)
-		chain.water_level = waterline
+		chain.water_level = world_waterline()
 		trailing.chain = chain
 		_trailing.append(trailing)
 
@@ -495,3 +500,14 @@ static func _barnacle_material() -> StandardMaterial3D:
 	material.albedo_color = Color(0.72, 0.69, 0.6)
 	material.roughness = 0.9
 	return material
+
+
+func local_waterline() -> float:
+	return base_radius * waterline_fraction
+
+
+## The water surface in world space: the raft's own level when it has one, else its centre plus the local waterline.
+func world_waterline() -> float:
+	if _raft != null and "water_level" in _raft:
+		return _raft.water_level
+	return global_position.y + local_waterline()
