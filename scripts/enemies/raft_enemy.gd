@@ -20,6 +20,10 @@ const OUT_SECONDS := 2.5
 const STRIKE_HOLD_SECONDS := 0.15
 const STRIKE_FRONT_DEGREES := 60.0
 const STRIKE_SPEED := 9.0
+## Footing: the edge it holds is never lower on its raft than `HOLD_UP` (the vertical part of the
+## radial up there), and below `FOOTING_UP` it drops everything and climbs back toward the top.
+const HOLD_UP := 0.6
+const FOOTING_UP := 0.4
 ## Share of a blow's impulse that shoves the raft it lands on.
 const RAFT_SHOVE_SHARE := 0.3
 const EDGE_TOLERANCE := 0.8
@@ -109,6 +113,9 @@ func think(delta: float) -> void:
 		walk(Vector3.ZERO, delta)
 		return
 	_keep_apart()
+	if up().y < FOOTING_UP and raft == home_raft:
+		walk_toward(raft.center() + Vector3.UP * raft.radius, 1.0, delta)
+		return
 	match state:
 		State.HOLD, State.ADVANCE:
 			_advance(delta)
@@ -139,12 +146,22 @@ func _advance(delta: float) -> void:
 		walk_toward(target.global_position, 1.0, delta)
 		return
 	_steer_raft(delta)
-	var edge := raft.surface_point(target.global_position)
+	var edge := held_edge()
 	if global_position.distance_to(edge) > EDGE_TOLERANCE:
 		state = State.ADVANCE
 		walk_toward(edge, 1.0, delta)
 		return
 	face_toward(target.global_position, delta)
+
+
+## The point on its raft it fights from: toward the hero, but no lower than `HOLD_UP`.
+func held_edge() -> Vector3:
+	var toward := (target.global_position - raft.center()).normalized()
+	if toward.y < HOLD_UP:
+		var flat := Vector3(toward.x, 0.0, toward.z)
+		flat = flat.normalized() if flat.length_squared() > 1e-6 else Vector3.FORWARD
+		toward = flat * sqrt(1.0 - HOLD_UP * HOLD_UP) + Vector3.UP * HOLD_UP
+	return raft.center() + toward * (raft.radius + height)
 
 
 ## Steers its own raft toward the hero's until the gap between the shells is `engage_gap`.

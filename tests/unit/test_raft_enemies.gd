@@ -97,9 +97,9 @@ func test_a_thug_steers_his_raft_in_and_stays_on_it() -> void:
 
 
 func test_a_spear_reaches_across_the_gap() -> void:
-	var enemy_raft := _raft(Vector3(0.0, 0.0, -9.6), 3.2)
-	_hero.place_on(_hero_raft, Vector3.FORWARD, Vector3.UP)
-	var enemy := _enemy(&"spearman", enemy_raft, Vector3.BACK)
+	var enemy_raft := _raft(Vector3(0.0, 0.0, -9.4), 3.2)
+	_hero.place_on(_hero_raft, Vector3(0.0, 0.5, -0.87), Vector3.FORWARD)
+	var enemy := _enemy(&"spearman", enemy_raft, Vector3(0.0, 0.6, 0.8))
 	_think(enemy, 3.0)
 	assert_gt(_of(FighterStruck).size(), 0, "poked from its own raft")
 
@@ -249,3 +249,48 @@ func test_the_wrecking_ball_is_spiked() -> void:
 	var spikes := rig.find_children("Spike*", "MeshInstance3D", true, false)
 	assert_gt(spikes.size(), 12)
 	assert_gt(rig.contact_radius(), rig.ball_radius)
+
+
+func _footing_on_rolling_raft(id: StringName, drift_speed: float) -> float:
+	var enemy_raft := _raft(Vector3(0.0, 0.0, -16.0), EnemyArchetypes.by_id(id).raft_radius)
+	enemy_raft.float_at(enemy_raft.center())
+	var enemy := _enemy(id, enemy_raft, Vector3.UP)
+	enemy_raft.push(Vector3(drift_speed, 0.0, 0.0))
+	var lowest := INF
+	for step in 300:
+		enemy_raft.velocity = Vector3(drift_speed, 0.0, 0.0)
+		enemy_raft.drift(DELTA)
+		enemy.think(DELTA)
+		lowest = minf(lowest, enemy.global_position.y - RaftFrame.WATER_LEVEL)
+		if enemy.is_out():
+			break
+	assert_false(enemy.is_out(), "%s walked into the water" % id)
+	return lowest
+
+
+func test_every_enemy_walks_against_its_rolling_raft() -> void:
+	for archetype in EnemyArchetypes.all():
+		var lowest := _footing_on_rolling_raft(archetype.id, archetype.raft_speed * 1.5)
+		assert_gt(lowest, 0.5, "%s kept well above the waterline (%.2f m)" % [archetype.id, lowest])
+
+
+func test_an_enemy_never_aims_for_the_waterline() -> void:
+	var enemy_raft := _raft(Vector3(0.0, 0.0, -12.0), 3.2)
+	enemy_raft.float_at(enemy_raft.center())
+	var enemy := _enemy(&"shieldman", enemy_raft, Vector3.UP)
+	var lowest_up := INF
+	for step in 360:
+		enemy.think(DELTA)
+		lowest_up = minf(lowest_up, enemy.up().y)
+	assert_gt(lowest_up, RaftEnemy.HOLD_UP - 0.1, "holds the upper shoulder of his raft (lowest up.y %.2f)" % lowest_up)
+
+
+func test_an_enemy_knocked_low_climbs_back_up() -> void:
+	var enemy_raft := _raft(Vector3(0.0, 0.0, -12.0), 3.2)
+	enemy_raft.float_at(enemy_raft.center())
+	var enemy := _enemy(&"brute", enemy_raft, Vector3(1.0, 0.25, 0.0))
+	assert_lt(enemy.up().y, RaftEnemy.FOOTING_UP)
+	for step in 240:
+		enemy.think(DELTA)
+	assert_false(enemy.is_out())
+	assert_gt(enemy.up().y, RaftEnemy.FOOTING_UP, "back up out of danger")

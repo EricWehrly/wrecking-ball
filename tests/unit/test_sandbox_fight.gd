@@ -1,0 +1,83 @@
+extends GutTest
+## The sandbox fight left alone: every raft sits half in the water, and enemies working their rafts
+## up to an idle hero keep their footing (nobody drowns without being hit).
+
+const SCENE := "res://scenes/levels/raft_sandbox.tscn"
+const SECONDS := 12.0
+
+var _outs: Array[EnemyOut] = []
+
+
+func before_each() -> void:
+	_outs.clear()
+	EventBus.subscribe(EnemyOut, _on_enemy_out)
+
+
+func after_each() -> void:
+	EventBus.unsubscribe(EnemyOut, _on_enemy_out)
+
+
+func _on_enemy_out(event: EnemyOut) -> void:
+	_outs.append(event)
+
+
+func _sandbox() -> Node3D:
+	var scene := (load(SCENE) as PackedScene).instantiate() as Node3D
+	add_child_autofree(scene)
+	return scene
+
+
+func test_every_raft_floats_half_under() -> void:
+	var scene := _sandbox()
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var rafts := get_tree().get_nodes_in_group(RaftFrame.GROUP)
+	assert_gt(rafts.size(), 1, "the hero's raft and the enemies'")
+	for node in rafts:
+		var raft := node as RaftFrame
+		var under := (RaftFrame.WATER_LEVEL - (raft.center().y - raft.radius)) / (raft.radius * 2.0)
+		assert_almost_eq(under, RaftFrame.SUBMERGED_SHARE, 0.01, "%s floats half under" % raft.name)
+	var hero_raft := scene.get(&"raft") as RaftFrame
+	assert_almost_eq(hero_raft.center().y, RaftFrame.float_height(hero_raft.radius), 0.01, "the hero's raft too")
+
+
+func test_enemies_keep_their_footing_against_an_idle_hero() -> void:
+	var scene := _sandbox()
+	var enemies: Array = scene.get(&"enemies")
+	assert_gt(enemies.size(), 0)
+	var lowest_up := INF
+	for frame in int(SECONDS * 60.0):
+		await get_tree().physics_frame
+		if frame < 120:
+			continue
+		for enemy: RaftEnemy in enemies:
+			if is_instance_valid(enemy) and not enemy.is_out() and not enemy.airborne:
+				lowest_up = minf(lowest_up, enemy.up().y)
+	assert_eq(_outs.size(), 0, "nobody walked into the water")
+	assert_gt(lowest_up, RaftEnemy.FOOTING_UP, "and nobody slid down toward the waterline (lowest up.y %.2f)" % lowest_up)
+
+
+func test_the_swing_demo_knocks_enemies_off_only_by_hitting_them() -> void:
+	RaftSandbox.args_override = PackedStringArray(["--swing-demo", "--enemies=thug,shieldman,netter,brute"])
+	EventBus.subscribe(BallHitFighter, _on_ball_hit)
+	var scene := _sandbox()
+	var enemies: Array = scene.get(&"enemies")
+	for frame in 630:
+		await get_tree().physics_frame
+		for enemy: RaftEnemy in enemies:
+			if is_instance_valid(enemy) and not enemy.is_out():
+				_last_state[enemy.name] = "up.y %.2f, raft speed %.2f" % [enemy.up().y, enemy.home_raft.velocity.length()]
+	EventBus.unsubscribe(BallHitFighter, _on_ball_hit)
+	RaftSandbox.args_override = PackedStringArray()
+	for out in _outs:
+		var name := (out.enemy as Node).name
+		gut.p("%s out; hit by the ball: %s; last: %s" % [name, _hit_names.has(name), _last_state.get(name, "")])
+		assert_true(_hit_names.has(name), "%s went in without being hit" % name)
+
+
+var _hit_names := {}
+var _last_state := {}
+
+
+func _on_ball_hit(event: BallHitFighter) -> void:
+	_hit_names[(event.enemy as Node).name] = true

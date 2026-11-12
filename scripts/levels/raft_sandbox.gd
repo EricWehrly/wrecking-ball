@@ -1,3 +1,4 @@
+class_name RaftSandbox
 extends Node3D
 ## The raft sandbox: the chain-link raft in the arena, the player walking its shell (WASD,
 ## camera-relative; Q/E turn the camera) and the wrecking ball on the mouse hand (move the mouse
@@ -27,9 +28,16 @@ var enemies: Array[RaftEnemy] = []
 
 var _demo_mode := false
 
+## Tests set this to run the scene as if launched with these user args.
+static var args_override := PackedStringArray()
+
+
+static func user_args() -> PackedStringArray:
+	return args_override if not args_override.is_empty() else OS.get_cmdline_user_args()
+
 
 func _ready() -> void:
-	_demo_mode = DEMO_ARG in OS.get_cmdline_user_args()
+	_demo_mode = DEMO_ARG in user_args()
 	_add_environment()
 	raft = RaftFrame.new()
 	raft.name = "Raft"
@@ -80,6 +88,7 @@ func _ready() -> void:
 	camera_rig.orbit.pitch = deg_to_rad(24.0)
 	if _demo_mode:
 		camera_rig.orbit.yaw = deg_to_rad(50.0)
+	_apply_camera_args()
 	camera_rig.set_target(walker)
 
 	if _demo_mode:
@@ -120,11 +129,20 @@ func _on_swing_pressed() -> void:
 	rig.press_swing()
 
 
+## `--camera-pitch=<degrees>` / `--camera-yaw=<degrees>` for review shots.
+func _apply_camera_args() -> void:
+	for arg in user_args():
+		if arg.begins_with("--camera-pitch="):
+			camera_rig.orbit.pitch = deg_to_rad(arg.trim_prefix("--camera-pitch=").to_float())
+		elif arg.begins_with("--camera-yaw="):
+			camera_rig.orbit.yaw = deg_to_rad(arg.trim_prefix("--camera-yaw=").to_float())
+
+
 func _enemy_ids() -> Array[StringName]:
 	var ids: Array[StringName] = []
 	if not _demo_mode:
 		ids.assign(DEFAULT_ENEMIES)
-	for arg in OS.get_cmdline_user_args():
+	for arg in user_args():
 		if arg.begins_with(ENEMIES_ARG):
 			ids.clear()
 			for id in arg.trim_prefix(ENEMIES_ARG).split(",", false):
