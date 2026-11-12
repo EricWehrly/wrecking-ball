@@ -141,7 +141,7 @@ Round 1 asked for flat colours and no textures (my brief). Every surface is one 
 
 1. ✅ **Remove unused bog code**, rename `Bog*` to `Wb*`.
 2. **Movement:** jump with multi-raft pull, air control, water damage, gamepad (analogue fine control on land and in air, right-stick hand), spin direction from the hand, sweep tilt.
-3. **Raft look rework** (needs your OK above) + shrink consequences + force-based raft damage.
+3. ✅ **Raft look rework** + shrink consequences + force-based raft damage (2026-11-11: `RaftLinks` wound strands, `LooseChain`, `RaftTooSmall`; `scenes/dev/raft_look_preview.tscn`, shots in `logs/raft_look/`).
 4. **Enemies:** own rafts (chain now, then cheaper material builders), five archetypes (two new models), leaping, contact rules and flourish scoring.
 5. **Rooms:** bout won or lost, curtain, track to the next room, cheering crowd, and the adaptive difficulty director (count, variety, competence, tactics).
 6. **Character look pass:** the protagonist (hair motion waits on surfer's approach), and de-plasticking the cast.

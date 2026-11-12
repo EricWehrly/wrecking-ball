@@ -17,7 +17,7 @@ If `.envrc` can't find Godot, `export GODOT_CMD=/path/to/Godot_v4.7*_console.exe
 
 - Main scene: `scenes/levels/raft_sandbox.tscn`. WASD walks the raft shell (camera-relative, Q/E turn the camera), Space jumps; the mouse moves the raised chain hand; left click spins the ball (direction from how the hand was circling), left click again launches the long sweep, and mouse up/down during the sweep tips it. Pad: left stick walks (analogue curve), right stick places the hand, RT swings, A jumps, LB/RB turn the camera.
 - Review clip: `etk godot --force-windowed --path . --write-movie logs/video/swing_demo.avi --fixed-fps 60 res://scenes/levels/raft_sandbox.tscn -- --swing-demo` (run it headless with `--quit-after 700` first: a script error makes Movie Maker record forever).
-- Previews: `scenes/dev/vfx_preview.tscn` (`VFX_PREVIEW_FOCUS=spray|impact|splash|trail|rattle`), `scenes/dev/colosseum_preview.tscn`.
+- Previews: `scenes/dev/raft_look_preview.tscn` (`RAFT_LOOK_CAPTURE_DIR=<dir>` saves before/whip/after PNGs and quits), `scenes/dev/vfx_preview.tscn` (`VFX_PREVIEW_FOCUS=spray|impact|splash|trail|rattle`), `scenes/dev/colosseum_preview.tscn`.
 - `etk test` (fast tier), `etk test --full` (adds the slow tier), `etk test -gselect=<name>`: [docs/TESTING.md](docs/TESTING.md).
 
 ## State (2026-11-08)
