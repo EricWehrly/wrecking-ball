@@ -1,7 +1,7 @@
 class_name EnemyProjectileFired
 extends RefCounted
-## An enemy lobbed a shot at `ball`. It flies from `origin` to `destination` in `flight_time` under `gravity`; the ball's
-## `CombatController` owns the flight and decides on landing whether it connected.
+## An enemy lobbed a shot at `ball`. It flies from `origin` to `destination` in `flight_time` under `gravity`; whoever
+## handles it owns the flight and decides on landing whether it connected.
 
 var ball: RigidBody3D
 var origin: Vector3

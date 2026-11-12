@@ -1,7 +1,6 @@
-[gd_resource type="Resource" script_class="EnemyDef" load_steps=3 format=3]
+[gd_resource type="Resource" script_class="EnemyDef" load_steps=2 format=3]
 
 [ext_resource type="Script" path="res://scripts/combat/enemy_def.gd" id="1_def"]
-[ext_resource type="Resource" path="res://resources/combat/drop_shooter.tres" id="2_drop"]
 
 [resource]
 script = ExtResource("1_def")
@@ -20,4 +19,3 @@ attack_damage = 10.0
 preferred_range = 11.0
 projectile_speed = 12.0
 arc_gravity = 9.8
-drop_rule = ExtResource("2_drop")

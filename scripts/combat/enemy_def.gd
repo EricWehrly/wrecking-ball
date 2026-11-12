@@ -24,4 +24,3 @@ enum Kind { CHASER, SHOOTER }
 @export var preferred_range: float = 11.0
 @export var projectile_speed: float = 12.0
 @export var arc_gravity: float = 9.8
-@export var drop_rule: DropRule

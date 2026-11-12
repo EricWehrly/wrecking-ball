@@ -6,10 +6,13 @@ extends Node3D
 const GROUP := &"enemies"
 const MIN_MESH_SCALE := 0.6
 const REACH_EPSILON := 0.05
+const DEFAULT_TARGET_RADIUS := 0.5
 
 @export var def: EnemyDef
 
 var target: Node3D
+## Distance from the target's centre to its surface; a chaser stops `attack_range` beyond it.
+var target_radius: float = DEFAULT_TARGET_RADIUS
 var health: float = 0.0
 var dead: bool = false
 var velocity: Vector3 = Vector3.ZERO
@@ -17,7 +20,6 @@ var velocity: Vector3 = Vector3.ZERO
 var _attack_cooldown: float = 0.0
 var _mesh: MeshInstance3D
 var _body_height: float = 0.0
-var _target_rig: GunRig
 
 
 static func create(p_def: EnemyDef, p_target: Node3D) -> Enemy:
@@ -80,14 +82,8 @@ func advance(delta: float) -> void:
 		_attack()
 
 
-func target_radius() -> float:
-	if _target_rig == null:
-		_target_rig = target.get_node_or_null("GunRig") as GunRig
-	return _target_rig.outer_radius() if _target_rig != null else 0.5
-
-
 func _melee_reach() -> float:
-	return target_radius() + def.attack_range
+	return target_radius + def.attack_range
 
 
 func _desired_velocity(direction: Vector3, gap: float) -> Vector3:

@@ -1,6 +1,6 @@
 class_name BallStruck
 extends RefCounted
-## An enemy attack reached `ball` from `from_position`. The ball's `CombatController` turns it into weakened bonds.
+## An enemy attack reached `ball` from `from_position`.
 
 var ball: RigidBody3D
 var from_position: Vector3
