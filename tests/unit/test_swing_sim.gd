@@ -81,3 +81,40 @@ func test_after_a_launch_the_chain_reels_back_to_flail() -> void:
 	assert_eq(_sim.mode, SwingSim.Mode.FLAIL)
 	assert_almost_eq(_sim.chain_length, _sim.flail_length, 0.001)
 	assert_eq(_sim.launches, 1)
+
+
+func _circle_hand(clockwise: bool, seconds: float) -> void:
+	var center := _hand
+	var turn_sign := -1.0 if clockwise else 1.0
+	var angle := 0.0
+	for step in int(round(seconds / DELTA)):
+		angle += turn_sign * TAU * 1.5 * DELTA
+		_sim.step(DELTA, center + Vector3(cos(angle), 0.0, -sin(angle)) * 0.4, CENTER, FORWARD)
+	_hand = center + Vector3(cos(angle), 0.0, -sin(angle)) * 0.4
+
+
+func test_circling_the_hand_clockwise_spins_clockwise() -> void:
+	_circle_hand(true, 0.5)
+	assert_lt(_sim.hand_turn(), -_sim.hand_turn_threshold)
+	_sim.press()
+	_tick(0.1)
+	assert_lt(_sim.spin_rate, 0.0, "clockwise seen from above")
+
+
+func test_circling_the_hand_counter_clockwise_spins_counter_clockwise() -> void:
+	_circle_hand(false, 0.5)
+	_sim.press()
+	_tick(0.1)
+	assert_gt(_sim.spin_rate, 0.0)
+
+
+func test_tilting_the_sweep_lifts_it_out_of_the_hand_plane() -> void:
+	_sim.press()
+	_tick(2.0)
+	_sim.press()
+	while _sim.mode != SwingSim.Mode.FLIGHT:
+		_sim.step(DELTA, _hand, CENTER, FORWARD)
+	_sim.tilt_sweep(deg_to_rad(500.0))
+	assert_almost_eq(_sim.sweep_tilt(), deg_to_rad(_sim.max_sweep_tilt_degrees), 1e-4, "clamped")
+	_tick(0.6)
+	assert_gt(absf(_sim.ball_position.y - _hand.y), 2.0, "the arc leaves the flat plane")

@@ -48,13 +48,22 @@ static func continuous(input: GUIDEInput, modifiers: Array[GUIDEModifier] = []) 
 ## A key contributing one direction of a 2D axis: `direction` is in GUIDE's axis space (x right,
 ## y down). A key reports (1, 0); swizzle moves it to y and negate flips it.
 static func key_direction(code: Key, direction: Vector2i) -> GUIDEInputMapping:
+	return continuous(key(code), _direction_modifiers(direction))
+
+
+## A pad button contributing one direction of a 2D axis, as `key_direction`.
+static func button_direction(button: JoyButton, direction: Vector2i) -> GUIDEInputMapping:
+	return continuous(pad_button(button), _direction_modifiers(direction))
+
+
+static func _direction_modifiers(direction: Vector2i) -> Array[GUIDEModifier]:
 	var modifiers: Array[GUIDEModifier] = []
 	if direction.y != 0:
 		modifiers.append(GUIDEModifierInputSwizzle.new())
 	var sign_flip := (direction.x + direction.y) < 0
 	if sign_flip:
 		modifiers.append(GUIDEModifierNegate.new())
-	return continuous(key(code), modifiers)
+	return modifiers
 
 
 static func deadzone(lower: float) -> GUIDEModifierDeadzone:

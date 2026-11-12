@@ -3,6 +3,7 @@ extends GutTest
 
 var _pause_requests := 0
 var _device_changes: Array[ActiveInputDeviceChanged] = []
+var _swing_presses := 0
 
 
 func after_each() -> void:
@@ -74,7 +75,8 @@ func test_left_stick_drives_movement_and_small_deflection_is_ignored() -> void:
 
 func test_shape_movement_rescales_the_live_range() -> void:
 	assert_eq(GameplayInputScheme.shape_movement(Vector2(0.1, 0.0)), Vector2.ZERO)
-	assert_almost_eq(GameplayInputScheme.shape_movement(Vector2(0.6, 0.0)).x, 0.5, 0.001)
+	assert_almost_eq(GameplayInputScheme.shape_movement(Vector2(0.6, 0.0)).x, pow(0.5, GameplayInputScheme.MOVE_RESPONSE_EXPONENT), 0.001, "half the live range, curved")
+	assert_lt(GameplayInputScheme.shape_movement(Vector2(0.3, 0.0)).x, 0.05, "a light touch creeps")
 	assert_almost_eq(GameplayInputScheme.shape_movement(Vector2(3.0, 4.0)).length(), 1.0, 0.001)
 
 
@@ -90,15 +92,15 @@ func test_shift_and_left_trigger_brake() -> void:
 	assert_true(GameplayInputScheme.is_braking(), "left trigger")
 
 
-func test_right_stick_and_q_e_turn_the_camera_at_a_rate() -> void:
+func test_shoulders_and_q_e_turn_the_camera_at_a_rate() -> void:
+	TestInputDriver.button(JOY_BUTTON_RIGHT_SHOULDER, true)
+	await _frames(2)
+	assert_gt(GameplayInputScheme.look_rate().x, 0.9, "RB looks right")
+	TestInputDriver.button(JOY_BUTTON_RIGHT_SHOULDER, false)
 	TestInputDriver.axis(JOY_AXIS_RIGHT_X, 1.0)
 	await _frames(2)
-	assert_gt(GameplayInputScheme.look_rate().x, 0.9)
+	assert_eq(GameplayInputScheme.look_rate(), Vector2.ZERO, "the right stick is the chain hand's")
 	TestInputDriver.axis(JOY_AXIS_RIGHT_X, 0.0)
-	TestInputDriver.axis(JOY_AXIS_RIGHT_Y, 0.1)
-	await _frames(2)
-	assert_eq(GameplayInputScheme.look_rate(), Vector2.ZERO, "stick drift is ignored")
-	TestInputDriver.axis(JOY_AXIS_RIGHT_Y, 0.0)
 	TestInputDriver.key(KEY_Q, true)
 	await _frames(2)
 	assert_lt(GameplayInputScheme.look_rate().x, -0.9, "Q looks left")
@@ -162,3 +164,21 @@ func _count_pause(_event: PauseMenuRequested) -> void:
 
 func _record_device_change(event: ActiveInputDeviceChanged) -> void:
 	_device_changes.append(event)
+
+
+func test_the_right_stick_places_the_chain_hand_and_rt_swings() -> void:
+	SwingInputScheme.enable()
+	_swing_presses = 0
+	SwingInputScheme.swing_action.just_triggered.connect(_on_swing_pressed)
+	TestInputDriver.axis(JOY_AXIS_RIGHT_X, 0.8)
+	await _frames(2)
+	assert_almost_eq(SwingInputScheme.hand_stick().x, 0.8, 0.1)
+	TestInputDriver.axis(JOY_AXIS_TRIGGER_RIGHT, 1.0)
+	await _frames(2)
+	assert_eq(_swing_presses, 1, "RT is the swing button")
+	SwingInputScheme.swing_action.just_triggered.disconnect(_on_swing_pressed)
+	SwingInputScheme.disable()
+
+
+func _on_swing_pressed() -> void:
+	_swing_presses += 1

@@ -56,7 +56,9 @@ The pipeline works on this machine ([NOTES.md](../NOTES.md#characters-makehuman)
 ### Design rules (from you)
 
 - **Every enemy has its own spherical raft.** Chains for now; later typically cheaper stuff (see [enemy rafts](#enemy-rafts)).
-- **Touching the water hurts.**
+- **No health: it's sumo.** Nobody has a health bar (you, 2026-11-11). The point is to get them off their hill and keep yours the biggest. A hit is a shove: how hard you're hit sets how far you're pushed back, and a big enough hit staggers you (`RaftWalker.push`, `stagger()`).
+- **Touching the water hurts.** Without health that means the water is "off your hill": it throws you back up toward your raft (built), and what it costs is [open question 3](#open-questions).
+- **Your raft can lose you.** You fall off before it reaches zero mass: below a minimum size there isn't enough shell to stand on.
 - **Touching an enemy's raft while they are alive** is something to avoid. The cost is undecided: fewer points, disqualification, or only losing the chance at a "flourish" win.
 - **Leaping onto an enemy and hitting them before touching their raft** is celebrated (a flourish), and often suicidal.
 - **Any weapon that hits a raft damages it in proportion to the force,** the player's included.
@@ -68,14 +70,15 @@ The pipeline works on this machine ([NOTES.md](../NOTES.md#characters-makehuman)
 - A jump keeps your momentum: the take-off velocity is your walking velocity along the surface plus a radial kick. The sphere curves away beneath you, so a running jump separates you from it; that is how you change your angle to the ball.
 - In the air you are always pulled back toward a raft centre ("work your way back toward the center"). With several rafts, the pull comes from the raft whose attraction is strongest (mass over distance squared), so a big enough leap carries you over to an enemy's raft. That's how flourishes and boarding happen.
 - Air control: the left stick (or WASD) steers with reduced authority.
-- Landing in the water: damage over time and a radial bounce back toward your raft.
-- `RaftWalker` gains a radial velocity (it already has `height`) and a "current raft" that can change mid-air.
+- Landing in the water: a `WaterTouched` event (once per dunk) and a bounce back up toward the raft you left.
+- Built 2026-11-11: `RaftWalker.jump()`, `push()`, `stagger()`; the `RaftLanded` event (`boarded` when you land on a different raft); `RaftFrame.attraction()` and `strongest_at()`. Tests in `tests/unit/test_raft_jump.gd`.
 
 ### Gamepad
 
 - **Left stick:** analogue speed, fine-tunable on land and in air. The radial deadzone stays; speed follows a response curve (exponent about 1.6 to 2, tunable) so small deflections give a slow, precise walk. Air steering uses the same curve at lower acceleration.
 - **Right stick:** the chain hand, as an absolute offset inside arm reach (deflection = hand position), so circling the stick spins the ball by hand.
-- `RT` = the swing button (spin, launch), `A` = jump. On keyboard and mouse, jump is `Space`.
+- `RT` = the swing button (spin, launch), `A` = jump, `LB`/`RB` turn the camera (the right stick is the hand's now). On keyboard and mouse, jump is `Space`.
+- Built 2026-11-11 (`MOVE_RESPONSE_EXPONENT` = 1.8). During a launch the right stick's y tips the sweep instead of moving the hand.
 - Tests drive it through the existing GUIDE test driver (`tests/unit/input_driver.gd`).
 
 ### Swing changes (your answers 3 and 4)
@@ -159,13 +162,11 @@ Shop and weapon upgrades, more enemy types, procedural animation polish, arena l
 
 ## Open questions
 
-Answered 2026-11-11: raft travel (a track after a cleared room), raft mass (shrink: speed, bump mass, room), raft damage (any weapon, by force), sweep plane (mouse after release tilts it), spin direction (from the hand's motion), archetypes (sword and shield, spear, hand axes, plus a netter and an axe brute), protagonist look (hair motion: surfer's approach, not spring bones).
+Answered 2026-11-11: no health (sumo: hits push and stagger), UI text on backed panels (the scene-sky contrast check is dropped; `test_ui_text_in_panels` keeps every label on a panel), raft at zero mass (you fall off first), raft travel (a track after a cleared room), raft mass (shrink: speed, bump mass, room), raft damage (any weapon, by force), sweep plane (mouse after release tilts it), spin direction (from the hand's motion), archetypes (sword and shield, spear, hand axes, plus a netter and an axe brute), protagonist look (hair motion: surfer's approach, not spring bones).
 
 1. **Enemy-raft contact cost:** fewer points, disqualification, or only no flourish? (Suggestion: no flourish plus a point penalty; disqualification seems harsh for an accidental bump.)
-2. **Walking under the raft:** all the way round the sphere (the camera flips with you), or the upper half only?
-3. **Health per room:** reset to full each room, or carry over?
-4. **UI on a bright sky:** backed panels for HUD text, or a different theme? (`test_ui_theme_contrast` fails until this is decided.)
-5. **Raft at zero mass:** game over, or you're left swimming (taking water damage) until you board an enemy raft?
+2. **Walking under the raft** (left open, 2026-11-11): the radial frame holds you to the shell anywhere, so nothing stops you walking down the side below the waterline and round the bottom. Keep that (a risky underwater route), or cap the walkable area at the waterline?
+3. **What a dunk costs:** with no health, suggestion: the water counts as knocked off the hill, the same rule as for enemies, so a dunk costs a second chance (1-up) and the bounce puts you back on your raft.
 
 ---
 **Signature**: P1 O2

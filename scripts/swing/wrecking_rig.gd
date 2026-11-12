@@ -15,6 +15,9 @@ const MAX_CHAIN_LINKS := 80
 @export var arm_reach := 0.85
 @export var hand_meters_per_pixel := 0.005
 @export var ball_radius := 0.5
+## During the sweep the hand stays put and vertical input tips the sweep plane instead.
+@export var tilt_radians_per_pixel := 0.006
+@export var tilt_radians_per_second := 2.5
 
 var walker: RaftWalker
 var sim := SwingSim.new()
@@ -44,8 +47,23 @@ func attach(new_walker: RaftWalker) -> void:
 	_ball.reset_physics_interpolation()
 
 
+## Mouse pixels this frame: moves the hand, or tips the sweep during a launch.
 func move_hand(pixels: Vector2) -> void:
+	if sim.mode == SwingSim.Mode.FLIGHT:
+		sim.tilt_sweep(-pixels.y * tilt_radians_per_pixel)
+		return
 	set_hand_offset(hand_offset + Vector2(pixels.x, -pixels.y) * hand_meters_per_pixel)
+
+
+## Right-stick deflection (y toward the player): places the hand inside arm reach, or tips the
+## sweep at a rate during a launch. A centred stick leaves the hand where it is.
+func steer_hand(stick: Vector2, delta: float) -> void:
+	if stick == Vector2.ZERO:
+		return
+	if sim.mode == SwingSim.Mode.FLIGHT:
+		sim.tilt_sweep(-stick.y * tilt_radians_per_second * delta)
+		return
+	set_hand_offset(Vector2(stick.x, -stick.y).limit_length(1.0) * arm_reach)
 
 
 func set_hand_offset(offset: Vector2) -> void:

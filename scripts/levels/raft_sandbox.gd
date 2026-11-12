@@ -1,8 +1,9 @@
 extends Node3D
 ## The raft sandbox: the chain-link raft in the arena, the player walking its shell (WASD,
 ## camera-relative; Q/E turn the camera) and the wrecking ball on the mouse hand (move the mouse
-## to move the hand; left click spins, left click again launches). `-- --swing-demo` replaces the
-## mouse with the scripted review clip (`SwingDemo`).
+## to move the hand; left click spins, left click again launches; Space jumps). Pad: left stick
+## walks (analogue), right stick places the hand, RT swings, A jumps, LB/RB turn the camera.
+## `-- --swing-demo` replaces the input with the scripted review clip (`SwingDemo`).
 
 const CAMERA_RIG_SCENE := preload("res://scenes/camera/player_camera_rig.tscn")
 const ARENA_SCENE_PATH := "res://scenes/environment/drowned_colosseum.tscn"
@@ -76,8 +77,12 @@ func _exit_tree() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if not _demo_mode:
-		walker.walk(GameplayInputScheme.movement(), delta)
+	if _demo_mode:
+		return
+	if InputManager.consume_jump_press():
+		walker.jump()
+	walker.walk(GameplayInputScheme.movement(), delta)
+	rig.steer_hand(SwingInputScheme.hand_stick(), delta)
 
 
 func _process(_delta: float) -> void:

@@ -4,12 +4,16 @@ extends RefCounted
 ## `WbInputContexts.GAMEPLAY`, enabled by `WbInput`. The readers below are the only way the rest
 ## of the game asks "what is the player doing".
 ##
+## The right stick belongs to the chain hand (`SwingInputScheme`); the pad turns the camera with
+## the shoulder buttons.
+##
 ## Look is two actions because the two sources mean different things: the mouse reports a distance
 ## moved this frame (degrees per pixel), a stick or Q/E reports a rate (degrees per second).
 
 const CATEGORY := "Gameplay"
 const MOVE_DEADZONE := 0.2
-const LOOK_STICK_DEADZONE := 0.2
+## Stick deflection past the deadzone is raised to this power: small deflections walk slowly.
+const MOVE_RESPONSE_EXPONENT := 1.8
 
 static var move_action: GUIDEAction
 static var look_mouse_action: GUIDEAction
@@ -60,7 +64,8 @@ static func is_enabled() -> bool:
 
 
 ## The player's drive intent: x right, z toward the camera (so forward is -z). Radial deadzone,
-## then the live range rescaled to 0..1; a diagonal on keys is clamped to unit length.
+## then the live range rescaled to 0..1 and curved by `MOVE_RESPONSE_EXPONENT`; a diagonal on keys
+## is clamped to unit length.
 static func movement() -> Vector3:
 	setup()
 	var shaped := shape_movement(move_action.value_axis_2d)
@@ -71,7 +76,7 @@ static func shape_movement(raw: Vector2) -> Vector2:
 	if raw.length() < MOVE_DEADZONE:
 		return Vector2.ZERO
 	var scaled_length := clampf((raw.length() - MOVE_DEADZONE) / (1.0 - MOVE_DEADZONE), 0.0, 1.0)
-	return raw.normalized() * scaled_length
+	return raw.normalized() * pow(scaled_length, MOVE_RESPONSE_EXPONENT)
 
 
 ## Pixels moved by the mouse since the last frame.
@@ -108,9 +113,9 @@ static func _move_inputs() -> Array[GUIDEInputMapping]:
 
 
 static func _look_rate_inputs() -> Array[GUIDEInputMapping]:
-	var stick_modifiers: Array[GUIDEModifier] = [InputMappingBuilder.deadzone(LOOK_STICK_DEADZONE)]
 	return [
-		InputMappingBuilder.continuous(InputMappingBuilder.pad_stick(JOY_AXIS_RIGHT_X, JOY_AXIS_RIGHT_Y), stick_modifiers),
+		InputMappingBuilder.button_direction(JOY_BUTTON_LEFT_SHOULDER, Vector2i(-1, 0)),
+		InputMappingBuilder.button_direction(JOY_BUTTON_RIGHT_SHOULDER, Vector2i(1, 0)),
 		InputMappingBuilder.key_direction(KEY_Q, Vector2i(-1, 0)),
 		InputMappingBuilder.key_direction(KEY_E, Vector2i(1, 0)),
 	]

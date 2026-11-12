@@ -14,7 +14,12 @@ extends RefCounted
 ##   boosted speed along the orbit, so it sweeps a wide arc around the hand (for a counter-clockwise
 ##   spin: from the right, across the front, to the left). A taut chain alone would kill a straight
 ##   release at full length, so the sweep is kinematic, like the spin.
+##   `tilt_sweep` tips the sweep's plane about the launch direction, so the arc can dip down the
+##   raft's curve or rise over something.
 ## - REEL: the chain shortens back to `flail_length`, then FLAIL.
+##
+## Spin direction: the way the hand has been circling when the spin starts (seen from above); with
+## no clear circling, the way the ball is already going round the hand; with neither, counter-clockwise.
 
 enum Mode { FLAIL, SPIN, ARMED, FLIGHT, REEL }
 
@@ -38,6 +43,10 @@ var reel_damping := 2.0
 var sweep_seconds := 1.3
 var reel_speed := 9.0
 var max_ball_speed := 45.0
+var max_sweep_tilt_degrees := 65.0
+## Radians of hand circling that decide a spin's direction; older circling fades over `hand_turn_memory` seconds.
+var hand_turn_threshold := 0.6
+var hand_turn_memory := 0.35
 
 var mode := Mode.FLAIL
 var ball_position := Vector3.ZERO
@@ -53,6 +62,11 @@ var _press_queued := false
 var _last_hand := Vector3.ZERO
 var _has_last_hand := false
 var _sweep_speed := 0.0
+var _sweep_axis := Vector3.FORWARD
+var _sweep_tilt := 0.0
+var _last_hand_velocity := Vector3.ZERO
+## Signed radians the hand's velocity has turned through recently (positive = counter-clockwise).
+var _hand_turn := 0.0
 
 
 func reset(hand: Vector3, rest_position: Vector3) -> void:
@@ -86,6 +100,7 @@ func step(delta: float, hand: Vector3, raft_center: Vector3, forward: Vector3) -
 	_last_hand = hand
 	_has_last_hand = true
 	var up := (hand - raft_center).normalized()
+	_track_hand_turn(delta, hand_velocity, up)
 	_consume_press(hand, up)
 	match mode:
 		Mode.FLAIL:
@@ -100,6 +115,32 @@ func step(delta: float, hand: Vector3, raft_center: Vector3, forward: Vector3) -
 			if is_equal_approx(chain_length, flail_length):
 				mode = Mode.FLAIL
 	ball_velocity = ball_velocity.limit_length(max_ball_speed)
+
+
+## Radians to tip the sweep plane by (only during FLIGHT); clamped to `max_sweep_tilt_degrees`.
+func tilt_sweep(radians: float) -> void:
+	if mode != Mode.FLIGHT:
+		return
+	var limit := deg_to_rad(max_sweep_tilt_degrees)
+	_sweep_tilt = clampf(_sweep_tilt + radians, -limit, limit)
+
+
+func sweep_tilt() -> float:
+	return _sweep_tilt
+
+
+func hand_turn() -> float:
+	return _hand_turn
+
+
+func _track_hand_turn(delta: float, hand_velocity: Vector3, up: Vector3) -> void:
+	_hand_turn *= exp(-delta / hand_turn_memory)
+	var now := hand_velocity - up * hand_velocity.dot(up)
+	var before := _last_hand_velocity - up * _last_hand_velocity.dot(up)
+	_last_hand_velocity = hand_velocity
+	if now.length() < 0.3 or before.length() < 0.3:
+		return
+	_hand_turn += before.signed_angle_to(now, up)
 
 
 func _consume_press(hand: Vector3, up: Vector3) -> void:
@@ -117,6 +158,8 @@ func _start_spin(hand: Vector3, up: Vector3) -> void:
 	var offset := ball_position - hand
 	var angular_momentum := up.dot(offset.cross(ball_velocity))
 	var direction := 1.0 if angular_momentum >= -0.5 else -1.0
+	if absf(_hand_turn) >= hand_turn_threshold:
+		direction = signf(_hand_turn)
 	var planar_distance := maxf(RaftFrame.tangent(offset, up).dot(offset), 0.25)
 	var carried_rate := absf(angular_momentum) / (planar_distance * planar_distance)
 	spin_rate = direction * minf(carried_rate, spin_rate_max)
@@ -140,7 +183,7 @@ func _step_spin(delta: float, hand: Vector3, up: Vector3, forward: Vector3) -> v
 	ball_position = next_position
 	chain_taut = true
 	if mode == Mode.ARMED and _faces_forward(direction, up, forward, spin_sign):
-		_launch()
+		_launch(up.cross(direction) * spin_sign)
 
 
 func _faces_forward(direction: Vector3, up: Vector3, forward: Vector3, spin_sign: float) -> bool:
@@ -151,15 +194,18 @@ func _faces_forward(direction: Vector3, up: Vector3, forward: Vector3, spin_sign
 	return travel.dot(flat_forward) >= cos(deg_to_rad(release_tolerance_degrees))
 
 
-func _launch() -> void:
+func _launch(travel: Vector3) -> void:
+	_sweep_axis = travel.normalized()
+	_sweep_tilt = 0.0
 	_sweep_speed = absf(spin_rate) * spin_radius * launch_boost
 	mode = Mode.FLIGHT
 	flight_time = 0.0
 	launches += 1
 
 
-func _step_sweep(delta: float, hand: Vector3, up: Vector3) -> void:
+func _step_sweep(delta: float, hand: Vector3, raft_up: Vector3) -> void:
 	flight_time += delta
+	var up := raft_up.rotated(_sweep_axis, _sweep_tilt)
 	var offset := ball_position - hand
 	var vertical := offset.dot(up)
 	var planar := offset - up * vertical

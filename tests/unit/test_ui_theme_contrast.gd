@@ -1,7 +1,8 @@
 extends GutTest
 ## Guard (a): no theme text colour may land on a background it cannot be read against. Panels are
-## judged over the worst backdrop (white), and every text colour is also judged against the world
-## backdrops text can fall on without a panel: the project clear colour and every scene's sky.
+## judged over the worst backdrop (white), and every text colour against the project clear colour.
+## Scene skies are not checked: the arena sky is bright, so all UI text sits on a backed panel
+## (guard (c), `test_ui_text_in_panels`).
 
 const THEMES_DIR := "res://resources/themes"
 const TEXT_ROLES: Array[StringName] = [&"text", &"text_dim", &"accent", &"warning", &"danger"]
@@ -9,7 +10,6 @@ const SURFACE_ROLES: Array[StringName] = [
 	&"surface", &"surface_raised", &"surface_dev", &"control", &"control_hover", &"control_pressed",
 	&"field", &"selection", &"control_disabled",
 ]
-const SCENE_ROOTS: Array[String] = ["res://scenes"]
 
 ## [type, stylebox item, font colour item, minimum ratio]
 const STATE_PAIRS: Array = [
@@ -65,14 +65,6 @@ func test_every_text_colour_reads_on_the_project_clear_colour() -> void:
 		_assert_text_over(theme, theme.get_color(&"sky", &"Palette"), "palette sky")
 
 
-func test_every_text_colour_reads_on_every_scene_sky() -> void:
-	var skies := _scene_sky_colours()
-	assert_gt(skies.size(), 0, "found the scenes' sky colours")
-	for theme in _themes():
-		for source: String in skies:
-			_assert_text_over(theme, skies[source], source)
-
-
 func test_every_control_state_reads() -> void:
 	for theme in _themes():
 		for pair: Array in STATE_PAIRS:
@@ -124,57 +116,3 @@ func _assert_text_over(theme: Theme, backdrop: Color, source: String) -> void:
 	for text_role in TEXT_ROLES:
 		var ratio := UiContrast.ratio(theme.get_color(text_role, &"Palette"), backdrop)
 		assert_gte(ratio, UiContrast.MIN_TEXT_RATIO, "%s over %s (%s) is %.2f" % [text_role, source, backdrop, ratio])
-
-
-func _scene_sky_colours() -> Dictionary:
-	var found := {}
-	for path in _scene_paths():
-		var packed := load(path) as PackedScene
-		if packed == null:
-			continue
-		var root := packed.instantiate()
-		for node in _all_nodes(root):
-			var world_environment := node as WorldEnvironment
-			if world_environment != null and world_environment.environment != null:
-				_collect_environment(found, path, world_environment.environment)
-		root.free()
-	return found
-
-
-func _collect_environment(found: Dictionary, path: String, environment: Environment) -> void:
-	match environment.background_mode:
-		Environment.BG_COLOR:
-			found["%s background_color" % path] = environment.background_color
-		Environment.BG_SKY:
-			var material: ProceduralSkyMaterial = null
-			if environment.sky != null:
-				material = environment.sky.sky_material as ProceduralSkyMaterial
-			if material != null:
-				found["%s sky_top" % path] = material.sky_top_color
-				found["%s sky_horizon" % path] = material.sky_horizon_color
-				found["%s ground_bottom" % path] = material.ground_bottom_color
-				found["%s ground_horizon" % path] = material.ground_horizon_color
-
-
-func _scene_paths() -> Array[String]:
-	var paths: Array[String] = []
-	for root in SCENE_ROOTS:
-		if root.ends_with(".tscn"):
-			paths.append(root)
-		else:
-			_collect_scenes(root, paths)
-	return paths
-
-
-func _collect_scenes(directory: String, paths: Array[String]) -> void:
-	for file in DirAccess.get_files_at(directory):
-		if file.ends_with(".tscn"):
-			paths.append("%s/%s" % [directory, file])
-	for sub in DirAccess.get_directories_at(directory):
-		_collect_scenes("%s/%s" % [directory, sub], paths)
-
-
-func _all_nodes(root: Node) -> Array[Node]:
-	var nodes: Array[Node] = [root]
-	nodes.append_array(root.find_children("*", "", true, false))
-	return nodes

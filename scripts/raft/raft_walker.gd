@@ -1,23 +1,52 @@
 class_name RaftWalker
 extends Node3D
-## A kinematic body that walks on a `RaftFrame`'s shell: a surface direction plus a height, moved
-## along the tangent plane at its feet and re-stood upright on the local radial up every tick.
+## A kinematic body on a `RaftFrame`'s shell. On the ground: a surface direction plus a height,
+## moved along the tangent plane at its feet and re-stood upright on the local radial up every tick.
+## In the air (`jump`, or a `push` hard enough to lift it): a free point with a velocity, pulled
+## toward whichever raft attracts it most, so a running jump curves off the sphere and a big enough
+## leap carries it onto another raft.
 ## Walk intent is camera-relative (the camera hands over its drive basis through
-## `set_camera_basis`, as the `OrbitShotDriver` does for its target).
+## `set_camera_basis`, as the `OrbitShotDriver` does for its target), on the ground and in the air.
+##
+## Nobody has health: a hit is a `push`. On the ground it becomes a slide that friction eats (a
+## stagger, which also takes away walking control); a push with enough outward speed lifts off.
 
 @export var walk_speed := 4.0
 ## Turn rate of the body toward the camera's forward, per second.
 @export var face_rate := 10.0
+## Speed added along up when jumping (m/s); the walking velocity is kept.
+@export var jump_speed := 5.5
+## Pull toward the current raft's centre while airborne (m/s^2).
+@export var pull_acceleration := 14.0
+## Air steering (m/s^2) at full stick, and the tangential speed it can't push past.
+@export var air_acceleration := 6.0
+@export var air_max_speed := 6.0
+## Slide speed lost per second after a push, on the ground.
+@export var stagger_friction := 9.0
+## Outward speed from a push that lifts the walker off the shell.
+@export var lift_off_speed := 2.5
+@export var water_level := -3.0
+## Upward speed out of the water, back toward the raft the walker came from.
+@export var water_bounce_speed := 9.0
 
 var raft: RaftFrame
 var height := 0.0
+## Airborne: the free velocity. On the ground: the last tick's surface velocity (walk plus slide).
+var velocity := Vector3.ZERO
+var airborne := false
 
 var _camera_basis := Basis.IDENTITY
 var _facing := Vector3.FORWARD
+var _slide := Vector3.ZERO
+var _takeoff_raft: RaftFrame
+var _in_water := false
 
 
 func place_on(new_raft: RaftFrame, surface_direction: Vector3, forward: Vector3) -> void:
 	raft = new_raft
+	airborne = false
+	velocity = Vector3.ZERO
+	_slide = Vector3.ZERO
 	global_position = raft.center() + surface_direction.normalized() * (raft.radius + height)
 	_facing = RaftFrame.tangent(forward, up())
 	global_basis = RaftFrame.upright_basis(up(), _facing)
@@ -38,6 +67,15 @@ func right() -> Vector3:
 	return _facing.cross(up()).normalized()
 
 
+func is_in_water() -> bool:
+	return _in_water
+
+
+## 0 when steady, 1 while sliding at walking speed or faster; walking control fades by this much.
+func stagger() -> float:
+	return clampf(_slide.length() / walk_speed, 0.0, 1.0)
+
+
 ## For the orbit camera: the walker's "gravity" points at the raft centre.
 func gravity_frame() -> GravityFrame:
 	return GravityFrame.new(-up(), 0.0)
@@ -47,19 +85,118 @@ func set_camera_basis(camera_basis: Basis) -> void:
 	_camera_basis = camera_basis
 
 
-## `intent`: x right, z toward the camera (forward is -z), length up to 1.
-func walk(intent: Vector3, delta: float) -> void:
+## Leaves the shell with the walking velocity plus `jump_speed` along up. False when airborne.
+func jump() -> bool:
+	if raft == null or airborne:
+		return false
+	_take_off(velocity + up() * jump_speed)
+	return true
+
+
+## A change of velocity from a hit (the caller divides the blow by the walker's mass).
+func push(velocity_change: Vector3) -> void:
 	if raft == null:
 		return
+	if airborne:
+		velocity += velocity_change
+		return
 	var up_now := up()
+	var outward := velocity_change.dot(up_now)
+	var along_surface := velocity_change - up_now * outward
+	if outward >= lift_off_speed:
+		_take_off(velocity + velocity_change)
+		return
+	_slide += along_surface
+
+
+## `intent`: x right, z toward the camera (forward is -z), length up to 1. One tick of movement.
+func walk(intent: Vector3, delta: float) -> void:
+	if raft == null or delta <= 0.0:
+		return
+	if airborne:
+		_fly(intent, delta)
+	else:
+		_walk_shell(intent, delta)
+	_touch_water()
+
+
+func _take_off(launch_velocity: Vector3) -> void:
+	velocity = launch_velocity
+	_slide = Vector3.ZERO
+	airborne = true
+	_takeoff_raft = raft
+
+
+func _drive_direction(intent: Vector3, up_now: Vector3) -> Vector3:
 	var camera_forward := RaftFrame.tangent(-_camera_basis.z, up_now)
 	var camera_right := RaftFrame.tangent(_camera_basis.x, up_now)
-	var step := (camera_right * intent.x - camera_forward * intent.z) * walk_speed * delta
-	global_position = raft.surface_point(global_position + step, height)
+	return camera_right * intent.x - camera_forward * intent.z
+
+
+func _walk_shell(intent: Vector3, delta: float) -> void:
+	var up_now := up()
+	var control := 1.0 - stagger()
+	var surface_velocity := _drive_direction(intent, up_now) * walk_speed * control + _slide
+	var before := global_position
+	global_position = raft.surface_point(global_position + surface_velocity * delta, height)
+	velocity = (global_position - before) / delta
 	var new_up := up()
+	_slide = RaftFrame.tangent(_slide, new_up) * move_toward(_slide.length(), 0.0, stagger_friction * delta)
+	_turn_toward_camera(delta)
+
+
+func _fly(intent: Vector3, delta: float) -> void:
+	var strongest := RaftFrame.strongest_at(self, global_position)
+	if strongest != null:
+		raft = strongest
+	var up_now := up()
+	var steer := _drive_direction(intent, up_now)
+	if steer != Vector3.ZERO:
+		var tangential := velocity - up_now * velocity.dot(up_now)
+		if tangential.dot(steer.normalized()) < air_max_speed:
+			velocity += steer * air_acceleration * delta
+	velocity -= up_now * pull_acceleration * delta
+	global_position += velocity * delta
+	_land_if_touching()
+	_turn_toward_camera(delta)
+
+
+func _land_if_touching() -> void:
+	for candidate in get_tree().get_nodes_in_group(RaftFrame.GROUP):
+		var other := candidate as RaftFrame
+		if other == null:
+			continue
+		if other.height_at(global_position) > height or velocity.dot(other.up_at(global_position)) > 0.0:
+			continue
+		raft = other
+		airborne = false
+		var landing_up := raft.up_at(global_position)
+		_slide = (velocity - landing_up * velocity.dot(landing_up)) * 0.25
+		velocity = Vector3.ZERO
+		global_position = raft.surface_point(global_position, height)
+		EventBus.emit(RaftLanded.new(self, raft, raft != _takeoff_raft))
+		return
+
+
+func _touch_water() -> void:
+	var was_in_water := _in_water
+	_in_water = global_position.y < water_level
+	if not _in_water:
+		return
+	if not was_in_water:
+		EventBus.emit(WaterTouched.new(self, global_position))
+	if airborne and velocity.y < 0.0:
+		var home := _takeoff_raft if _takeoff_raft != null else raft
+		var toward_home := home.center() - global_position
+		toward_home.y = 0.0
+		velocity = Vector3.UP * water_bounce_speed + toward_home.limit_length(1.0) * air_max_speed * 0.5
+
+
+func _turn_toward_camera(delta: float) -> void:
+	var new_up := up()
+	var camera_forward := RaftFrame.tangent(-_camera_basis.z, new_up)
 	if camera_forward != Vector3.ZERO:
-		var target_facing := RaftFrame.tangent(camera_forward, new_up)
-		_facing = RaftFrame.tangent(_facing.lerp(target_facing, clampf(face_rate * delta, 0.0, 1.0)), new_up)
+		_facing = RaftFrame.tangent(_facing.lerp(camera_forward, clampf(face_rate * delta, 0.0, 1.0)), new_up)
 	else:
 		_facing = RaftFrame.tangent(_facing, new_up)
 	if _facing == Vector3.ZERO:
