@@ -223,6 +223,51 @@ Round 1 asked for flat colours and no textures (my brief). Every surface is one 
 
 Items 3 and 6, and the weapon props for 4, don't touch each other's files and can run in parallel sessions.
 
+## Round 3 (2026-11-12)
+
+### Built from your clip notes
+
+- Rafts float 51% under, drift with drag, roll as they drift (carrying their riders round), and bump each other. A bump shoves everyone standing on both rafts.
+- Enemies fight from their own rafts. Each steers its raft to a gap that suits it: the brute rams, the thug presses in, the spearman keeps reach, the netter stands off.
+- The spiked wrecking ball pushes whatever it touches, at any speed, and shoves enemy rafts away. A blow that lands on a raft shoves the raft.
+
+### Two exit gates (from you; to plan once rooms exist)
+
+At the end of a room, two curtains:
+- **Gate 1, carry on:** you keep your raft and wounds as they are. Your would-be stats are written on the curtain (raft size and mass, wounds).
+- **Gate 2, start fresh:** your wounds are healed and your raft is set to a stated size and mass, also written on the curtain.
+
+### Wounds, not health (from you; proposed, needs your sign-off)
+
+Hits are meant to be brutal; the game is about not getting hit.
+
+**Undervault check:** undervault's latest (`origin/main` `e6213ea`, the `[wounds]` work in `docs/features/wounds.md`) has free-form wounds of continuous severity on mech parts. Its zones read off them (foot/shin/knee, barrel/feeder/grip). Stagger is one meter for the whole mech, and wounds heal only on repair. It has **no light/medium/heavy tiers, no torso zone and no parry**, and none of it is in the toolkit. If the tiered version was decided on the other machine and not pushed, it isn't on GitHub.
+
+We borrow its ideas (zones as lenses, effects that ease in, nothing that switches a weapon off outright), not its code (durability, repair, mech parts). It goes into the toolkit only once a second game uses the generic zone core.
+
+- **Zones:** head, torso, chain arm, off arm, left leg, right leg. The hit point on the body capsule (height and side) picks the zone.
+- **Tiers from the blow's force:**
+  - **Light:** the smallest slow you can notice (about 5% for 3 s) plus a flinch.
+  - **Medium:** a real slow (about 20%), mostly wearing off over about 8 s, with a little left.
+  - **Heavy:** "really a problem": about 45%, and much of it stays.
+  - What stays is the "health" that Gate 2 resets.
+- **Effects:** every hit staggers a little.
+  - **Torso:** you're slower overall and recover from stagger more slowly.
+  - **Leg/foot:** walking is slower, you balance worse on that side (pushes move you further and stagger you longer), and the heel lock holds less.
+  - **Chain arm:** the hand moves more slowly and with less reach, the spin spools up more slowly, and the launch aim wanders.
+  - **Off arm:** weaker parries.
+  - **Head:** a long flinch.
+- **Same rules for enemies.** Wounding a low-level enemy's legs or arm is how technique makes them weak.
+- **Crippled to the point of not attacking:** out of scope for now, as you said.
+
+### Defence first: whirl, dodge, parry (proposed, needs your sign-off)
+
+- **The overhead whirl is a shield.** While the ball spins above you at more than about 60% rate, an enemy strike whose weapon crosses the orbit is knocked aside: no hit, and the attacker is staggered. Moving the hand moves the shield. It costs you: you can't launch from a parry, and a shield (shieldman) or a net stalls the spin.
+- **Dodge:** a quick, low, directional hop off the shell, built on the jump. It's fast along the surface and barely leaves the shell, and the heels lock on landing, so a dodge ends planted and ready to turn. No invulnerability: it works by being out of reach when the blow lands. Proposed keys: `Shift` + direction / `B` (brake moves off `Shift`; brake isn't used yet).
+- **Parry:** a timed press (right mouse / `X`) catches the strike on the taut chain between your hands. In the last ~0.2 s of an enemy's wind-up it deflects the blow and staggers the attacker hard (an opening). Early or late, you take the hit. An off-arm wound shrinks the window.
+- **Enemy defence:** each archetype gets a `defence_skill` (0 to 1): the chance to dodge or block your ball when it's coming. Low for the basic fighters, so technique beats them. The shieldman's shield is his defence.
+- **Build order:** whirl shield → dodge → parry → enemy defence → wounds (zones, tiers, effects) → tutorial steps for each.
+
 ## Organisation
 
 ### Phase 1: "The swing feels good"
