@@ -11,7 +11,7 @@ extends SceneTree
 
 const Palettes := preload("res://tools/ui_palettes.gd")
 
-const OUTPUT_FORMAT := "res://resources/themes/bog_%s.tres"
+const OUTPUT_FORMAT := "res://resources/themes/wb_%s.tres"
 const BODY_FONT_PATH := "res://resources/fonts/orbitron/Orbitron-Regular.ttf"
 const HEADING_FONT_PATH := "res://resources/fonts/audiowide/Audiowide-Regular.ttf"
 const MONO_FONT_NAMES: PackedStringArray = ["Consolas", "Cascadia Mono", "Menlo", "monospace"]

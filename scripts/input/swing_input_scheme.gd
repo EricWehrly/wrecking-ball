@@ -29,12 +29,12 @@ static func setup() -> GUIDEMappingContext:
 		InputMappingBuilder.mapping(hand_action, [InputMappingBuilder.continuous(GUIDEInputMouseAxis2D.new())]),
 		InputMappingBuilder.mapping(swing_action, [InputMappingBuilder.pressed(left_button)]),
 	] as Array[GUIDEActionMapping]
-	InputContexts.register(BogInputContexts.SWING, _context)
+	InputContexts.register(WbInputContexts.SWING, _context)
 	return _context
 
 
 static func enable() -> void:
-	GUIDE.enable_mapping_context(setup(), false, BogInputContexts.SWING_PRIORITY)
+	GUIDE.enable_mapping_context(setup(), false, WbInputContexts.SWING_PRIORITY)
 
 
 static func disable() -> void:

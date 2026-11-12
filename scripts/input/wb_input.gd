@@ -1,4 +1,4 @@
-class_name BogInput
+class_name WbInput
 extends RefCounted
 ## The game's input composition root: builds and registers the GUIDE contexts, mounts the persisted
 ## rebinds and the last-used-device tracker, enables the always-on contexts and turns the actions
@@ -17,7 +17,7 @@ static func mount(host: Node) -> void:
 	if _mounted:
 		return
 	_mounted = true
-	BogInputContexts.register_builders()
+	WbInputContexts.register_builders()
 	InputContexts.ensure_all()
 	InputBindings.mount()
 	ActiveInputDevice.mount(host)

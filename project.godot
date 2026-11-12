@@ -49,7 +49,7 @@ gravity/default_transition_seconds=0.4
 
 [gui]
 
-theme/custom="res://resources/themes/bog_dark.tres"
+theme/custom="res://resources/themes/wb_dark.tres"
 
 [layer_names]
 

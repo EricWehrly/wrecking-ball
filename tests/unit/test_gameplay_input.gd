@@ -17,15 +17,15 @@ func _frames(count: int) -> void:
 
 
 func test_contexts_are_registered_under_stable_ids() -> void:
-	assert_not_null(InputContexts.context_for(BogInputContexts.GAMEPLAY))
-	assert_not_null(InputContexts.context_for(BogInputContexts.MENU))
-	assert_eq(BogInputContexts.GAMEPLAY, &"gameplay")
-	assert_eq(BogInputContexts.MENU, &"menu")
+	assert_not_null(InputContexts.context_for(WbInputContexts.GAMEPLAY))
+	assert_not_null(InputContexts.context_for(WbInputContexts.MENU))
+	assert_eq(WbInputContexts.GAMEPLAY, &"gameplay")
+	assert_eq(WbInputContexts.MENU, &"menu")
 
 
 func test_gameplay_and_menu_are_enabled() -> void:
-	assert_true(GUIDE.is_mapping_context_enabled(InputContexts.context_for(BogInputContexts.GAMEPLAY)))
-	assert_true(GUIDE.is_mapping_context_enabled(InputContexts.context_for(BogInputContexts.MENU)))
+	assert_true(GUIDE.is_mapping_context_enabled(InputContexts.context_for(WbInputContexts.GAMEPLAY)))
+	assert_true(GUIDE.is_mapping_context_enabled(InputContexts.context_for(WbInputContexts.MENU)))
 
 
 func test_w_moves_forward_and_release_stops() -> void:

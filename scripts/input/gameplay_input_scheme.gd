@@ -1,7 +1,7 @@
 class_name GameplayInputScheme
 extends RefCounted
 ## The GUIDE context for walking the raft: move, camera look, and jump, brake and reset (placeholders). Built once (`setup()` is idempotent), registered under
-## `BogInputContexts.GAMEPLAY`, enabled by `BogInput`. The readers below are the only way the rest
+## `WbInputContexts.GAMEPLAY`, enabled by `WbInput`. The readers below are the only way the rest
 ## of the game asks "what is the player doing".
 ##
 ## Look is two actions because the two sources mean different things: the mouse reports a distance
@@ -43,12 +43,12 @@ static func setup() -> GUIDEMappingContext:
 		InputMappingBuilder.mapping(brake_action, _brake_inputs()),
 		InputMappingBuilder.mapping(reset_action, _pressed_pair(KEY_R, JOY_BUTTON_BACK)),
 	] as Array[GUIDEActionMapping]
-	InputContexts.register(BogInputContexts.GAMEPLAY, _context)
+	InputContexts.register(WbInputContexts.GAMEPLAY, _context)
 	return _context
 
 
 static func enable() -> void:
-	GUIDE.enable_mapping_context(setup(), false, BogInputContexts.GAMEPLAY_PRIORITY)
+	GUIDE.enable_mapping_context(setup(), false, WbInputContexts.GAMEPLAY_PRIORITY)
 
 
 static func disable() -> void:

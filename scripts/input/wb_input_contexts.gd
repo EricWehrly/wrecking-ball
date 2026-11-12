@@ -1,6 +1,6 @@
-class_name BogInputContexts
+class_name WbInputContexts
 extends RefCounted
-## Stable ids of bog's GUIDE contexts (keys of the saved bindings document) and the one place that
+## Stable ids of the game's GUIDE contexts (keys of the saved bindings document) and the one place that
 ## lists the schemes that build them.
 
 const GAMEPLAY := &"gameplay"

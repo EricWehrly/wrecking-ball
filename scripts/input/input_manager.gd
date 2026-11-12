@@ -1,12 +1,12 @@
 extends Node
-## Autoload that mounts the game's GUIDE input (`BogInput`) once per run and answers the one
+## Autoload that mounts the game's GUIDE input (`WbInput`) once per run and answers the one
 ## question gameplay asks of it that GUIDE does not keep between frames: was jump pressed.
 
 var _jump_press_pending := false
 
 
 func _ready() -> void:
-	BogInput.mount(self)
+	WbInput.mount(self)
 	GameplayInputScheme.jump_action.just_triggered.connect(_on_jump_pressed)
 
 

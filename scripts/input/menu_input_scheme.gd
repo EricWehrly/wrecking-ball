@@ -21,9 +21,9 @@ static func setup() -> GUIDEMappingContext:
 	close_action.display_category = CATEGORY
 	_context = MenuInputDefaults.build_context(toggle_action, close_action)
 	_context.display_name = "Menu"
-	InputContexts.register(BogInputContexts.MENU, _context)
+	InputContexts.register(WbInputContexts.MENU, _context)
 	return _context
 
 
 static func enable() -> void:
-	GUIDE.enable_mapping_context(setup(), false, BogInputContexts.MENU_PRIORITY)
+	GUIDE.enable_mapping_context(setup(), false, WbInputContexts.MENU_PRIORITY)

@@ -3,7 +3,7 @@ extends GutTest
 ## every scene they open exists.
 
 func before_all() -> void:
-	BogInputContexts.register_builders()
+	WbInputContexts.register_builders()
 	InputContexts.ensure_all()
 
 

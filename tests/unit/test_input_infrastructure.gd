@@ -80,11 +80,11 @@ func test_codec_refuses_malformed_input() -> void:
 
 
 func test_slot_remappability() -> void:
-	assert_true(InputContexts.is_slot_remappable(BogInputContexts.GAMEPLAY, &"jump", 0))
-	assert_false(InputContexts.is_slot_remappable(BogInputContexts.GAMEPLAY, &"jump", 7), "no such slot")
-	assert_false(InputContexts.is_slot_remappable(BogInputContexts.GAMEPLAY, &"look_mouse", 0), "mouse look is not rebindable")
+	assert_true(InputContexts.is_slot_remappable(WbInputContexts.GAMEPLAY, &"jump", 0))
+	assert_false(InputContexts.is_slot_remappable(WbInputContexts.GAMEPLAY, &"jump", 7), "no such slot")
+	assert_false(InputContexts.is_slot_remappable(WbInputContexts.GAMEPLAY, &"look_mouse", 0), "mouse look is not rebindable")
 	assert_false(InputContexts.is_slot_remappable(&"nowhere", &"jump", 0))
-	assert_true(InputContexts.default_input(BogInputContexts.GAMEPLAY, &"jump", 0) is GUIDEInputKey)
+	assert_true(InputContexts.default_input(WbInputContexts.GAMEPLAY, &"jump", 0) is GUIDEInputKey)
 
 
 func test_game_keys_do_not_collide_within_a_context() -> void:
@@ -97,7 +97,7 @@ func test_game_keys_do_not_collide_within_a_context() -> void:
 					continue
 				var key := input as GUIDEInputKey
 				var signature := "%d/%s%s%s" % [key.key, key.shift, key.control, key.alt]
-				if id == BogInputContexts.MENU and mapping.action.name in [&"menu_toggle", &"menu_close"]:
+				if id == WbInputContexts.MENU and mapping.action.name in [&"menu_toggle", &"menu_close"]:
 					continue
 				assert_false(seen.has(signature), "%s: %s is bound twice (%s and %s)" % [id, key, seen.get(signature), mapping.action.name])
 				seen[signature] = mapping.action.name
