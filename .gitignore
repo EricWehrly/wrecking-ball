@@ -35,3 +35,5 @@ logs/
 /.blender-ext/
 # Textures Godot extracts beside generated GLBs
 /assets/characters/*.png
+
+.claude/worktrees/
