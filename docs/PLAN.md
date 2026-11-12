@@ -267,6 +267,10 @@ We borrow its ideas (zones as lenses, effects that ease in, nothing that switche
 - **Parry:** a timed press (right mouse / `X`) catches the strike on the taut chain between your hands. In the last ~0.2 s of an enemy's wind-up it deflects the blow and staggers the attacker hard (an opening). Early or late, you take the hit. An off-arm wound shrinks the window.
 - **Enemy defence:** each archetype gets a `defence_skill` (0 to 1): the chance to dodge or block your ball when it's coming. Low for the basic fighters, so technique beats them. The shieldman's shield is his defence.
 - **Build order:** whirl shield → dodge → parry → enemy defence → wounds (zones, tiers, effects) → tutorial steps for each.
+- ✅ Built 2026-11-12, all but the tutorial steps:
+  - `Wounds`, `HeroGuard`, `RaftWalker.take_hit` and `dodge`, and the enemy `defence_skill`.
+  - Tests in `tests/unit/test_defence_and_wounds.gd`.
+  - Not yet visible on screen: wounds and deflections raise events (`WoundTaken`, `StrikeDeflected`), but there's no HUD or effect for them.
 
 ## Organisation
 

@@ -15,7 +15,7 @@ If `.envrc` can't find Godot, `export GODOT_CMD=/path/to/Godot_v4.7*_console.exe
 
 ## Run / test
 
-- Main scene: `scenes/levels/raft_sandbox.tscn`. WASD walks the raft shell (camera-relative, Q/E turn the camera), Space jumps; the mouse moves the raised chain hand; left click spins the ball (direction from how the hand was circling), left click again launches the long sweep, and mouse up/down during the sweep tips it. Pad: left stick walks (analogue curve), right stick places the hand, RT swings, A jumps, LB/RB turn the camera.
+- Main scene: `scenes/levels/raft_sandbox.tscn`. WASD walks the raft shell (camera-relative, Q/E turn the camera), Space jumps, Shift dodges toward the walk direction, right click parries; the mouse moves the raised chain hand; left click spins the ball (direction from how the hand was circling), left click again launches the long sweep, and mouse up/down during the sweep tips it. Pad: left stick walks (analogue curve), right stick places the hand, RT swings, A jumps, B dodges, X parries, LB/RB turn the camera.
 - Enemies: three ring the raft by default, each on its own raft (`-- --enemies=thug,shieldman,spearman,netter,brute` picks them). Water loses the bout, every enemy out wins it; either restarts the scene. Enemy clip: the review-clip command below with `--enemies=thug,shieldman,netter,brute` added.
 - Review clip: `etk godot --force-windowed --path . --write-movie logs/video/swing_demo.avi --fixed-fps 60 res://scenes/levels/raft_sandbox.tscn -- --swing-demo` (run it headless with `--quit-after 700` first: a script error makes Movie Maker record forever).
 - Previews: `scenes/dev/vfx_preview.tscn` (`VFX_PREVIEW_FOCUS=spray|impact|splash|trail|rattle`), `scenes/dev/colosseum_preview.tscn`.
