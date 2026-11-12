@@ -1,0 +1,210 @@
+extends GutTest
+## Enemies on their own rafts: the archetypes, the brain (close in, wind up, strike, leap, net),
+## the wrecking ball's hits and shields, and the bout (out in the water, won, lost, fouls).
+
+const DELTA := 1.0 / 60.0
+
+var _hero_raft: RaftFrame
+var _hero: RaftWalker
+var _events: Array = []
+
+
+func before_each() -> void:
+	_events.clear()
+	for type in [FighterStruck, WeaponHitRaft, NetTangled, EnemyOut, BallHitFighter, RaftFoul, BoutEnded]:
+		EventBus.subscribe(type, _record)
+	_hero_raft = _raft(Vector3.ZERO, 6.0)
+	_hero = RaftWalker.new()
+	add_child_autofree(_hero)
+	_hero.place_on(_hero_raft, Vector3.UP, Vector3.FORWARD)
+
+
+func after_each() -> void:
+	for type in [FighterStruck, WeaponHitRaft, NetTangled, EnemyOut, BallHitFighter, RaftFoul, BoutEnded]:
+		EventBus.unsubscribe(type, _record)
+
+
+func _record(event: Object) -> void:
+	_events.append(event)
+
+
+func _of(type: Variant) -> Array:
+	return _events.filter(func is_type(event: Object) -> bool: return is_instance_of(event, type))
+
+
+func _raft(at: Vector3, radius: float) -> RaftFrame:
+	var raft := RaftFrame.new()
+	raft.radius = radius
+	add_child_autofree(raft)
+	raft.global_position = at
+	return raft
+
+
+func _enemy(id: StringName, raft: RaftFrame, direction: Vector3) -> RaftEnemy:
+	var enemy := RaftEnemy.new()
+	enemy.setup(EnemyArchetypes.by_id(id), raft, _hero, 7)
+	add_child_autofree(enemy)
+	enemy.set_physics_process(false)
+	enemy.place_on(raft, direction, _hero.global_position - raft.center())
+	return enemy
+
+
+func _think(enemy: RaftEnemy, seconds: float) -> void:
+	for step in int(round(seconds / DELTA)):
+		enemy.think(DELTA)
+		_hero.walk(Vector3.ZERO, DELTA)
+
+
+func test_five_archetypes_with_their_models() -> void:
+	var ids := EnemyArchetypes.all().map(func archetype_id(a: EnemyArchetype) -> StringName: return a.id)
+	assert_eq(ids, [&"shieldman", &"spearman", &"thug", &"netter", &"brute"])
+	for archetype in EnemyArchetypes.all():
+		assert_true(ResourceLoader.exists(archetype.model_path), "%s has a model" % archetype.id)
+		assert_not_null(EnemyProps.for_weapon(archetype.weapon)[0], "%s holds a weapon" % archetype.id)
+	assert_gt(EnemyArchetypes.brute().mass, EnemyArchetypes.thug().mass * 2.0, "the brute is heavy")
+
+
+func test_an_enemy_on_your_raft_closes_in_and_shoves_you() -> void:
+	var enemy := _enemy(&"shieldman", _hero_raft, Vector3(0.0, 1.0, -0.6))
+	_think(enemy, 4.0)
+	assert_gt(_of(FighterStruck).size(), 0, "struck")
+	assert_eq((_of(FighterStruck)[0] as FighterStruck).target, _hero)
+
+
+func test_a_shove_interrupts_a_wind_up() -> void:
+	var enemy := _enemy(&"brute", _hero_raft, Vector3(0.0, 1.0, -0.25))
+	_think(enemy, 0.1)
+	assert_eq(enemy.state, RaftEnemy.State.WINDUP)
+	enemy.push(Vector3(3.0, 0.0, 0.0))
+	assert_eq(enemy.state, RaftEnemy.State.RECOVER)
+	_think(enemy, 0.3)
+	assert_eq(_of(FighterStruck).size(), 0, "the blow never landed")
+
+
+func test_a_thug_leaps_across_to_your_raft() -> void:
+	var enemy_raft := _raft(Vector3(0.0, 0.0, -11.5), 2.8)
+	var enemy := _enemy(&"thug", enemy_raft, Vector3(0.0, 1.0, 0.0))
+	var boarded := false
+	for step in 600:
+		enemy.think(DELTA)
+		if enemy.raft == _hero_raft and not enemy.airborne:
+			boarded = true
+			break
+	assert_true(boarded, "landed on the hero's raft")
+
+
+func test_a_spear_reaches_across_the_gap() -> void:
+	var enemy_raft := _raft(Vector3(0.0, 0.0, -9.6), 3.2)
+	_hero.place_on(_hero_raft, Vector3.FORWARD, Vector3.UP)
+	var enemy := _enemy(&"spearman", enemy_raft, Vector3.BACK)
+	_think(enemy, 3.0)
+	assert_gt(_of(FighterStruck).size(), 0, "poked from its own raft")
+
+
+func test_a_miss_comes_down_on_a_raft() -> void:
+	var enemy := _enemy(&"brute", _hero_raft, Vector3(0.0, 1.0, -0.25))
+	_think(enemy, 0.6)
+	_hero.jump()
+	_think(enemy, 0.7)
+	assert_eq(_of(FighterStruck).size(), 0, "she was in the air")
+	var hits := _of(WeaponHitRaft)
+	assert_eq(hits.size(), 1)
+	assert_eq((hits[0] as WeaponHitRaft).raft, _hero_raft)
+	assert_gt((hits[0] as WeaponHitRaft).impulse, 50.0, "a great axe hits hard")
+
+
+func test_a_netter_tangles_you_from_range() -> void:
+	var enemy_raft := _raft(Vector3(0.0, 0.0, -10.0), 3.2)
+	var enemy := _enemy(&"netter", enemy_raft, Vector3(0.0, 0.6, 1.0))
+	enemy.archetype = enemy.archetype.duplicate()
+	enemy.archetype.leap_appetite = 0.0
+	for step in 240:
+		enemy.think(DELTA)
+		for net in get_children().filter(func is_net(node: Node) -> bool: return node is ThrownNet):
+			(net as ThrownNet)._physics_process(DELTA)
+		if not _of(NetTangled).is_empty():
+			break
+	assert_eq(_of(NetTangled).size(), 1)
+	assert_true(_hero.is_tangled())
+
+
+func test_a_shield_turns_frontal_hits_only() -> void:
+	var enemy := _enemy(&"shieldman", _hero_raft, Vector3(0.0, 1.0, -0.6))
+	var front := enemy.global_position + enemy.facing() * 1.0 + enemy.up()
+	var behind := enemy.global_position - enemy.facing() * 1.0 + enemy.up()
+	assert_true(BallHits.is_blocked(enemy, front))
+	assert_false(BallHits.is_blocked(enemy, behind))
+	var thug := _enemy(&"thug", _hero_raft, Vector3(0.6, 1.0, 0.0))
+	assert_false(BallHits.is_blocked(thug, thug.global_position + thug.facing() + thug.up()), "no shield")
+
+
+func test_the_wrecking_ball_shoves_an_enemy() -> void:
+	var enemy := _enemy(&"thug", _hero_raft, Vector3(0.0, 1.0, -0.8))
+	var rig := WreckingRig.new()
+	add_child_autofree(rig)
+	var hits := BallHits.new()
+	add_child_autofree(hits)
+	hits.set_physics_process(false)
+	hits.watch(rig, _hero, _hero_raft)
+	rig.sim.ball_position = enemy.global_position + enemy.up() * 1.0
+	rig.sim.ball_velocity = Vector3(12.0, 0.0, 0.0)
+	hits.check(DELTA)
+	var events := _of(BallHitFighter)
+	assert_eq(events.size(), 1)
+	assert_true(enemy.airborne, "knocked off its feet")
+	assert_false((events[0] as BallHitFighter).flourish, "she was standing on her raft")
+	hits.check(DELTA)
+	assert_eq(_of(BallHitFighter).size(), 1, "one hit per pass")
+
+
+func test_enemies_in_the_water_are_out_and_the_bout_is_won() -> void:
+	var enemy_raft := _raft(Vector3(0.0, 0.0, -12.0), 3.0)
+	var enemy := _enemy(&"thug", enemy_raft, Vector3(0.0, -0.6, 1.0))
+	var bout := Bout.new()
+	add_child_autofree(bout)
+	bout.start(_hero, [enemy] as Array[RaftEnemy])
+	enemy.push(Vector3(0.0, -8.0, 3.0))
+	for step in 180:
+		enemy.think(DELTA)
+		if enemy.is_out():
+			break
+	assert_true(enemy.is_out())
+	assert_eq(_of(EnemyOut).size(), 1)
+	assert_eq(_of(BoutEnded).size(), 1)
+	assert_true((_of(BoutEnded)[0] as BoutEnded).won)
+
+
+func test_touching_the_water_loses_the_bout() -> void:
+	var bout := Bout.new()
+	add_child_autofree(bout)
+	bout.start(_hero, [] as Array[RaftEnemy])
+	_hero.place_on(_hero_raft, Vector3(1.0, -0.4, 0.0), Vector3.FORWARD)
+	_hero.velocity = Vector3(6.0, -5.0, 0.0)
+	_hero.jump()
+	for step in 180:
+		_hero.walk(Vector3.ZERO, DELTA)
+	assert_eq(_of(BoutEnded).size(), 1, "once")
+	assert_false((_of(BoutEnded)[0] as BoutEnded).won)
+
+
+func test_landing_on_a_live_enemys_raft_is_a_foul() -> void:
+	var enemy_raft := _raft(Vector3(0.0, 0.0, -11.0), 3.0)
+	var enemy := _enemy(&"shieldman", enemy_raft, Vector3.UP)
+	var bout := Bout.new()
+	add_child_autofree(bout)
+	bout.start(_hero, [enemy] as Array[RaftEnemy])
+	_hero.place_on(_hero_raft, Vector3.FORWARD, Vector3.UP)
+	_hero.velocity = Vector3(0.0, 0.0, -9.0)
+	_hero.jump()
+	for step in 240:
+		_hero.walk(Vector3.ZERO, DELTA)
+		if not _hero.airborne:
+			break
+	assert_eq(_hero.raft, enemy_raft)
+	assert_eq(_of(RaftFoul).size(), 1)
+
+
+func test_bodies_on_one_raft_keep_apart() -> void:
+	var enemy := _enemy(&"thug", _hero_raft, Vector3(0.0, 1.0, -0.05))
+	enemy.think(DELTA)
+	assert_gte(enemy.global_position.distance_to(_hero.global_position), enemy.body_radius() + _hero.body_radius() - 0.02)

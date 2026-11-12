@@ -47,6 +47,8 @@ var max_sweep_tilt_degrees := 65.0
 ## Radians of hand circling that decide a spin's direction; older circling fades over `hand_turn_memory` seconds.
 var hand_turn_threshold := 0.6
 var hand_turn_memory := 0.35
+## Share of full spin rate a tangled chain (a netter's catch) can reach.
+var tangled_spin_share := 0.3
 
 var mode := Mode.FLAIL
 var ball_position := Vector3.ZERO
@@ -67,6 +69,7 @@ var _sweep_tilt := 0.0
 var _last_hand_velocity := Vector3.ZERO
 ## Signed radians the hand's velocity has turned through recently (positive = counter-clockwise).
 var _hand_turn := 0.0
+var _tangle_left := 0.0
 
 
 func reset(hand: Vector3, rest_position: Vector3) -> void:
@@ -99,6 +102,7 @@ func step(delta: float, hand: Vector3, raft_center: Vector3, forward: Vector3) -
 	var hand_velocity := (hand - _last_hand) / delta if _has_last_hand else Vector3.ZERO
 	_last_hand = hand
 	_has_last_hand = true
+	_tangle_left = maxf(_tangle_left - delta, 0.0)
 	var up := (hand - raft_center).normalized()
 	_track_hand_turn(delta, hand_velocity, up)
 	_consume_press(hand, up)
@@ -118,6 +122,15 @@ func step(delta: float, hand: Vector3, raft_center: Vector3, forward: Vector3) -
 
 
 ## Radians to tip the sweep plane by (only during FLIGHT); clamped to `max_sweep_tilt_degrees`.
+## A net fouls the chain for `seconds`: the spin can't spool past `tangled_spin_share`.
+func tangle(seconds: float) -> void:
+	_tangle_left = maxf(_tangle_left, seconds)
+
+
+func is_tangled() -> bool:
+	return _tangle_left > 0.0
+
+
 func tilt_sweep(radians: float) -> void:
 	if mode != Mode.FLIGHT:
 		return
@@ -173,7 +186,8 @@ func _step_spin(delta: float, hand: Vector3, up: Vector3, forward: Vector3) -> v
 	var planar := offset - up * vertical
 	var direction := planar.normalized() if planar.length_squared() > 1e-6 else RaftFrame.tangent(forward, up).cross(up)
 	var spin_sign := signf(spin_rate) if spin_rate != 0.0 else 1.0
-	spin_rate = move_toward(spin_rate, spin_sign * spin_rate_max, spin_rate_max / spin_spool_seconds * delta)
+	var top_rate := spin_rate_max * (tangled_spin_share if is_tangled() else 1.0)
+	spin_rate = move_toward(spin_rate, spin_sign * top_rate, spin_rate_max / spin_spool_seconds * delta)
 	direction = direction.rotated(up, spin_rate * delta)
 	var capture := 1.0 - exp(-spin_capture_rate * delta)
 	var radius := lerpf(planar.length(), spin_radius, capture)

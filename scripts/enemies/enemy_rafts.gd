@@ -1,0 +1,47 @@
+class_name EnemyRafts
+extends RefCounted
+## Builds a ring of enemies, each on its own chain raft, around the hero's raft.
+
+const GAP := 3.5
+const FIRST_ANGLE_DEGREES := 0.0
+
+
+## One enemy per archetype id, spaced evenly around `hero_raft` starting straight ahead (-Z).
+static func spawn_ring(parent: Node3D, hero_raft: RaftFrame, hero: RaftWalker, rig: WreckingRig, ids: Array[StringName]) -> Array[RaftEnemy]:
+	var enemies: Array[RaftEnemy] = []
+	var count := ids.size()
+	for index in count:
+		var archetype := EnemyArchetypes.by_id(ids[index])
+		if archetype == null:
+			push_warning("EnemyRafts: no archetype '%s'" % ids[index])
+			continue
+		var angle := deg_to_rad(FIRST_ANGLE_DEGREES) + TAU * float(index) / float(count)
+		var direction := Vector3.FORWARD.rotated(Vector3.UP, angle)
+		var center := hero_raft.center() + direction * (hero_raft.radius + GAP + archetype.raft_radius)
+		enemies.append(spawn(parent, archetype, center, hero, rig, index + 1))
+	return enemies
+
+
+static func spawn(parent: Node3D, archetype: EnemyArchetype, center: Vector3, hero: RaftWalker, rig: WreckingRig, seed_value: int) -> RaftEnemy:
+	var raft := RaftFrame.new()
+	raft.name = "%sRaft" % archetype.display_name.to_pascal_case()
+	raft.radius = archetype.raft_radius
+	raft.density = archetype.raft_density
+	parent.add_child(raft)
+	raft.global_position = center
+	var links := RaftLinks.new()
+	links.name = "Links"
+	raft.add_child(links)
+	links.build(archetype.raft_radius)
+	if rig != null:
+		var strikes := RaftStrikes.new()
+		strikes.name = "RaftStrikes"
+		parent.add_child(strikes)
+		strikes.watch(rig, raft, links)
+	var enemy := RaftEnemy.new()
+	enemy.setup(archetype, raft, hero, seed_value)
+	enemy.name = archetype.display_name.to_pascal_case()
+	parent.add_child(enemy)
+	var toward_hero := (hero.global_position - center)
+	enemy.place_on(raft, Vector3.UP, toward_hero)
+	return enemy

@@ -31,6 +31,8 @@ extends Node3D
 @export var water_level := -3.0
 ## Upward speed out of the water, back toward the raft the walker came from.
 @export var water_bounce_speed := 9.0
+## Enemies don't come back out: the water ends their bout.
+@export var bounces_from_water := true
 @export var locks_heels := false
 ## Share of the flight's surface speed a landing keeps as a slide when the heels don't lock.
 @export var landing_slide_share := 0.25
@@ -47,6 +49,8 @@ var _slide := Vector3.ZERO
 var _takeoff_raft: RaftFrame
 var _in_water := false
 var _heels_locked := false
+var _tangle_factor := 1.0
+var _tangle_left := 0.0
 
 
 func place_on(new_raft: RaftFrame, surface_direction: Vector3, forward: Vector3) -> void:
@@ -82,6 +86,21 @@ func heels_locked() -> bool:
 	return _heels_locked
 
 
+## Relative to the hero's (1); a blow's velocity change is divided by it.
+func mass() -> float:
+	return 1.0
+
+
+## Body radius on the shell, for keeping bodies apart (m).
+func body_radius() -> float:
+	return 0.35
+
+
+## The raft the current (or last) flight left from.
+func takeoff_raft() -> RaftFrame:
+	return _takeoff_raft
+
+
 ## 0 when steady, 1 while sliding at walking speed or faster; walking control fades by this much.
 func stagger() -> float:
 	return clampf(_slide.length() / walk_speed, 0.0, 1.0)
@@ -94,6 +113,46 @@ func gravity_frame() -> GravityFrame:
 
 func set_camera_basis(camera_basis: Basis) -> void:
 	_camera_basis = camera_basis
+
+
+## For a walker with no camera (an enemy): drives toward `point` at `throttle` (0..1) this tick,
+## by pointing the drive basis at it.
+func walk_toward(point: Vector3, throttle: float, delta: float) -> void:
+	var up_now := up()
+	var toward := RaftFrame.tangent(point - global_position, up_now)
+	if toward == Vector3.ZERO:
+		walk(Vector3.ZERO, delta)
+		return
+	set_camera_basis(RaftFrame.upright_basis(up_now, toward))
+	walk(Vector3(0.0, 0.0, -clampf(throttle, 0.0, 1.0)), delta)
+
+
+## Faces `point` without moving (turning at `face_rate`).
+func face_toward(point: Vector3, delta: float) -> void:
+	var up_now := up()
+	var toward := RaftFrame.tangent(point - global_position, up_now)
+	if toward != Vector3.ZERO:
+		set_camera_basis(RaftFrame.upright_basis(up_now, toward))
+	walk(Vector3.ZERO, delta)
+
+
+## Leaves the shell aimed at `point`: the jump plus `speed` toward it.
+func leap_toward(point: Vector3, speed: float) -> bool:
+	if raft == null or airborne:
+		return false
+	var toward := (point - global_position).normalized()
+	_take_off(toward * speed + up() * jump_speed)
+	return true
+
+
+## Slows walking to `factor` of normal for `seconds` (a net).
+func tangle(factor: float, seconds: float) -> void:
+	_tangle_factor = clampf(factor, 0.0, 1.0)
+	_tangle_left = seconds
+
+
+func is_tangled() -> bool:
+	return _tangle_left > 0.0
 
 
 ## Leaves the shell with the walking velocity plus `jump_speed` along up. False when airborne.
@@ -125,6 +184,7 @@ func push(velocity_change: Vector3) -> void:
 func walk(intent: Vector3, delta: float) -> void:
 	if raft == null or delta <= 0.0:
 		return
+	_tangle_left = maxf(_tangle_left - delta, 0.0)
 	if airborne:
 		_fly(intent, delta)
 	else:
@@ -150,7 +210,7 @@ func _walk_shell(intent: Vector3, delta: float) -> void:
 	var up_now := up()
 	if _heels_locked and intent != Vector3.ZERO:
 		_heels_locked = false
-	var control := 1.0 - stagger()
+	var control := (1.0 - stagger()) * (_tangle_factor if is_tangled() else 1.0)
 	var surface_velocity := _drive_direction(intent, up_now) * walk_speed * control + _slide
 	var before := global_position
 	global_position = raft.surface_point(global_position + surface_velocity * delta, height)
@@ -201,7 +261,7 @@ func _touch_water() -> void:
 		return
 	if not was_in_water:
 		EventBus.emit(WaterTouched.new(self, global_position))
-	if airborne and velocity.y < 0.0:
+	if bounces_from_water and airborne and velocity.y < 0.0:
 		var home := _takeoff_raft if _takeoff_raft != null else raft
 		var toward_home := home.center() - global_position
 		toward_home.y = 0.0

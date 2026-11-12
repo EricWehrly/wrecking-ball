@@ -1,0 +1,313 @@
+class_name RaftEnemy
+extends RaftWalker
+## An arena fighter on its own raft: a `RaftWalker` (so it jumps, gets shoved, staggers and falls in
+## the water by the hero's rules) driven by a small brain. No health: it is out of the bout when it
+## touches the water (`EnemyOut`).
+##
+## HOLD/ADVANCE: walk at the hero on her raft, or to the edge of its own raft nearest her, and leap
+## across when the gap is in range and it's the leaping kind. A netter throws from range.
+## WINDUP → strike (a shove if she's in reach and in front; `WeaponHitRaft` if the blow comes down
+## on a raft instead) → RECOVER. A shove taken during a wind-up interrupts it.
+##
+## Posed by IK only: the right hand follows a grip marker swung through guard/wind-up/strike
+## poses per weapon, the left hand holds the shield, the off-hand axe or the haft.
+
+const GROUP := &"raft_enemies"
+const OUT_SINK_SPEED := 1.4
+const OUT_SECONDS := 2.5
+const STRIKE_HOLD_SECONDS := 0.15
+const STRIKE_FRONT_DEGREES := 60.0
+const STRIKE_SPEED := 9.0
+const LEAP_DECISION_SECONDS := 0.5
+const EDGE_TOLERANCE := 0.8
+const NET_SPEED := 13.0
+
+enum State { HOLD, ADVANCE, WINDUP, RECOVER, OUT }
+
+var archetype: EnemyArchetype
+var home_raft: RaftFrame
+var target: RaftWalker
+var state := State.HOLD
+
+var _timer := 0.0
+var _strike_hold := 0.0
+var _leap_decision := 0.0
+var _net_cooldown := 0.0
+var _out_time := 0.0
+var _rng := RandomNumberGenerator.new()
+var _grip: Node3D
+var _off_hand: Node3D
+var _lean: Node3D
+
+
+## Call before adding to the tree.
+func setup(p_archetype: EnemyArchetype, p_home_raft: RaftFrame, p_target: RaftWalker, seed_value: int) -> void:
+	archetype = p_archetype
+	home_raft = p_home_raft
+	target = p_target
+	_rng.seed = seed_value
+
+
+func _ready() -> void:
+	add_to_group(GROUP)
+	bounces_from_water = false
+	if archetype == null:
+		archetype = EnemyArchetypes.thug()
+	walk_speed = archetype.walk_speed
+	_net_cooldown = archetype.net_cooldown * 0.5
+	EventBus.subscribe(WaterTouched, _on_water_touched)
+	_build_body()
+
+
+func _exit_tree() -> void:
+	EventBus.unsubscribe(WaterTouched, _on_water_touched)
+
+
+func is_out() -> bool:
+	return state == State.OUT
+
+
+func mass() -> float:
+	return archetype.mass
+
+
+func body_radius() -> float:
+	return archetype.body_radius
+
+
+## The capsule the wrecking ball tests: feet and head.
+func body_segment() -> PackedVector3Array:
+	return PackedVector3Array([global_position + up() * archetype.body_radius, global_position + up() * (archetype.body_height - archetype.body_radius)])
+
+
+func push(velocity_change: Vector3) -> void:
+	if is_out():
+		return
+	super.push(velocity_change)
+	if state == State.WINDUP:
+		state = State.RECOVER
+		_timer = archetype.recover_seconds * 0.5
+
+
+func _physics_process(delta: float) -> void:
+	if state == State.OUT:
+		_sink(delta)
+		return
+	think(delta)
+
+
+## One brain tick (public so tests can step it without the scene's physics).
+func think(delta: float) -> void:
+	_net_cooldown = maxf(_net_cooldown - delta, 0.0)
+	_strike_hold = maxf(_strike_hold - delta, 0.0)
+	if airborne:
+		walk(Vector3.ZERO, delta)
+		return
+	if target == null or not is_instance_valid(target):
+		walk(Vector3.ZERO, delta)
+		return
+	_keep_apart()
+	match state:
+		State.HOLD, State.ADVANCE:
+			_advance(delta)
+		State.WINDUP:
+			face_toward(target.global_position, delta)
+			_timer -= delta
+			if _timer <= 0.0:
+				_strike()
+		State.RECOVER:
+			face_toward(target.global_position, delta)
+			_timer -= delta
+			if _timer <= 0.0:
+				state = State.ADVANCE
+
+
+func _advance(delta: float) -> void:
+	var to_target := target.global_position - global_position
+	if to_target.length() <= archetype.reach and not target.airborne:
+		state = State.WINDUP
+		_timer = archetype.windup_seconds
+		face_toward(target.global_position, delta)
+		return
+	var same_raft := target.raft == raft and not target.airborne
+	if not same_raft and _can_throw_net(to_target.length()):
+		_throw_net()
+	if same_raft:
+		state = State.ADVANCE
+		walk_toward(target.global_position, 1.0, delta)
+		return
+	var edge := raft.surface_point(target.global_position)
+	if global_position.distance_to(edge) > EDGE_TOLERANCE:
+		state = State.ADVANCE
+		walk_toward(edge, 1.0, delta)
+		return
+	face_toward(target.global_position, delta)
+	_consider_leap(delta)
+
+
+func _consider_leap(delta: float) -> void:
+	if target.raft == null or target.raft == raft:
+		return
+	var gap := raft.center().distance_to(target.raft.center()) - raft.radius - target.raft.radius
+	if gap > archetype.leap_range:
+		return
+	_leap_decision -= delta
+	if _leap_decision > 0.0:
+		return
+	_leap_decision = LEAP_DECISION_SECONDS
+	if _rng.randf() >= archetype.leap_appetite:
+		return
+	var landing := target.raft.surface_point(target.global_position)
+	var distance := global_position.distance_to(landing)
+	leap_toward(landing, clampf(distance * 1.7, 6.0, 12.0))
+
+
+## Bodies don't overlap: step back out of the hero and other fighters on the same raft.
+func _keep_apart() -> void:
+	var others: Array[Node] = get_tree().get_nodes_in_group(GROUP)
+	others.append(target)
+	for node in others:
+		var other := node as RaftWalker
+		if other == null or other == self or other.raft != raft or other.airborne:
+			continue
+		var apart := RaftFrame.tangent(global_position - other.global_position, up())
+		var overlap := body_radius() + other.body_radius() - global_position.distance_to(other.global_position)
+		if overlap <= 0.0 or apart == Vector3.ZERO:
+			continue
+		global_position = raft.surface_point(global_position + apart * overlap, height)
+
+
+func _can_throw_net(distance: float) -> bool:
+	return archetype.net_range > 0.0 and _net_cooldown <= 0.0 and distance <= archetype.net_range
+
+
+func _throw_net() -> void:
+	_net_cooldown = archetype.net_cooldown
+	var net := ThrownNet.new()
+	net.name = "ThrownNet"
+	get_parent().add_child(net)
+	net.launch(global_position + up() * 1.5, target, NET_SPEED, archetype.net_seconds, archetype.net_slow)
+
+
+func _strike() -> void:
+	state = State.RECOVER
+	_timer = archetype.recover_seconds
+	_strike_hold = STRIKE_HOLD_SECONDS
+	var to_target := target.global_position - global_position
+	var in_front := facing().angle_to(RaftFrame.tangent(to_target, up())) <= deg_to_rad(STRIKE_FRONT_DEGREES)
+	if to_target.length() <= archetype.reach * 1.2 and in_front and not target.airborne:
+		var target_up := target.up()
+		var away := RaftFrame.tangent(to_target, target_up)
+		if away == Vector3.ZERO:
+			away = facing()
+		var change := (away * archetype.shove + target_up * archetype.shove * archetype.shove_lift) / target.mass()
+		target.push(change)
+		EventBus.emit(FighterStruck.new(self, target, change))
+		return
+	var tip := global_position + facing() * archetype.reach * 0.9
+	var struck := _raft_under(tip)
+	if struck != null:
+		EventBus.emit(WeaponHitRaft.new(struck, struck.surface_point(tip), STRIKE_SPEED * archetype.weapon_mass))
+
+
+func _raft_under(point: Vector3) -> RaftFrame:
+	for candidate in get_tree().get_nodes_in_group(RaftFrame.GROUP):
+		var other := candidate as RaftFrame
+		if other != null and other.height_at(point) < 0.4:
+			return other
+	return null
+
+
+func _on_water_touched(event: WaterTouched) -> void:
+	if event.walker != self or is_out():
+		return
+	state = State.OUT
+	EventBus.emit(EnemyOut.new(self))
+
+
+func _sink(delta: float) -> void:
+	_out_time += delta
+	global_position += Vector3.DOWN * OUT_SINK_SPEED * delta
+	if _out_time >= OUT_SECONDS:
+		queue_free()
+
+
+func _process(_delta: float) -> void:
+	if _grip == null:
+		return
+	var poses := EnemyPoses.for_weapon(archetype.weapon)
+	var pose := EnemyPoses.blend(poses, _pose_phase(), _pose_amount())
+	_grip.position = pose.position
+	_grip.rotation = Vector3(deg_to_rad(pose.pitch_degrees), 0.0, 0.0)
+	_lean.rotation.x = -0.25 * (1.0 if _strike_hold > 0.0 else 0.0)
+	if _off_hand != null:
+		_off_hand.transform = EnemyPoses.off_hand(archetype.weapon, _grip.transform)
+
+
+func _pose_phase() -> EnemyPoses.Phase:
+	if _strike_hold > 0.0:
+		return EnemyPoses.Phase.STRIKE
+	if state == State.WINDUP:
+		return EnemyPoses.Phase.WINDUP
+	if state == State.RECOVER:
+		return EnemyPoses.Phase.RECOVER
+	return EnemyPoses.Phase.GUARD
+
+
+func _pose_amount() -> float:
+	match state:
+		State.WINDUP:
+			return 1.0 - clampf(_timer / maxf(archetype.windup_seconds, 0.01), 0.0, 1.0)
+		State.RECOVER:
+			return 1.0 - clampf(_timer / maxf(archetype.recover_seconds, 0.01), 0.0, 1.0)
+	return 0.0
+
+
+func _build_body() -> void:
+	_lean = Node3D.new()
+	_lean.name = "Lean"
+	add_child(_lean)
+	_grip = Node3D.new()
+	_grip.name = "WeaponGrip"
+	add_child(_grip)
+	_off_hand = Node3D.new()
+	_off_hand.name = "OffHand"
+	add_child(_off_hand)
+	var props := EnemyProps.for_weapon(archetype.weapon)
+	if props[0] != null:
+		_grip.add_child(props[0])
+	if props[1] != null:
+		_off_hand.add_child(props[1])
+	_process(0.0)
+	if not ResourceLoader.exists(archetype.model_path):
+		return
+	var model := (load(archetype.model_path) as PackedScene).instantiate() as Node3D
+	model.name = "Character"
+	model.rotation.y = PI
+	_lean.add_child(model)
+	var skeletons := model.find_children("*", "Skeleton3D", true, false)
+	if skeletons.is_empty():
+		return
+	var skeleton := skeletons[0] as Skeleton3D
+	var ik := TwoBoneIK3D.new()
+	ik.name = "ArmIK"
+	skeleton.add_child(ik)
+	ik.set_setting_count(2)
+	_setup_arm(ik, 0, "r", _grip, _marker("RightElbowPole", Vector3(0.9, 1.0, 0.4)))
+	_setup_arm(ik, 1, "l", _off_hand, _marker("LeftElbowPole", Vector3(-0.8, 1.0, 0.4)))
+
+
+func _setup_arm(ik: TwoBoneIK3D, index: int, side: String, hand_target: Node3D, pole: Node3D) -> void:
+	ik.set_root_bone_name(index, "upperarm_" + side)
+	ik.set_middle_bone_name(index, "lowerarm_" + side)
+	ik.set_end_bone_name(index, "hand_" + side)
+	ik.set_target_node(index, ik.get_path_to(hand_target))
+	ik.set_pole_node(index, ik.get_path_to(pole))
+
+
+func _marker(marker_name: String, local_position: Vector3) -> Node3D:
+	var marker := Node3D.new()
+	marker.name = marker_name
+	marker.position = local_position
+	add_child(marker)
+	return marker

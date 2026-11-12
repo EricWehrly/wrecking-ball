@@ -1,0 +1,116 @@
+class_name EnemyArchetypes
+extends RefCounted
+## The five arena fighters. Stand-in models until the shieldman and spearman are generated.
+
+const MODELS := "res://assets/characters/arena/"
+
+static func all() -> Array[EnemyArchetype]:
+	return [shieldman(), spearman(), thug(), netter(), brute()]
+
+
+static func by_id(id: StringName) -> EnemyArchetype:
+	for archetype in all():
+		if archetype.id == id:
+			return archetype
+	return null
+
+
+static func _model(name: String, fallback: String) -> String:
+	var path := MODELS + name + ".glb"
+	return path if ResourceLoader.exists(path) else MODELS + fallback + ".glb"
+
+
+static func shieldman() -> EnemyArchetype:
+	var a := EnemyArchetype.new()
+	a.id = &"shieldman"
+	a.display_name = "Shieldman"
+	a.model_path = _model("shieldman", "thug")
+	a.weapon = EnemyArchetype.Weapon.SWORD_AND_SHIELD
+	a.mass = 1.1
+	a.walk_speed = 2.8
+	a.reach = 1.3
+	a.windup_seconds = 0.45
+	a.recover_seconds = 0.6
+	a.shove = 5.0
+	a.leap_appetite = 0.3
+	a.block_arc_degrees = 110.0
+	return a
+
+
+static func spearman() -> EnemyArchetype:
+	var a := EnemyArchetype.new()
+	a.id = &"spearman"
+	a.display_name = "Spearman"
+	a.model_path = _model("spearman", "netter")
+	a.weapon = EnemyArchetype.Weapon.SPEAR
+	a.mass = 1.0
+	a.walk_speed = 2.6
+	a.reach = 2.8
+	a.windup_seconds = 0.6
+	a.recover_seconds = 0.8
+	a.shove = 6.0
+	a.shove_lift = 0.1
+	a.weapon_mass = 2.0
+	a.leap_appetite = 0.1
+	return a
+
+
+static func thug() -> EnemyArchetype:
+	var a := EnemyArchetype.new()
+	a.id = &"thug"
+	a.display_name = "Axe thug"
+	a.model_path = _model("thug", "thug")
+	a.weapon = EnemyArchetype.Weapon.HAND_AXES
+	a.mass = 0.85
+	a.walk_speed = 4.2
+	a.reach = 1.1
+	a.windup_seconds = 0.25
+	a.recover_seconds = 0.35
+	a.shove = 3.5
+	a.weapon_mass = 1.5
+	a.leap_range = 6.0
+	a.leap_appetite = 0.9
+	a.raft_radius = 2.8
+	a.raft_density = 0.5
+	return a
+
+
+static func netter() -> EnemyArchetype:
+	var a := EnemyArchetype.new()
+	a.id = &"netter"
+	a.display_name = "Netter"
+	a.model_path = _model("netter", "netter")
+	a.weapon = EnemyArchetype.Weapon.NET_AND_TRIDENT
+	a.mass = 0.9
+	a.walk_speed = 3.4
+	a.reach = 2.0
+	a.windup_seconds = 0.5
+	a.recover_seconds = 0.6
+	a.shove = 4.5
+	a.weapon_mass = 2.0
+	a.leap_appetite = 0.4
+	a.net_range = 9.0
+	return a
+
+
+static func brute() -> EnemyArchetype:
+	var a := EnemyArchetype.new()
+	a.id = &"brute"
+	a.display_name = "Brute"
+	a.model_path = _model("brute", "brute")
+	a.weapon = EnemyArchetype.Weapon.GREAT_AXE
+	a.mass = 2.2
+	a.walk_speed = 2.0
+	a.reach = 1.8
+	a.windup_seconds = 1.1
+	a.recover_seconds = 1.2
+	a.shove = 11.0
+	a.shove_lift = 0.35
+	a.weapon_mass = 9.0
+	a.leap_range = 3.0
+	a.leap_appetite = 0.2
+	a.raft_radius = 3.8
+	a.raft_density = 0.8
+	a.body_radius = 0.45
+	a.body_height = 1.95
+	return a

@@ -39,7 +39,7 @@ Status: **2026-11-11: round 2 planned ([below](#round-2-2026-11-11)). It needs y
 | UI standard, theme generator, HUD, pause, settings, debug keys, dev readout | Altar and gun build preferences (`scripts/altar/`) |
 | Persistence and settings (high score, options) | Track generator (`scripts/levelgen/`) |
 | Ragdoll seam and the three MakeHuman characters; `tools/blender/gen_humans.py` | Rolling `Ball` and its gel visual (raft and wrecking ball are new) |
-| `combat/` health, enemy defs, wave spawner (rework for walkers) | Bog design vault (`docs/design/`) and bog-only docs |
+| `combat/` health, enemy defs, wave spawner (replaced 2026-11-11 by `scripts/enemies/`) | Bog design vault (`docs/design/`) and bog-only docs |
 
 Done 2026-11-11: the right column is removed and `Bog*` renamed to `Wb*`. Health lives on `Enemy`; the old bog characters stay because the ragdoll spike loads them.
 
@@ -113,7 +113,18 @@ The same wound-strand builder takes other materials: rope and hawser, reed or wi
 | Netter (your idea, 2026-11-11) | netter | weighted net and trident | Casts a net that tangles the chain (the ball drags, the spin stalls) or you (slowed); the trident finishes. |
 | Brute (2026-11-11) | brute | big two-handed axe | Slow, huge wind-ups; a hit takes a big bite out of a raft. Heavy enough to rock your raft when he lands. |
 
-Each one: their own raft, a state machine (hold raft, close distance, leap, melee, recover), health, and knock-off. Weapons are generated props on a `BoneAttachment3D` at the hand; arms are posed by IK to the weapon's grip, as the player's are.
+Each one: their own raft, a state machine (hold raft, close distance, leap, melee, recover), and knock-off (no health: sumo). Weapons are generated props on a `BoneAttachment3D` at the hand; arms are posed by IK to the weapon's grip, as the player's are.
+
+#### Enemies: first pass (2026-11-11)
+
+- **`RaftEnemy` is a `RaftWalker`** with a brain, so enemies jump, get pushed, stagger and fall in the water by the same rules as the hero. The data for each archetype is an `EnemyArchetype` resource: mass, speed, reach, wind-up, recovery, shove, leap range and appetite, shield arc, and raft size and density.
+- **Brain:** HOLD → ADVANCE (to the point on their raft nearest you, or straight at you on yours) → WIND-UP → STRIKE (a shove, plus a `WeaponHitRaft` event when the blow lands on a raft, for force-based raft damage) → RECOVER. LEAP when your raft is within their leap range and they're the boarding kind. OUT when they touch the water.
+- **The ball hits fighters:** `BallHits` tests the wrecking ball against each fighter's body capsule; the shove is the ball's velocity times ball mass over fighter mass. Shields turn frontal hits into small shoves.
+- **Bouts:** a `Bout` node ends the bout: won when every enemy is out, lost when you touch the water. The room flow (gates, adaptive next room) comes in item 5; the sandbox just restarts.
+- **Fouls and flourishes** are events only for now (`RaftFoul`: you landed on a live enemy's raft; `Flourish`: your ball hit an enemy while you were airborne after leaving your raft and before touching theirs). Scoring comes later.
+- **Netter:** the net is a thrown sphere; a hit tangles you (slower walk, the spin spools down) for a couple of seconds.
+- **Stand-ins until the new models land:** the shieldman uses the thug model and the spearman the netter model. The props start as Godot primitives (gladius, scutum, spear, hand axes, great axe, net and trident), and attacks are tweened prop swings with a body lunge. Blender props, the two new MakeHuman models and IK grips come next.
+- The bog-era `Enemy`, `EnemyDef` and wave spawner (health-based) are removed.
 
 ### Protagonist
 

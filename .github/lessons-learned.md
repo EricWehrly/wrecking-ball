@@ -14,6 +14,11 @@ Format: Context, Issue, Solution, Scope. Sections after "Wrecking ball" were inh
   **Solution:** make the launch a kinematic sweep. The chain pays out toward full reach while the ball keeps its boosted speed along the orbit, so it arcs across the front (`SwingSim._step_sweep`).
   **Scope:** tethered swings and grapples where "big swing" means an arc, not a throw.
 
+- **Context:** adding enemies (`RaftEnemy`) to the raft sandbox (2026-11-11).
+  **Issue:** at exit Godot 4.7.2 reported "237 ObjectDB instances were leaked" and "100 resources still in use". Tests passed and nothing else complained. Bisecting the scene script narrowed it to one member, `var enemies: Array[RaftEnemy] = []`. That leaks only while `RaftEnemy` has a `static func create(...) -> RaftEnemy` that calls `RaftEnemy.new()`. Typing the event fields with the base class didn't help.
+  **Solution:** no static factory returning the class's own type. Use `RaftEnemy.new()` plus an instance `setup(...)`. A per-type value the caller needs (`mass()`) goes on the base class as a virtual, rather than `x as RaftEnemy` inside `RaftEnemy` itself. To bisect a leak like this, add one declaration at a time to the last clean version of the script and run headless with `--quit-after 60`.
+  **Scope:** GDScript `class_name` scripts in typed arrays.
+
 ## Milestone 1.1: Phantom Camera and GUIDE against bog (2026-11-05)
 
 Verdict: both fit. Nothing needed working around; the items below are surprises, gaps and costs. Evidence: `tests/unit/test_player_camera_rig.gd`, `test_orbit_shot_*.gd`, `test_gameplay_input.gd`, `test_input_bindings.gd`, and two real-renderer captures (orbit view; inside-the-ball build-menu view, `tools/capture_setups/build_menu_open.gd`).

@@ -1,0 +1,40 @@
+class_name EnemyArchetype
+extends Resource
+## What makes one kind of enemy fight differently: body, weapon, timing, reach and appetite for
+## leaping. The five are built in `EnemyArchetypes`.
+
+enum Weapon { SWORD_AND_SHIELD, SPEAR, HAND_AXES, NET_AND_TRIDENT, GREAT_AXE }
+
+@export var id: StringName
+@export var display_name := ""
+@export var model_path := ""
+@export var weapon := Weapon.SWORD_AND_SHIELD
+## Kilograms over the hero's (1 = as heavy as her); divides every shove it takes.
+@export var mass := 1.0
+@export var walk_speed := 3.0
+## Distance from the body at which a strike lands (m).
+@export var reach := 1.4
+@export var windup_seconds := 0.5
+@export var recover_seconds := 0.7
+## Velocity change a landed strike gives the target before the target's mass (m/s).
+@export var shove := 5.0
+## Share of a strike's shove that goes outward (lifts the target).
+@export var shove_lift := 0.2
+## Weapon mass for raft damage (kg-ish; `WeaponHitRaft.impulse` is strike speed times this).
+@export var weapon_mass := 3.0
+## Gap between rafts it will leap across (m), and how keen it is (0 never, 1 whenever it can).
+@export var leap_range := 4.0
+@export var leap_appetite := 0.5
+## Frontal arc a shield covers (degrees, 0 = no shield) and the share of a blocked hit that still shoves.
+@export var block_arc_degrees := 0.0
+@export var block_share := 0.3
+## A thrown net: range (0 = none), seconds of tangle, walk factor while tangled, seconds between casts.
+@export var net_range := 0.0
+@export var net_seconds := 2.0
+@export var net_slow := 0.4
+@export var net_cooldown := 5.0
+@export var raft_radius := 3.2
+@export var raft_density := 0.6
+## Capsule the ball tests against: radius and height above the feet (m).
+@export var body_radius := 0.35
+@export var body_height := 1.75

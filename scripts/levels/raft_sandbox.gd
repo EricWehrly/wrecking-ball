@@ -4,10 +4,17 @@ extends Node3D
 ## to move the hand; left click spins, left click again launches; Space jumps). Pad: left stick
 ## walks (analogue), right stick places the hand, RT swings, A jumps, LB/RB turn the camera.
 ## `-- --swing-demo` replaces the input with the scripted review clip (`SwingDemo`).
+##
+## Enemies ring the raft, each on its own raft: `-- --enemies=thug,shieldman` picks them
+## (default `DEFAULT_ENEMIES`; the swing demo has none unless asked). A bout that ends restarts
+## the scene (room flow comes later).
 
 const CAMERA_RIG_SCENE := preload("res://scenes/camera/player_camera_rig.tscn")
 const ARENA_SCENE_PATH := "res://scenes/environment/drowned_colosseum.tscn"
 const DEMO_ARG := "--swing-demo"
+const ENEMIES_ARG := "--enemies="
+const DEFAULT_ENEMIES: Array[StringName] = [&"thug", &"shieldman", &"netter"]
+const RESTART_SECONDS := 3.0
 const RAFT_RADIUS := 6.0
 
 var raft: RaftFrame
@@ -15,6 +22,8 @@ var links: RaftLinks
 var walker: RaftWalker
 var rig: WreckingRig
 var camera_rig: PlayerCameraRig
+var bout: Bout
+var enemies: Array[RaftEnemy] = []
 
 var _demo_mode := false
 
@@ -49,6 +58,18 @@ func _ready() -> void:
 	add_child(strikes)
 	strikes.watch(rig, raft, links)
 
+	enemies = EnemyRafts.spawn_ring(self, raft, walker, rig, _enemy_ids())
+	var ball_hits := BallHits.new()
+	ball_hits.name = "BallHits"
+	add_child(ball_hits)
+	ball_hits.watch(rig, walker, raft)
+	bout = Bout.new()
+	bout.name = "Bout"
+	add_child(bout)
+	bout.start(walker, enemies)
+	EventBus.subscribe(BoutEnded, _on_bout_ended)
+	EventBus.subscribe(NetTangled, _on_net_tangled)
+
 	camera_rig = CAMERA_RIG_SCENE.instantiate() as PlayerCameraRig
 	camera_rig.capture_mouse_on_ready = not _demo_mode
 	add_child(camera_rig)
@@ -71,6 +92,8 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	EventBus.unsubscribe(BoutEnded, _on_bout_ended)
+	EventBus.unsubscribe(NetTangled, _on_net_tangled)
 	if not _demo_mode and SwingInputScheme.swing_action != null:
 		if SwingInputScheme.swing_action.just_triggered.is_connected(_on_swing_pressed):
 			SwingInputScheme.swing_action.just_triggered.disconnect(_on_swing_pressed)
@@ -79,6 +102,7 @@ func _exit_tree() -> void:
 
 func _physics_process(delta: float) -> void:
 	if _demo_mode:
+		walker.walk(Vector3.ZERO, delta)
 		return
 	if InputManager.consume_jump_press():
 		walker.jump()
@@ -93,6 +117,34 @@ func _process(_delta: float) -> void:
 
 func _on_swing_pressed() -> void:
 	rig.press_swing()
+
+
+func _enemy_ids() -> Array[StringName]:
+	var ids: Array[StringName] = []
+	if not _demo_mode:
+		ids.assign(DEFAULT_ENEMIES)
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with(ENEMIES_ARG):
+			ids.clear()
+			for id in arg.trim_prefix(ENEMIES_ARG).split(",", false):
+				ids.append(StringName(id))
+	return ids
+
+
+func _on_bout_ended(event: BoutEnded) -> void:
+	print("Bout %s" % ("won" if event.won else "lost"))
+	if _demo_mode:
+		return
+	get_tree().create_timer(RESTART_SECONDS).timeout.connect(_restart)
+
+
+func _restart() -> void:
+	get_tree().reload_current_scene()
+
+
+func _on_net_tangled(event: NetTangled) -> void:
+	if event.target == walker:
+		rig.sim.tangle(event.seconds)
 
 
 func _add_environment() -> void:
