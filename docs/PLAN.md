@@ -57,7 +57,9 @@ The pipeline works on this machine ([NOTES.md](../NOTES.md#characters-makehuman)
 
 - **Every enemy has its own spherical raft.** Chains for now; later typically cheaper stuff (see [enemy rafts](#enemy-rafts)).
 - **No health: it's sumo.** Nobody has a health bar (you, 2026-11-11). The point is to get them off their hill and keep yours the biggest. A hit is a shove: how hard you're hit sets how far you're pushed back, and a big enough hit staggers you (`RaftWalker.push`, `stagger()`).
-- **Touching the water hurts.** Without health that means the water is "off your hill": it throws you back up toward your raft (built), and what it costs is [open question 3](#open-questions).
+- **Touching the water loses the bout** (you, 2026-11-11), for you and for enemies alike. That's the sumo loss.
+- **Win or lose, you go through the gates into the next room.** The game adapts: lose and the next room goes a little easier, win and it goes a little harder. The dials are enemy count, variety, intelligence/competence, and coordination/tactics.
+- **The hero wears heels that lock into the chain links when she lands.** Landing plants her: momentum stops dead, so she can change direction. Blows unlock her feet, so a hit still shoves her normally. Built: `RaftWalker.locks_heels`, `heels_locked()`.
 - **Your raft can lose you.** You fall off before it reaches zero mass: below a minimum size there isn't enough shell to stand on.
 - **Touching an enemy's raft while they are alive** is something to avoid. The cost is undecided: fewer points, disqualification, or only losing the chance at a "flourish" win.
 - **Leaping onto an enemy and hitting them before touching their raft** is celebrated (a flourish), and often suicidal.
@@ -70,7 +72,7 @@ The pipeline works on this machine ([NOTES.md](../NOTES.md#characters-makehuman)
 - A jump keeps your momentum: the take-off velocity is your walking velocity along the surface plus a radial kick. The sphere curves away beneath you, so a running jump separates you from it; that is how you change your angle to the ball.
 - In the air you are always pulled back toward a raft centre ("work your way back toward the center"). With several rafts, the pull comes from the raft whose attraction is strongest (mass over distance squared), so a big enough leap carries you over to an enemy's raft. That's how flourishes and boarding happen.
 - Air control: the left stick (or WASD) steers with reduced authority.
-- Landing in the water: a `WaterTouched` event (once per dunk) and a bounce back up toward the raft you left.
+- Landing in the water: a `WaterTouched` event (once per dunk), which loses the bout, and a bounce back up toward the raft you left (until the bout-loss flow replaces it).
 - Built 2026-11-11: `RaftWalker.jump()`, `push()`, `stagger()`; the `RaftLanded` event (`boarded` when you land on a different raft); `RaftFrame.attraction()` and `strongest_at()`. Tests in `tests/unit/test_raft_jump.gd`.
 
 ### Gamepad
@@ -118,7 +120,8 @@ Each one: their own raft, a state machine (hold raft, close distance, leap, mele
 From you: the vibe of a famous red-haired heroine you named (lithe, fierce, with a huge mane of flowing red hair), but a different weapon and more practical armour. She will be **our own character**: a new face, build and outfit, no borrowed costume details. Her one signature is the hair.
 
 - **Body:** female, athletic, about 1.75 m, built for swinging a heavy weight (strong shoulders and core), from MakeHuman.
-- **Armour:** practical arena kit for heat: a bronze manica and a padded wrap on the chain arm, a leather cuirass over a short linen chiton, a belt with a chain-hook, greaves, and laced sandals. Nothing loose except the hair.
+- **Armour:** practical arena kit for heat: a bronze manica and a padded wrap on the chain arm, a leather cuirass over a short linen chiton, a belt with a chain-hook, and greaves. Nothing loose except the hair.
+- **Footwear:** laced heeled boots whose heels are hooked spurs that catch in the chain links (the heel lock above). The landing animation should show the heel driving into a link.
 - **Hair:** a very long, high, thick red ponytail (to about the knees), bound in a few places with bronze rings, with loose strands at the face.
   - **Mesh:** clumps of tapered ribbon cards built in Blender with the toolkit's `prim_ribbon` and `prim_tube` (`lib/edub-toolkit/docs/tools/blender/mpfb-characters.md`), skinned to a chain of about 10 to 14 extra bones off `head`.
   - **Motion: undecided.** Not Godot's spring-bone chain: surfer tried it and it didn't look good, and surfer moved to something else. We use surfer's approach once you've reviewed it (surfer isn't on this machine). Whatever drives it needs its "down" pointed at the current raft's centre, and inertia from the body, so spins, jumps and the launch whip it around. That's the payoff: the hair shows the swing.
@@ -140,7 +143,7 @@ Round 1 asked for flat colours and no textures (my brief). Every surface is one 
 2. **Movement:** jump with multi-raft pull, air control, water damage, gamepad (analogue fine control on land and in air, right-stick hand), spin direction from the hand, sweep tilt.
 3. **Raft look rework** (needs your OK above) + shrink consequences + force-based raft damage.
 4. **Enemies:** own rafts (chain now, then cheaper material builders), five archetypes (two new models), leaping, contact rules and flourish scoring.
-5. **Rooms:** clear, curtain, track to the next room, cheering crowd.
+5. **Rooms:** bout won or lost, curtain, track to the next room, cheering crowd, and the adaptive difficulty director (count, variety, competence, tactics).
 6. **Character look pass:** the protagonist (hair motion waits on surfer's approach), and de-plasticking the cast.
 
 Items 3 and 6, and the weapon props for 4, don't touch each other's files and can run in parallel sessions.
@@ -162,11 +165,11 @@ Shop and weapon upgrades, more enemy types, procedural animation polish, arena l
 
 ## Open questions
 
-Answered 2026-11-11: no health (sumo: hits push and stagger), UI text on backed panels (the scene-sky contrast check is dropped; `test_ui_text_in_panels` keeps every label on a panel), raft at zero mass (you fall off first), raft travel (a track after a cleared room), raft mass (shrink: speed, bump mass, room), raft damage (any weapon, by force), sweep plane (mouse after release tilts it), spin direction (from the hand's motion), archetypes (sword and shield, spear, hand axes, plus a netter and an axe brute), protagonist look (hair motion: surfer's approach, not spring bones).
+Answered 2026-11-11: water loses the bout; win or lose you go on, and the next room adapts (harder after a win, easier after a loss); no health (sumo: hits push and stagger), UI text on backed panels (the scene-sky contrast check is dropped; `test_ui_text_in_panels` keeps every label on a panel), raft at zero mass (you fall off first), raft travel (a track after a cleared room), raft mass (shrink: speed, bump mass, room), raft damage (any weapon, by force), sweep plane (mouse after release tilts it), spin direction (from the hand's motion), archetypes (sword and shield, spear, hand axes, plus a netter and an axe brute), protagonist look (hair motion: surfer's approach, not spring bones).
 
 1. **Enemy-raft contact cost:** fewer points, disqualification, or only no flourish? (Suggestion: no flourish plus a point penalty; disqualification seems harsh for an accidental bump.)
 2. **Walking under the raft** (left open, 2026-11-11): the radial frame holds you to the shell anywhere, so nothing stops you walking down the side below the waterline and round the bottom. Keep that (a risky underwater route), or cap the walkable area at the waterline?
-3. **What a dunk costs:** with no health, suggestion: the water counts as knocked off the hill, the same rule as for enemies, so a dunk costs a second chance (1-up) and the bounce puts you back on your raft.
+3. **What second chances (1-ups) and letters of encouragement do now,** with no health and the water ending the bout? Suggestion: a second chance saves you from one dunk (thrown back onto your raft instead of losing the bout); a letter of encouragement steadies you (less stagger for a while).
 
 ---
 **Signature**: P1 O2

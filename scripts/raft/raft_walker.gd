@@ -10,6 +10,9 @@ extends Node3D
 ##
 ## Nobody has health: a hit is a `push`. On the ground it becomes a slide that friction eats (a
 ## stagger, which also takes away walking control); a push with enough outward speed lifts off.
+##
+## `locks_heels` (the hero): landing hooks the heels into the chain, so the landing keeps none of
+## the flight's speed and the next step can go any way. Walking off, jumping or taking a push frees them.
 
 @export var walk_speed := 4.0
 ## Turn rate of the body toward the camera's forward, per second.
@@ -28,6 +31,9 @@ extends Node3D
 @export var water_level := -3.0
 ## Upward speed out of the water, back toward the raft the walker came from.
 @export var water_bounce_speed := 9.0
+@export var locks_heels := false
+## Share of the flight's surface speed a landing keeps as a slide when the heels don't lock.
+@export var landing_slide_share := 0.25
 
 var raft: RaftFrame
 var height := 0.0
@@ -40,6 +46,7 @@ var _facing := Vector3.FORWARD
 var _slide := Vector3.ZERO
 var _takeoff_raft: RaftFrame
 var _in_water := false
+var _heels_locked := false
 
 
 func place_on(new_raft: RaftFrame, surface_direction: Vector3, forward: Vector3) -> void:
@@ -71,6 +78,10 @@ func is_in_water() -> bool:
 	return _in_water
 
 
+func heels_locked() -> bool:
+	return _heels_locked
+
+
 ## 0 when steady, 1 while sliding at walking speed or faster; walking control fades by this much.
 func stagger() -> float:
 	return clampf(_slide.length() / walk_speed, 0.0, 1.0)
@@ -97,6 +108,7 @@ func jump() -> bool:
 func push(velocity_change: Vector3) -> void:
 	if raft == null:
 		return
+	_heels_locked = false
 	if airborne:
 		velocity += velocity_change
 		return
@@ -123,6 +135,7 @@ func walk(intent: Vector3, delta: float) -> void:
 func _take_off(launch_velocity: Vector3) -> void:
 	velocity = launch_velocity
 	_slide = Vector3.ZERO
+	_heels_locked = false
 	airborne = true
 	_takeoff_raft = raft
 
@@ -135,6 +148,8 @@ func _drive_direction(intent: Vector3, up_now: Vector3) -> Vector3:
 
 func _walk_shell(intent: Vector3, delta: float) -> void:
 	var up_now := up()
+	if _heels_locked and intent != Vector3.ZERO:
+		_heels_locked = false
 	var control := 1.0 - stagger()
 	var surface_velocity := _drive_direction(intent, up_now) * walk_speed * control + _slide
 	var before := global_position
@@ -171,7 +186,8 @@ func _land_if_touching() -> void:
 		raft = other
 		airborne = false
 		var landing_up := raft.up_at(global_position)
-		_slide = (velocity - landing_up * velocity.dot(landing_up)) * 0.25
+		_heels_locked = locks_heels
+		_slide = Vector3.ZERO if locks_heels else (velocity - landing_up * velocity.dot(landing_up)) * landing_slide_share
 		velocity = Vector3.ZERO
 		global_position = raft.surface_point(global_position, height)
 		EventBus.emit(RaftLanded.new(self, raft, raft != _takeoff_raft))

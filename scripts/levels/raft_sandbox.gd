@@ -33,6 +33,7 @@ func _ready() -> void:
 
 	walker = RaftWalker.new()
 	walker.name = "Player"
+	walker.locks_heels = true
 	add_child(walker)
 	walker.place_on(raft, Vector3.UP, Vector3.FORWARD)
 

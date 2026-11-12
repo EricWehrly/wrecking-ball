@@ -125,3 +125,37 @@ func test_the_water_bounces_you_back_toward_your_raft() -> void:
 	assert_eq(_splashes.size(), 1, "one splash per entry")
 	assert_gt(_walker.velocity.y, 0.0, "thrown back up")
 	assert_lt(_walker.velocity.x, 0.0, "toward the raft")
+
+
+func _land_running_jump() -> void:
+	_run(Vector3(0.0, 0.0, -1.0), 0.5)
+	_walker.jump()
+	_run_until_landed(Vector3(0.0, 0.0, -1.0), 3.0)
+
+
+func test_without_heels_a_landing_skids_on() -> void:
+	_land_running_jump()
+	assert_false(_walker.heels_locked())
+	assert_gt(_walker.stagger(), 0.0, "carries some of the flight as a slide")
+
+
+func test_heels_lock_on_landing_and_kill_the_momentum() -> void:
+	_walker.locks_heels = true
+	_land_running_jump()
+	assert_true(_walker.heels_locked())
+	assert_eq(_walker.stagger(), 0.0, "stopped dead")
+	var planted := _walker.global_position
+	_run(Vector3.ZERO, 0.5)
+	assert_almost_eq(_walker.global_position.distance_to(planted), 0.0, 1e-4, "stays planted")
+	_run(Vector3(0.0, 0.0, 1.0), 0.25)
+	assert_false(_walker.heels_locked(), "walking frees the heels")
+	var backward := RaftFrame.tangent(Vector3.BACK, _raft.up_at(planted))
+	assert_almost_eq((_walker.global_position - planted).dot(backward), _walker.walk_speed * 0.25, 0.1, "full speed the other way at once")
+
+
+func test_a_blow_frees_locked_heels() -> void:
+	_walker.locks_heels = true
+	_land_running_jump()
+	_walker.push(Vector3(6.0, 0.0, 0.0))
+	assert_false(_walker.heels_locked())
+	assert_gt(_walker.stagger(), 0.9, "shoved like anyone else")
