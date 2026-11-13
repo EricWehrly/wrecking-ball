@@ -296,7 +296,8 @@ func _strike() -> void:
 		return
 	var to_target := target.global_position - global_position
 	var in_front := facing().angle_to(RaftFrame.tangent(to_target, up())) <= deg_to_rad(STRIKE_FRONT_DEGREES)
-	if to_target.length() <= archetype.reach * 1.2 and in_front and not target.airborne:
+	var lands := _rng.randf() < archetype.accuracy
+	if lands and to_target.length() <= archetype.reach * 1.2 and in_front and not target.airborne:
 		var target_up := target.up()
 		var away := RaftFrame.tangent(to_target, target_up)
 		if away == Vector3.ZERO:

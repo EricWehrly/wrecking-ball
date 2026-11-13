@@ -37,6 +37,8 @@ enum Weapon { SWORD_AND_SHIELD, SPEAR, HAND_AXES, NET_AND_TRIDENT, GREAT_AXE }
 @export var block_share := 0.3
 ## Chance (0 to 1) it sees the wrecking ball coming and dodges it. Low for basic fighters: technique beats them.
 @export var defence_skill := 0.15
+## Chance (0 to 1) a strike that's in reach actually lands; the rest whiff.
+@export var accuracy := 0.85
 ## A thrown net: range (0 = none), seconds of tangle, walk factor while tangled, seconds between casts.
 @export var net_range := 0.0
 @export var net_seconds := 2.0
@@ -44,12 +46,28 @@ enum Weapon { SWORD_AND_SHIELD, SPEAR, HAND_AXES, NET_AND_TRIDENT, GREAT_AXE }
 @export var net_cooldown := 5.0
 @export var raft_density := 0.6
 
-## A raft is as wide as two thirds of its rider's reach: close enough to make every blow count.
-const RAFT_WIDTH_OF_REACH := 2.0 / 3.0
+## A raft's radius is two thirds of its rider's reach: close enough that every blow counts.
+const RAFT_RADIUS_OF_REACH := 2.0 / 3.0
+
+## Reach comes in three bands, with a range inside each: SHORT 1.5-1.9 m (hand axes), MEDIUM
+## 2.1-2.7 m (sword, great axe, trident), LONG 3.0 m and up (the spear; only the hero's ball and
+## chain and a thrown net go further). A fighter one band short of his opponent gets punished but
+## can still win.
+enum ReachBand { SHORT, MEDIUM, LONG }
+const MEDIUM_FROM := 2.0
+const LONG_FROM := 2.9
 
 
 func raft_radius() -> float:
-	return reach * RAFT_WIDTH_OF_REACH * 0.5
+	return reach * RAFT_RADIUS_OF_REACH
+
+
+func reach_band() -> ReachBand:
+	if reach >= LONG_FROM:
+		return ReachBand.LONG
+	if reach >= MEDIUM_FROM:
+		return ReachBand.MEDIUM
+	return ReachBand.SHORT
 ## Capsule the ball tests against: radius and height above the feet (m).
 @export var body_radius := 0.35
 @export var body_height := 1.75

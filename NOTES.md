@@ -19,7 +19,7 @@ If `.envrc` can't find Godot, `export GODOT_CMD=/path/to/Godot_v4.7*_console.exe
 - Enemies: three ring the raft by default, each on its own raft (`-- --enemies=thug,shieldman,spearman,netter,brute` picks them). Water loses the bout, every enemy out wins it; either restarts the scene. Enemy clip: the review-clip command below with `--enemies=thug,shieldman,netter,brute` added.
 - Duels (enemy vs enemy, each on its own raft): `etk godot --path . res://scenes/dev/duel.tscn -- --duel=shieldman,spearman` plays one and prints a `DUEL` summary; add `--write-movie logs/video/duel.avi --fixed-fps 60 --force-windowed` to record (it quits itself). `tests/unit/test_duels.gd` asserts every pairing.
 - Review clip: `etk godot --force-windowed --path . --write-movie logs/video/swing_demo.avi --fixed-fps 60 res://scenes/levels/raft_sandbox.tscn -- --swing-demo` (run it headless with `--quit-after 700` first: a script error makes Movie Maker record forever).
-- Previews: `scenes/dev/vfx_preview.tscn` (`VFX_PREVIEW_FOCUS=spray|impact|splash|trail|rattle`), `scenes/dev/colosseum_preview.tscn`.
+- Previews: `scenes/dev/raft_look_preview.tscn` (`RAFT_LOOK_CAPTURE_DIR=<dir>` saves before/whip/after PNGs and quits), `scenes/dev/vfx_preview.tscn` (`VFX_PREVIEW_FOCUS=spray|impact|splash|trail|rattle`), `scenes/dev/colosseum_preview.tscn`.
 - `etk test` (fast tier), `etk test --full` (adds the slow tier), `etk test -gselect=<name>`: [docs/TESTING.md](docs/TESTING.md).
 
 ## State (2026-11-08)

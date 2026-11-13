@@ -215,7 +215,7 @@ Round 1 asked for flat colours and no textures (my brief). Every surface is one 
 
 1. ✅ **Remove unused bog code**, rename `Bog*` to `Wb*`.
 2. **Movement:** jump with multi-raft pull, air control, water damage, gamepad (analogue fine control on land and in air, right-stick hand), spin direction from the hand, sweep tilt.
-3. **Raft look rework** (needs your OK above) + shrink consequences + force-based raft damage.
+3. ✅ **Raft look rework** + shrink consequences + force-based raft damage (2026-11-11: `RaftLinks` wound strands, `LooseChain`, `RaftTooSmall`; `scenes/dev/raft_look_preview.tscn`, shots in `logs/raft_look/`).
 4. 🔄 **Enemies:** first pass built (five archetypes on their own rafts, ball hits, shields, nets, bouts, foul and flourish events). Next: the two new models and Blender props (the side session), scoring for fouls and flourishes, cheaper raft materials.
 4a. **Tutorial** (needs your sign-off, [above](#tutorial-proposed-2026-11-11-needs-your-sign-off)).
 5. **Rooms:** bout won or lost, curtain, track to the next room, cheering crowd, and the adaptive difficulty director (count, variety, competence, tactics).
@@ -335,7 +335,13 @@ Real log-rolling runs backwards from what you'd expect. On top of the ball, runn
 
 - Footwork, aptitude, the toggle (Ctrl / left stick click) and crates are in (`808dfd1`).
 - **Crates are bridges:** 4 m long, laid across a gap.
-- **Sizes (from you):** every raft is two thirds of its rider's reach wide (`EnemyArchetype.raft_radius()`). The hero's reach counts as spin radius plus arm, 2.85 m, so her raft is 1.9 m wide.
+- **Sizes (from you, revised 2026-11-13):** a raft's radius is two thirds of its rider's reach (`EnemyArchetype.raft_radius()`). The hero's reach counts as spin radius plus arm, 2.85 m, so her raft's radius is 1.9 m.
+- **Reach bands (from you):**
+  - SHORT 1.5-1.9 m: hand axes 1.7.
+  - MEDIUM 2.1-2.7 m: sword 2.2, trident 2.4, great axe 2.6.
+  - LONG 3.0 m and up: spear 3.3. Only the ball and chain and a thrown net go further.
+- **Accuracy:** each fighter has a chance to whiff a strike that's in reach.
+- **Open balance question:** a sword can't get at a spear who stays on top of his raft. Hacking barely dents a big wound-chain raft (2 cm in 30 s), so a spear who keeps missing still can't be put away. `test_a_sword_beats_a_spear_that_keeps_missing` is pending on that.
 - **Sink:** you asked to wait on two-thirds submerged; it stays at 51%.
 - **Hacking:** an enemy that can't reach its opponent but can reach his raft hacks the raft (`RaftFrame.take_blow`). Each blow chips it smaller (down to a minimum), hooks it in toward the attacker (a thrust shoves it away instead), and shakes everyone on it. A braced rider (standing still, not jogging) feels a quarter of the shake.
 - **Aimed swings** (`EnemyPoses`): overhead, side and thrust, aimed at the actual target (a raft below, a head above) and varied per weapon.

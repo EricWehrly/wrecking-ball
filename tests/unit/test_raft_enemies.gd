@@ -106,9 +106,10 @@ func test_a_thug_steers_his_raft_in_and_stays_on_it() -> void:
 func test_a_spear_reaches_across_the_gap() -> void:
 	var spear_radius := EnemyArchetypes.spearman().raft_radius()
 	var enemy_raft := _raft(Vector3(0.0, 0.0, -(_hero_raft.radius + spear_radius + 1.0)), spear_radius)
+	_hero.place_on(_hero_raft, Vector3(0.0, 0.6, -0.8), Vector3.FORWARD)
 	var enemy := _enemy(&"spearman", enemy_raft, Vector3.UP)
 	_think(enemy, 3.0)
-	assert_gt(_of(FighterStruck).size(), 0, "poked her from his own raft, a metre of water between them")
+	assert_gt(_of(FighterStruck).size(), 0, "poked her on her near shoulder from his own raft, a metre of water between them")
 
 
 ## Out of reach of her but not of her raft: he hacks the raft. It shrinks, it's dragged toward

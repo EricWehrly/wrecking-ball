@@ -23,6 +23,7 @@ static func _model(name: String, fallback: String) -> String:
 static func shieldman() -> EnemyArchetype:
 	var a := EnemyArchetype.new()
 	a.id = &"shieldman"
+	a.accuracy = 0.85
 	a.aptitude = 0.7
 	a.hold_up = 0.68
 	a.poise = 3.0
@@ -32,7 +33,7 @@ static func shieldman() -> EnemyArchetype:
 	a.weapon = EnemyArchetype.Weapon.SWORD_AND_SHIELD
 	a.mass = 1.1
 	a.walk_speed = 2.8
-	a.reach = 1.9
+	a.reach = 2.2
 	a.windup_seconds = 0.45
 	a.recover_seconds = 0.6
 	a.shove = 5.0
@@ -45,6 +46,7 @@ static func shieldman() -> EnemyArchetype:
 static func spearman() -> EnemyArchetype:
 	var a := EnemyArchetype.new()
 	a.id = &"spearman"
+	a.accuracy = 0.8
 	a.aptitude = 0.6
 	a.hold_up = 0.7
 	a.poise = 2.0
@@ -68,6 +70,7 @@ static func spearman() -> EnemyArchetype:
 static func thug() -> EnemyArchetype:
 	var a := EnemyArchetype.new()
 	a.id = &"thug"
+	a.accuracy = 0.8
 	a.aptitude = 0.85
 	a.hold_up = 0.65
 	a.poise = 1.5
@@ -91,6 +94,7 @@ static func thug() -> EnemyArchetype:
 static func netter() -> EnemyArchetype:
 	var a := EnemyArchetype.new()
 	a.id = &"netter"
+	a.accuracy = 0.8
 	a.aptitude = 0.75
 	a.hold_up = 0.68
 	a.poise = 2.0
@@ -100,7 +104,7 @@ static func netter() -> EnemyArchetype:
 	a.weapon = EnemyArchetype.Weapon.NET_AND_TRIDENT
 	a.mass = 0.9
 	a.walk_speed = 3.4
-	a.reach = 2.5
+	a.reach = 2.4
 	a.windup_seconds = 0.5
 	a.recover_seconds = 0.6
 	a.shove = 4.5
@@ -114,6 +118,7 @@ static func netter() -> EnemyArchetype:
 static func brute() -> EnemyArchetype:
 	var a := EnemyArchetype.new()
 	a.id = &"brute"
+	a.accuracy = 0.75
 	a.aptitude = 0.4
 	a.hold_up = 0.68
 	a.poise = 6.0
@@ -123,7 +128,7 @@ static func brute() -> EnemyArchetype:
 	a.weapon = EnemyArchetype.Weapon.GREAT_AXE
 	a.mass = 2.2
 	a.walk_speed = 2.0
-	a.reach = 2.4
+	a.reach = 2.6
 	a.windup_seconds = 1.1
 	a.recover_seconds = 1.2
 	a.shove = 11.0

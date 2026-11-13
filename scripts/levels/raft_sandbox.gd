@@ -20,9 +20,9 @@ const ENEMIES_ARG := "--enemies="
 const DEFAULT_ENEMIES: Array[StringName] = [&"thug", &"shieldman", &"netter"]
 const RESTART_SECONDS := 3.0
 const CRATE_COUNT := 2
-## The hero's reach for raft sizing: the spin's radius plus her arm. Her raft is two thirds of it wide.
+## The hero's reach for raft sizing: the spin's radius plus her arm. Her raft's radius is two thirds of it.
 const HERO_REACH := 2.85
-const RAFT_RADIUS := HERO_REACH * EnemyArchetype.RAFT_WIDTH_OF_REACH * 0.5
+const RAFT_RADIUS := HERO_REACH * EnemyArchetype.RAFT_RADIUS_OF_REACH
 
 var raft: RaftFrame
 var links: RaftLinks

@@ -38,6 +38,8 @@ const CHIP_PER_IMPULSE := 0.0015
 const SHAKE_PER_IMPULSE := 0.06
 const MAX_SHAKE := 4.0
 const BRACED_SHAKE_SHARE := 0.25
+## A hooked blow rolls the raft toward the attacker: spin (rad/s) per unit of impulse over raft mass.
+const HOOK_SPIN_PER_IMPULSE := 1.0
 
 @export var radius := 6.0
 ## Mass per cubic metre of radius; cheaper enemy rafts are lighter.
@@ -51,6 +53,10 @@ const BRACED_SHAKE_SHARE := 0.25
 @export var rolls := true
 ## Chipping never takes it below this radius (m).
 @export var min_radius := 0.35
+
+## True when wound-chain links (`RaftLinks`) own its size: blows snap strands there instead of
+## chipping the radius directly, and the links' own shrink is what shows.
+var links_manage_size := false
 
 ## Horizontal drift on the water.
 var velocity := Vector3.ZERO
@@ -70,16 +76,22 @@ func _ready() -> void:
 
 
 ## A weapon or the wrecking ball came down on it at `point` with `impulse` (speed times mass):
-## chips the ball smaller, shoves it along `drag` (a hooked blow drags it toward the attacker),
-## and shakes its riders (`shake`).
+## chips the ball smaller, and shakes its riders (`shake`). Along `drag`, a hooked blow drags it
+## toward the attacker and rolls it that way too, so its top (and whoever can't keep their balance
+## on it) turns toward him.
 func take_blow(impulse: float, point: Vector3, drag: Vector3 = Vector3.ZERO) -> void:
 	chip(impulse * CHIP_PER_IMPULSE)
-	if drag != Vector3.ZERO:
-		push(drag.normalized() * impulse * 0.3 / mass())
+	var flat := Vector3(drag.x, 0.0, drag.z)
+	if flat.length_squared() > 1e-8:
+		push(flat.normalized() * impulse * 0.3 / mass())
+		if rolls:
+			spin += Vector3.UP.cross(flat.normalized()) * impulse * HOOK_SPIN_PER_IMPULSE / mass()
 	shake(impulse, point)
 
 
 func chip(amount: float) -> void:
+	if links_manage_size:
+		return
 	radius = maxf(radius - amount, min_radius)
 	_apply_visual_scale()
 
@@ -100,7 +112,7 @@ func shake(impulse: float, point: Vector3) -> void:
 
 
 func _apply_visual_scale() -> void:
-	if _built_radius <= 0.0:
+	if _built_radius <= 0.0 or links_manage_size:
 		return
 	var turned := global_basis.orthonormalized()
 	global_basis = turned.scaled_local(Vector3.ONE * (radius / _built_radius))

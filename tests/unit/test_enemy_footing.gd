@@ -81,14 +81,14 @@ func test_every_archetype_keeps_its_footing_pressed_against_the_hero() -> void:
 	assert_eq(_outs, 0)
 
 
-func test_every_raft_is_two_thirds_of_its_riders_reach_wide() -> void:
+func test_every_raft_radius_is_two_thirds_of_its_riders_reach() -> void:
 	RaftSandbox.args_override = PackedStringArray(["--swing-demo", "--enemies=thug,shieldman,spearman,netter,brute"])
 	var scene := (load("res://scenes/levels/raft_sandbox.tscn") as PackedScene).instantiate()
 	add_child_autofree(scene)
 	RaftSandbox.args_override = PackedStringArray()
-	assert_almost_eq((scene.get(&"raft") as RaftFrame).radius, RaftSandbox.HERO_REACH / 3.0, 1e-4, "the hero's raft is two thirds of her reach wide")
+	assert_almost_eq((scene.get(&"raft") as RaftFrame).radius, RaftSandbox.HERO_REACH * 2.0 / 3.0, 1e-4, "the hero's raft radius is two thirds of her reach")
 	for enemy: RaftEnemy in scene.get(&"enemies"):
-		assert_almost_eq(enemy.home_raft.radius, enemy.archetype.reach / 3.0, 1e-4, "%s's raft is two thirds of his reach wide" % enemy.archetype.id)
+		assert_almost_eq(enemy.home_raft.radius, enemy.archetype.reach * 2.0 / 3.0, 1e-4, "%s's raft radius is two thirds of his reach" % enemy.archetype.id)
 
 
 ## Blows a shieldman lands in `seconds` on a hero standing at `hero_direction` on her raft (a
@@ -134,7 +134,8 @@ func _on_struck(_event: FighterStruck) -> void:
 	_blows += 1
 
 
-## With rafts two thirds of a reach wide there's nowhere safe: even the shortest weapon reaches you
-## on top of your raft.
-func test_no_spot_on_your_raft_is_out_of_reach() -> void:
-	assert_gt(_blows_on_hero_at(Vector3.UP, 6.0), 0, "standing on top, a shieldman still reaches you")
+## With raft radius at two thirds of reach, the top of your raft is out of a sword's reach (he
+## hacks the raft instead); step down your shoulder toward him and he reaches you.
+func test_the_top_is_out_of_a_swords_reach_but_the_near_shoulder_is_not() -> void:
+	assert_eq(_blows_on_hero_at(Vector3.UP, 6.0), 0, "standing on top, a shieldman can't reach you")
+	assert_gt(_blows_on_hero_at(Vector3(0.87, 0.5, 0.0), 6.0), 0, "down your near shoulder, he can")

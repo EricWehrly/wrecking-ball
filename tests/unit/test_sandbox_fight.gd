@@ -10,6 +10,7 @@ var _outs: Array[EnemyOut] = []
 
 func before_each() -> void:
 	_outs.clear()
+	_out_names.clear()
 	EventBus.subscribe(EnemyOut, _on_enemy_out)
 
 
@@ -19,6 +20,7 @@ func after_each() -> void:
 
 func _on_enemy_out(event: EnemyOut) -> void:
 	_outs.append(event)
+	_out_names.append(String((event.enemy as Node).name))
 
 
 func _sandbox() -> Node3D:
@@ -52,7 +54,10 @@ func test_enemies_keep_their_footing_against_an_idle_hero() -> void:
 		await get_tree().physics_frame
 		if frame < 120:
 			continue
-		for enemy: RaftEnemy in enemies:
+		for node: Variant in enemies:
+			if not is_instance_valid(node):
+				continue
+			var enemy := node as RaftEnemy
 			if is_instance_valid(enemy) and not enemy.is_out() and not enemy.airborne:
 				lowest_up = minf(lowest_up, enemy.up().y)
 	assert_eq(_outs.size(), 0, "nobody walked into the water")
@@ -66,20 +71,23 @@ func test_the_swing_demo_knocks_enemies_off_only_by_hitting_them() -> void:
 	var enemies: Array = scene.get(&"enemies")
 	for frame in 630:
 		await get_tree().physics_frame
-		for enemy: RaftEnemy in enemies:
+		for node: Variant in enemies:
+			if not is_instance_valid(node):
+				continue
+			var enemy := node as RaftEnemy
 			if is_instance_valid(enemy) and not enemy.is_out():
 				_last_state[enemy.name] = "up.y %.2f, raft speed %.2f" % [enemy.up().y, enemy.home_raft.velocity.length()]
 	EventBus.unsubscribe(BallHitFighter, _on_ball_hit)
 	RaftSandbox.args_override = PackedStringArray()
 	var unprovoked: Array[String] = []
-	for out in _outs:
-		var name := String((out.enemy as Node).name)
+	for name in _out_names:
 		if not _hit_names.has(name):
 			unprovoked.append("%s (last: %s)" % [name, _last_state.get(name, "")])
 	assert_eq(unprovoked, [] as Array[String], "went in the water without being hit by the ball")
 
 
 var _hit_names := {}
+var _out_names: Array[String] = []
 var _last_state := {}
 
 

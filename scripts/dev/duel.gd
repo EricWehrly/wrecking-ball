@@ -60,6 +60,7 @@ func _ready() -> void:
 		links.name = "Links"
 		raft.add_child(links)
 		links.build(radius)
+		links.set_physics_process(drive_physics)
 		rafts.append(raft)
 	for side in 2:
 		var fighter := RaftEnemy.new()
@@ -85,6 +86,9 @@ func _exit_tree() -> void:
 func step(delta: float) -> void:
 	for raft in rafts:
 		raft.drift(delta)
+		var links := raft.get_node_or_null("Links") as RaftLinks
+		if links != null:
+			links.settle(delta)
 	for fighter in fighters:
 		if is_instance_valid(fighter) and not fighter.is_out():
 			fighter.think(delta)
