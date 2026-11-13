@@ -216,3 +216,8 @@ Verdict: both fit. Nothing needed working around; the items below are surprises,
   **Issue:** time was not in the tests' logic: `log_level: 2` echoed every passing assertion through the Windows console (~60 s), and `await physics_frame` loops ran paced at 60 Hz wall clock (~110 s). `.gutconfig.json` `dirs` also made `--test-path` run the whole suite.
   **Solution:** `log_level: 1`, no `dirs` in `.gutconfig.json`, `tools/etk/test.sh` adds `-- --fixed-fps 60`, 3 shards and `--timeout 600`; compute sweeps live in `tests/integration/` (`--full`). 245 s -> ~37 s. Read `logs/test/*.xml` before guessing. `docs/TESTING.md`.
   **Scope:** any Godot GUT project run headless on Windows.
+
+- **Context:** merging the wound-chain raft (`RaftLinks`) into main (2026-11-13).
+  **Issue:** exit-time leaks came back (MultiMeshes and about 130 objects) once rafts had links. Inner `RefCounted` classes formed a loop: each `Strand` held its `Layer`, and each `Layer` held its strands. RefCounted never frees a loop, so every layer and its MultiMesh outlived the scene.
+  **Solution:** break the loop when the node leaves the tree (`RaftLinks._break_reference_cycles`), or keep the back-pointer as a `weakref`. Check headless with `--quit-after` after merging anything that adds RefCounted graphs.
+  **Scope:** GDScript inner classes that point at each other.

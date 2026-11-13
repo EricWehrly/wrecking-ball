@@ -148,6 +148,23 @@ func _enter_tree() -> void:
 
 func _exit_tree() -> void:
 	EventBus.unsubscribe(WeaponHitRaft, _on_weapon_hit_raft)
+	_break_reference_cycles()
+
+
+## Strands point at their layer and layers list their strands; RefCounted can't free that loop by
+## itself, so it (and every layer's MultiMesh) would leak.
+func _break_reference_cycles() -> void:
+	for layer in _layers:
+		for strand in layer.strands:
+			strand.layer = null
+		layer.strands.clear()
+	for dressing in _dressings:
+		dressing.strands.clear()
+	for trailing in _trailing:
+		trailing.strand = null
+	_layers.clear()
+	_dressings.clear()
+	_trailing.clear()
 
 
 ## An enemy's weapon came down on this raft: snaps strands in proportion to the blow, kicked away
