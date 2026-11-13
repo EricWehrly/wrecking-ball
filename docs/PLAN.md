@@ -272,6 +272,75 @@ We borrow its ideas (zones as lenses, effects that ease in, nothing that switche
   - Tests in `tests/unit/test_defence_and_wounds.gd`.
   - Not yet visible on screen: wounds and deflections raise events (`WoundTaken`, `StrikeDeflected`), but there's no HUD or effect for them.
 
+## Round 4: footwork rolls the ball (proposed 2026-11-12, needs your sign-off)
+
+From you: characters "jog in place" to rotate the ball. They also move around its surface, and everyone in the arena has some aptitude for rolling the ball without being rolled by it. Too-close audience members can be dragged into the arena (net, lasso) and show their comic ineptitude, which also shows side by side how well the AI handles the ball.
+
+### Footwork instead of an invisible paddle
+
+Today a raft drifts because its rider "paddles" it (an invisible push), and the roll is just a visual that follows the drift. Proposal: the ball's spin becomes real state, and **feet are the only engine**.
+
+- **Spin:** each raft has an angular velocity. A rider's feet push the surface under them, which spins the ball.
+- **Water:** a spinning ball churns the water and creeps the way its top is moving (a coupling of about 0.3, with drag), so spin becomes drift. Bumps and blows still shove rafts directly.
+- **Rider:** each tick the surface under a rider carries them with the spin. What their feet do decides what happens:
+  - feet matching the surface: they stay put while the ball turns ("jogging in place");
+  - feet faster: they walk over the surface;
+  - feet slower or still: the ball rolls them.
+
+### Aptitude
+
+Every character gets a rolling aptitude from 0 to 1, made of two parts:
+- **Balance:** how much of the surface's motion under them their feet cancel without being told to. A pro stands still on a ball spinning beneath them; a novice is carried round and overcorrects.
+- **Drive:** how much spin they can put into the ball per second.
+
+| Who | Aptitude | Notes |
+|---|---|---|
+| Hero | 0.9 | |
+| Thug | 0.85 | Quick feet |
+| Shieldman | 0.7 | |
+| Netter | 0.75 | |
+| Spearman | 0.6 | |
+| Brute | 0.4 | Heavy: hard to roll him, and he rolls badly |
+| Spectator | 0.1 to 0.3 | |
+
+Low aptitude shows as flailing: arm pinwheels (IK targets thrown wide), stumbles, falls. A fall is a forced slide toward the low side.
+
+### One decision first: which way does the stick roll the ball?
+
+Real log-rolling runs backwards from what you'd expect. On top of the ball, running toward the enemy pushes the top of the ball away from them, so the ball travels *away*. To roll toward someone, you run away from them on the spot.
+
+- **A. Physical:** the stick is where your feet run. Run away to roll in. It's honest and skill-based, and it's funny when a spectator gets it wrong.
+- **B. Intended:** the stick is where you want the ball to go, and the character runs the right way on the spot automatically. When you're not on top, the stick still walks you across the surface.
+- **Recommendation:** B for the player, with the footwork shown in the animation; AI fighters use the same. Spectators get A with low balance, which is where the comedy comes from.
+
+### Abductions (later; after footwork)
+
+- A net or lasso that ends near the stands can snag a spectator and drag them in on a spare raft, or onto the nearest raft.
+- They have low aptitude, no weapon, and panic: they try to stay on top and mostly can't.
+- Whether they count for anything (points, a distraction enemies may swing at) is open.
+- Needs: the crowd model to give up a body, a lasso (a hero tool? the netter's net?), and a flail animation.
+
+### A footwork gym (dev scene + tests)
+
+The same disturbances, side by side: identical rafts, one character on each (hero AI, each enemy type, a spectator), all hit by the same ball strike, raft shove and spin at once. It records like the duel.
+
+Tests:
+- A pro holds position on a ball spun at 1 rad/s; a spectator is carried off the top.
+- Jogging in place spins the ball and moves the raft the expected way and speed.
+- Drive scales the spin.
+- The duel tests still hold, with footwork replacing the paddle: closers close, keepers keep distance, and nobody goes in the water unprovoked.
+
+### Order
+
+1. Spin state, water coupling and riders carried by spin.
+2. Footwork and aptitude.
+3. The brain steers by footwork (`paddle()` goes).
+4. The gym and its tests.
+5. Flail animation.
+6. Abductions.
+
+Steps 1-4 replace how rafts move, so every movement test is rerun against them.
+
 ## Organisation
 
 ### Phase 1: "The swing feels good"
