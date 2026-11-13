@@ -1,0 +1,147 @@
+[
+ {
+  "name": "gladius",
+  "bone": "hand_r",
+  "tris": 556,
+  "bounds_m_blender": [
+   -0.022,
+   -0.049,
+   -0.108,
+   0.022,
+   0.049,
+   0.555
+  ],
+  "bytes": 1104352,
+  "materials": [
+   "wood",
+   "rope",
+   "bronze",
+   "blade"
+  ]
+ },
+ {
+  "name": "scutum",
+  "bone": "lowerarm_l",
+  "tris": 1002,
+  "bounds_m_blender": [
+   -0.309,
+   -0.07,
+   -0.471,
+   0.309,
+   0.104,
+   0.471
+  ],
+  "bytes": 1034596,
+  "materials": [
+   "wood",
+   "shield_face",
+   "bronze",
+   "leather"
+  ]
+ },
+ {
+  "name": "spear",
+  "bone": "hand_r",
+  "tris": 504,
+  "bounds_m_blender": [
+   -0.023,
+   -0.034,
+   -0.9,
+   0.023,
+   0.034,
+   1.73
+  ],
+  "bytes": 1554948,
+  "materials": [
+   "wood",
+   "leather",
+   "rope",
+   "bronze",
+   "iron",
+   "blade"
+  ]
+ },
+ {
+  "name": "hand_axe",
+  "bone": "hand_r",
+  "tris": 346,
+  "bounds_m_blender": [
+   -0.022,
+   -0.027,
+   -0.15,
+   0.022,
+   0.165,
+   0.48
+  ],
+  "bytes": 1261000,
+  "materials": [
+   "wood",
+   "leather",
+   "iron",
+   "rope",
+   "axehead"
+  ]
+ },
+ {
+  "name": "great_axe",
+  "bone": "hand_r",
+  "tris": 984,
+  "bounds_m_blender": [
+   -0.042,
+   -0.305,
+   -0.56,
+   0.042,
+   0.32,
+   1.24
+  ],
+  "bytes": 1602596,
+  "materials": [
+   "wood",
+   "leather",
+   "rope",
+   "iron",
+   "axehead",
+   "bronze"
+  ]
+ },
+ {
+  "name": "net",
+  "bone": "hand_l",
+  "tris": 964,
+  "bounds_m_blender": [
+   -0.204,
+   -0.184,
+   -0.444,
+   0.187,
+   0.166,
+   0.035
+  ],
+  "bytes": 864108,
+  "materials": [
+   "net",
+   "rope",
+   "lead"
+  ]
+ },
+ {
+  "name": "trident",
+  "bone": "hand_r",
+  "tris": 508,
+  "bounds_m_blender": [
+   -0.085,
+   -0.023,
+   -1.06,
+   0.085,
+   0.023,
+   1.4
+  ],
+  "bytes": 1202400,
+  "materials": [
+   "wood",
+   "leather",
+   "iron",
+   "bronze",
+   "blade"
+  ]
+ }
+]

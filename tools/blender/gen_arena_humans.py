@@ -1,7 +1,7 @@
-"""The arena cast (player, thug, netter, brute): MakeHuman bodies on the UE4-named `game_engine` rig with modelled
+"""The arena cast (player, thug, netter, brute, shieldman, spearman): MakeHuman bodies on the UE4-named `game_engine` rig with modelled
 hot-climate gladiator gear, as skinned .glb files.
 
-    blender --background --python gen_arena_humans.py [-- player thug ...]   build (all four by default)
+    blender --background --python gen_arena_humans.py [-- player thug ...]   build (all six by default)
     blender --background --python gen_arena_humans.py -- --preview           Workbench renders of the built .glb files
 
 Writes assets/characters/arena/<name>.glb and arena_report.json; previews go to logs/blender/arena/. Run from the
@@ -27,13 +27,14 @@ from mathutils.kdtree import KDTree
 ASSETS_DIR = os.path.abspath(os.environ.get("MH_SYSTEM_ASSETS", ".blender-ext/assets/system"))
 OUT_DIR = os.path.abspath("assets/characters/arena")
 PREVIEW_DIR = os.path.abspath("logs/blender/arena")
-CAST = ["player", "thug", "netter", "brute"]
+CAST = ["player", "thug", "netter", "brute", "shieldman", "spearman"]
 MARGIN = 0.035
 
 PALETTE = {
     "linen": "#E8DEC6", "linen_dirty": "#BFA982", "leather": "#8E5B32", "leather_dark": "#4E321D",
     "bronze": "#B5843C", "hair_dark": "#24180F", "hair_brown": "#4B3020", "eye": "#140E0A",
     "accent_player": "#D9A21E", "accent_thug": "#A3302A", "accent_netter": "#23858A", "accent_brute": "#5B3478",
+    "accent_shieldman": "#2F57A3", "accent_spearman": "#5E8A34",
 }
 
 TORSO = {"pelvis", "spine_01", "spine_02", "spine_03", "clavicle_l", "clavicle_r"}
@@ -410,9 +411,9 @@ def sandals(body, color, lacing=True):
                    tris=160 if lacing else 90, bands=ankle)
 
 
-def greaves(body, top=0.1, bottom=0.88):
+def greaves(body, top=0.1, bottom=0.88, sides=("l", "r")):
     s = body.scale
-    for side in ("l", "r"):
+    for side in sides:
         calf, thigh = "calf_" + side, "thigh_" + side
         front = Bands(body.lerp_bone(calf, 0.5), Vector((0, -1, 0)), [(-0.012 * s, 1.0)])
         bands = [body.along(calf, top, bottom), front]
@@ -611,6 +612,76 @@ def gear_brute(body):
     sandals(body, "leather_dark", lacing=False)
 
 
+def gear_shieldman(body):
+    s = body.scale
+    eyes(body)
+    loincloth(body, "linen")
+    skirt(body, "accent_shieldman", 0.36, offset=0.014)
+    belt_z = belt(body, "leather", 0.07, 0.034)
+    buckle(body, "bronze", belt_z, 0.055)
+    nipple_z = body.group_center("nipple").z
+    spine_y = body.bone("spine_02")[0].y
+    front = Bands((0, spine_y, 0), Vector((0, -1, 0)), [(-0.015 * s, 5.0)])
+    plate = [Bands.z(belt_z + 0.03 * s, nipple_z + 0.085 * s), front]
+    body.shell("cuirass", body.select(lambda i, c, n, d: d in TORSO, plate), 0.024, "bronze", tris=420, cover=True,
+               bands=plate)
+    body.shell("cuirass_skirt", body.select(lambda i, c, n, d: d in TORSO, [Bands.z(belt_z + 0.03 * s, belt_z + 0.075 * s)]),
+               0.032, "leather_dark", tris=140, bands=[Bands.z(belt_z + 0.03 * s, belt_z + 0.075 * s)])
+    brow = body.brow_z()
+    head_y = body.bone("head")[0].y
+    ear_z = body.group_center("ears").z
+    tilt = Bands((0, head_y, brow), Vector((0, 0.35, 1.0)), [(0.0, 5.0)])
+    helmet = body.select(lambda i, c, n, d: d in ("head", "neck_01"), [tilt])
+    body.shell("helmet", helmet, 0.022, "bronze", tris=300, cover=True, bands=[tilt])
+    nape = [Bands((0, head_y, 0), Vector((0, 1, 0)), [(0.015 * s, 5.0)]), Bands.z(ear_z - 0.09 * s, brow - 0.01 * s)]
+    body.shell("neck_guard", body.select(lambda i, c, n, d: d in ("head", "neck_01"), nape), 0.03, "bronze", tris=160,
+               cover=True, bands=nape)
+    inside = [body.faces[f][0] for f in helmet if tilt.contains(body.faces[f][0])]
+    top = max(c.z for c in inside)
+    center_y = sum((c.y for c in inside), 0.0) / len(inside)
+    body.primitive("crest", box(Vector((0, center_y, top + 0.04 * s)), (0.022 * s, 0.2 * s, 0.1 * s)),
+                   "accent_shieldman", bone="head")
+    manica(body, "r", "leather_dark", hand_color="leather", pad_stripes=4)
+    shoulder_guard(body, "l", offset=0.02, reach=0.4, inner=0.07)
+    arm_wraps(body, "l", "leather_dark", start=0.1, count=4)
+    greaves(body, top=0.05, bottom=0.9, sides=("l",))
+    sandals(body, "leather_dark", lacing=True)
+
+
+def gear_spearman(body):
+    s = body.scale
+    eyes(body)
+    cropped_hair(body, "hair_dark")
+    loincloth(body, "linen_dirty")
+    skirt(body, "accent_spearman", 0.30, offset=0.012)
+    thigh_z = body.lerp_bone("thigh_l", 0.05).z
+    clavicle_z = body.lerp_bone("clavicle_l", 0.5).z
+    tunic = [Bands.z(thigh_z, clavicle_z + 0.012 * s)]
+    body.shell("tunic", body.select(lambda i, c, n, d: d in TORSO, tunic), 0.010, "accent_spearman", tris=420,
+               cover=True, bands=tunic)
+    belt_z = belt(body, "leather", 0.05, 0.022)
+    buckle(body, "bronze", belt_z, 0.04)
+    shoulder_l = body.lerp_bone("clavicle_l", 0.7) + Vector((0, 0, 0.045 * s))
+    hip_r = Vector((body.bone("thigh_r")[0].x * 0.85, 0, belt_z))
+    strap(body, "baldric", shoulder_l, hip_r, 0.04, TORSO, 0.017, "leather_dark", tris=240)
+    brow = body.brow_z()
+    head_y = body.bone("head")[0].y
+    tilt = Bands((0, head_y, brow + 0.012 * s), Vector((0, 0.25, 1.0)), [(0.0, 5.0)])
+    cap = body.select(lambda i, c, n, d: d in ("head", "neck_01"), [tilt])
+    body.shell("pilos", cap, 0.02, "bronze", tris=240, cover=True, bands=[tilt])
+    inside = [body.faces[f][0] for f in cap if tilt.contains(body.faces[f][0])]
+    top = max(c.z for c in inside)
+    center_y = sum((c.y for c in inside), 0.0) / len(inside)
+    body.primitive("pilos_peak", cylinder(Vector((0, center_y, top + 0.02 * s)), 0.07 * s, 0.07 * s, segments=10,
+                                          radius_top=0.012 * s), "bronze", bone="head")
+    body.primitive("pilos_band", cylinder(Vector((0, center_y, brow + 0.03 * s)), 0.098 * s, 0.014 * s, segments=14),
+                   "accent_spearman", bone="head")
+    arm_wraps(body, "l", "leather_dark", start=0.25, count=5)
+    arm_wraps(body, "r", "leather_dark", start=0.25, count=5)
+    greaves(body, top=0.1, bottom=0.88)
+    sandals(body, "leather", lacing=False)
+
+
 CHARACTERS = {
     "player": {
         "height_m": 1.82, "skin": "#C08A62", "body_tris": 2400, "gear": gear_player,
@@ -627,6 +698,14 @@ CHARACTERS = {
     "brute": {
         "height_m": 1.9, "skin": "#7C4E34", "body_tris": 2300, "gear": gear_brute,
         "macro": {"gender": 1.0, "age": 0.6, "muscle": 0.75, "weight": 1.0, "proportions": 0.3, "height": 0.9},
+    },
+    "shieldman": {
+        "height_m": 1.72, "skin": "#B07650", "body_tris": 2300, "gear": gear_shieldman,
+        "macro": {"gender": 1.0, "age": 0.5, "muscle": 0.8, "weight": 0.7, "proportions": 0.3, "height": 0.35},
+    },
+    "spearman": {
+        "height_m": 1.84, "skin": "#C99572", "body_tris": 2300, "gear": gear_spearman,
+        "macro": {"gender": 1.0, "age": 0.35, "muscle": 0.45, "weight": 0.2, "proportions": 0.7, "height": 0.8},
     },
 }
 
@@ -783,7 +862,7 @@ def preview(only):
         if only and label not in only:
             continue
         import_cast(1.05, turn, posed)
-        render(os.path.join(PREVIEW_DIR, label + ".png"), Vector((0, -8, 0.95)), (math.radians(90), 0, 0), 4.6)
+        render(os.path.join(PREVIEW_DIR, label + ".png"), Vector((0, -8, 0.95)), (math.radians(90), 0, 0), 1.15 * len(built_cast()))
     cast = built_cast()
     for index, name in enumerate(cast):
         if only and name not in only:
