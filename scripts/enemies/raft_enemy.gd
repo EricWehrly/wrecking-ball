@@ -37,10 +37,10 @@ func react_to_ball(ball: Vector3) -> bool:
 	return true
 
 
-## Footing: the edge it holds is never lower on its raft than `HOLD_UP` (the vertical part of the
-## radial up there), and below `FOOTING_UP` it drops everything and climbs back toward the top.
-const HOLD_UP := 0.6
-const FOOTING_UP := 0.4
+## Footing: the point it fights from is no lower on its raft than its archetype's `hold_up` (the
+## vertical part of the radial up there); below `footing_up()` it climbs back toward the top.
+const FOOTING_MARGIN := 0.2
+const LOWEST_FOOTING := 0.25
 ## Share of a blow's impulse that shoves the raft it lands on.
 const RAFT_SHOVE_SHARE := 0.3
 ## Enemies dodge shorter than the hero (their rafts are small) and judge each incoming ball once.
@@ -49,6 +49,8 @@ const BALL_REACTION_COOLDOWN := 1.0
 ## How close to its held point it stands before it stops stepping (m); the roll keeps nudging it off.
 const EDGE_TOLERANCE := 0.12
 const NET_SPEED := 13.0
+## Share of a blocked strike that still shoves the shield-bearer.
+const BLOCKED_SHOVE_SHARE := 0.3
 
 enum State { HOLD, ADVANCE, WINDUP, RECOVER, OUT }
 
@@ -56,6 +58,10 @@ var archetype: EnemyArchetype
 var home_raft: RaftFrame
 var target: RaftWalker
 var state := State.HOLD
+## Last tick's steering of its raft: 1 toward its opponent, -1 away, 0 neither.
+var paddling := 0
+## Wind-ups carried through to a strike (landed, blocked or missed).
+var strikes_thrown := 0
 
 var _timer := 0.0
 var _strike_hold := 0.0
@@ -85,6 +91,8 @@ func _ready() -> void:
 	dodge_speed = ENEMY_DODGE_SPEED
 	_net_cooldown = archetype.net_cooldown * 0.5
 	EventBus.subscribe(WaterTouched, _on_water_touched)
+	if archetype.block_arc_degrees > 0.0:
+		guard = ShieldGuard.new(self, archetype.block_arc_degrees)
 	_build_body()
 
 
@@ -94,6 +102,10 @@ func _exit_tree() -> void:
 
 func is_out() -> bool:
 	return state == State.OUT
+
+
+func is_in_bout() -> bool:
+	return not is_out()
 
 
 func mass() -> float:
@@ -113,11 +125,15 @@ func body_segment() -> PackedVector3Array:
 	return PackedVector3Array([global_position + up() * archetype.body_radius, global_position + up() * (archetype.body_height - archetype.body_radius)])
 
 
+func footing_up() -> float:
+	return maxf(archetype.hold_up - FOOTING_MARGIN, LOWEST_FOOTING)
+
+
 func push(velocity_change: Vector3) -> void:
 	if is_out():
 		return
 	super.push(velocity_change)
-	if state == State.WINDUP:
+	if state == State.WINDUP and velocity_change.length() >= archetype.poise:
 		state = State.RECOVER
 		_timer = archetype.recover_seconds * 0.5
 
@@ -137,11 +153,12 @@ func think(delta: float) -> void:
 	if airborne:
 		walk(Vector3.ZERO, delta)
 		return
-	if target == null or not is_instance_valid(target):
+	if target == null or not is_instance_valid(target) or not target.is_in_bout():
 		walk(Vector3.ZERO, delta)
 		return
 	_keep_apart()
-	if up().y < FOOTING_UP and raft == home_raft:
+	_steer_raft(delta)
+	if up().y < footing_up() and raft == home_raft:
 		step_toward_facing(raft.center() + Vector3.UP * raft.radius, target.global_position, 1.0, delta)
 		return
 	match state:
@@ -173,7 +190,6 @@ func _advance(delta: float) -> void:
 		state = State.ADVANCE
 		walk_toward(target.global_position, 1.0, delta)
 		return
-	_steer_raft(delta)
 	var edge := held_edge()
 	var off_by := global_position.distance_to(edge)
 	if off_by > EDGE_TOLERANCE:
@@ -183,36 +199,40 @@ func _advance(delta: float) -> void:
 	face_toward(target.global_position, delta)
 
 
-## The point on its raft it fights from: toward the hero, but no lower than `HOLD_UP`.
+## The point on its raft it fights from: toward its opponent, but no lower than `hold_up`.
 func held_edge() -> Vector3:
 	var toward := (target.global_position - raft.center()).normalized()
-	if toward.y < HOLD_UP:
+	var hold := archetype.hold_up
+	if toward.y < hold:
 		var flat := Vector3(toward.x, 0.0, toward.z)
 		flat = flat.normalized() if flat.length_squared() > 1e-6 else Vector3.FORWARD
-		toward = flat * sqrt(1.0 - HOLD_UP * HOLD_UP) + Vector3.UP * HOLD_UP
+		toward = flat * sqrt(1.0 - hold * hold) + Vector3.UP * hold
 	return raft.center() + toward * (raft.radius + height)
 
 
 ## Steers its own raft toward the hero's until the gap between the shells is `engage_gap`.
 func _steer_raft(delta: float) -> void:
+	paddling = 0
 	if raft != home_raft or target.raft == null or target.raft == raft:
 		return
 	var offset := target.raft.center() - raft.center()
 	offset.y = 0.0
 	var gap := offset.length() - raft.radius - target.raft.radius
 	if gap > archetype.engage_gap:
+		paddling = 1
 		raft.paddle(offset, archetype.raft_acceleration, archetype.raft_speed, delta)
-	elif gap < archetype.engage_gap * 0.5:
-		raft.paddle(-offset, archetype.raft_acceleration * 0.5, archetype.raft_speed * 0.5, delta)
+	elif gap < archetype.engage_gap * 0.8:
+		paddling = -1
+		raft.paddle(-offset, archetype.raft_acceleration, archetype.raft_speed, delta)
 
 
-## Bodies don't overlap: step back out of the hero and other fighters on the same raft.
+## Bodies don't overlap: step back out of any fighter it touches, on its raft or across the gap.
 func _keep_apart() -> void:
 	var others: Array[Node] = get_tree().get_nodes_in_group(GROUP)
 	others.append(target)
 	for node in others:
 		var other := node as RaftWalker
-		if other == null or other == self or other.raft != raft or other.airborne:
+		if other == null or other == self or other.airborne or not other.is_in_bout():
 			continue
 		var apart := RaftFrame.tangent(global_position - other.global_position, up())
 		var overlap := body_radius() + other.body_radius() - global_position.distance_to(other.global_position)
@@ -234,6 +254,7 @@ func _throw_net() -> void:
 
 
 func _strike() -> void:
+	strikes_thrown += 1
 	state = State.RECOVER
 	_timer = archetype.recover_seconds
 	_strike_hold = STRIKE_HOLD_SECONDS
@@ -245,6 +266,11 @@ func _strike() -> void:
 		if away == Vector3.ZERO:
 			away = facing()
 		var defence := target.defend_against(self)
+		if defence == StrikeGuard.Defence.BLOCK:
+			target.push(away * archetype.shove * BLOCKED_SHOVE_SHARE / target.mass())
+			push(-RaftFrame.tangent(to_target, up()) * 2.0 / mass())
+			EventBus.emit(StrikeDeflected.new(self, target, defence, (global_position + target.global_position) * 0.5 + up() * 1.2))
+			return
 		if defence != StrikeGuard.Defence.NONE:
 			var knocked := 7.0 if defence == StrikeGuard.Defence.PARRY else 4.0
 			push(-RaftFrame.tangent(to_target, up()) * knocked / mass())

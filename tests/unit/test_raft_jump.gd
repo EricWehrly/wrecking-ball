@@ -159,3 +159,9 @@ func test_a_blow_frees_locked_heels() -> void:
 	_walker.push(Vector3(6.0, 0.0, 0.0))
 	assert_false(_walker.heels_locked())
 	assert_gt(_walker.stagger(), 0.9, "shoved like anyone else")
+
+
+func test_a_walker_turns_right_round_when_asked_to_face_behind() -> void:
+	_walker.set_camera_basis(RaftFrame.upright_basis(Vector3.UP, Vector3.BACK))
+	_run(Vector3.ZERO, 1.0)
+	assert_gt(_walker.facing().dot(Vector3.BACK), 0.99, "a full 180 degree turn")

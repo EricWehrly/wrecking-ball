@@ -71,12 +71,19 @@ func test_an_enemy_on_your_raft_closes_in_and_shoves_you() -> void:
 	assert_eq((_of(FighterStruck)[0] as FighterStruck).target, _hero)
 
 
+func _think_until_winding_up(enemy: RaftEnemy) -> void:
+	for step in 240:
+		if enemy.state == RaftEnemy.State.WINDUP:
+			return
+		enemy.think(DELTA)
+
+
 func test_a_shove_interrupts_a_wind_up() -> void:
 	var enemy := _enemy(&"brute", _hero_raft, Vector3(0.0, 1.0, -0.25))
-	_think(enemy, 0.1)
+	_think_until_winding_up(enemy)
 	assert_eq(enemy.state, RaftEnemy.State.WINDUP)
-	enemy.push(Vector3(3.0, 0.0, 0.0))
-	assert_eq(enemy.state, RaftEnemy.State.RECOVER)
+	enemy.push(Vector3(8.0, 0.0, 0.0))
+	assert_eq(enemy.state, RaftEnemy.State.RECOVER, "a heavy shove breaks even the brute's wind-up")
 	_think(enemy, 0.3)
 	assert_eq(_of(FighterStruck).size(), 0, "the blow never landed")
 
@@ -282,15 +289,29 @@ func test_an_enemy_never_aims_for_the_waterline() -> void:
 	for step in 360:
 		enemy.think(DELTA)
 		lowest_up = minf(lowest_up, enemy.up().y)
-	assert_gt(lowest_up, RaftEnemy.HOLD_UP - 0.1, "holds the upper shoulder of his raft (lowest up.y %.2f)" % lowest_up)
+	assert_gt(lowest_up, enemy.archetype.hold_up - 0.1, "holds the upper shoulder of his raft (lowest up.y %.2f)" % lowest_up)
 
 
 func test_an_enemy_knocked_low_climbs_back_up() -> void:
 	var enemy_raft := _raft(Vector3(0.0, 0.0, -12.0), 3.2)
 	enemy_raft.float_at(enemy_raft.center())
 	var enemy := _enemy(&"brute", enemy_raft, Vector3(1.0, 0.25, 0.0))
-	assert_lt(enemy.up().y, RaftEnemy.FOOTING_UP)
+	assert_lt(enemy.up().y, enemy.footing_up())
 	for step in 240:
 		enemy.think(DELTA)
 	assert_false(enemy.is_out())
-	assert_gt(enemy.up().y, RaftEnemy.FOOTING_UP, "back up out of danger")
+	assert_gt(enemy.up().y, enemy.footing_up(), "back up out of danger")
+
+
+func test_poise_lets_a_heavy_wind_up_ride_out_a_light_jab() -> void:
+	var brute := _enemy(&"brute", _hero_raft, Vector3(0.0, 1.0, -0.25))
+	var thug := _enemy(&"thug", _hero_raft, Vector3(0.25, 1.0, 0.0))
+	_think_until_winding_up(brute)
+	_think_until_winding_up(thug)
+	assert_eq(brute.state, RaftEnemy.State.WINDUP)
+	assert_eq(thug.state, RaftEnemy.State.WINDUP)
+	var jab := Vector3.RIGHT * 3.0
+	brute.push(jab)
+	thug.push(jab)
+	assert_eq(brute.state, RaftEnemy.State.WINDUP, "the brute's poise holds")
+	assert_eq(thug.state, RaftEnemy.State.RECOVER, "the thug's wind-up breaks")

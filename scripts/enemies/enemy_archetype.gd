@@ -26,6 +26,11 @@ enum Weapon { SWORD_AND_SHIELD, SPEAR, HAND_AXES, NET_AND_TRIDENT, GREAT_AXE }
 @export var engage_gap := 0.4
 @export var raft_speed := 1.6
 @export var raft_acceleration := 1.2
+## How low on its raft it stands to fight (the vertical part of the radial up there): closers stand
+## low, near the gap, so short weapons reach; keepers stand high. It climbs back below this minus 0.2.
+@export var hold_up := 0.6
+## A blow smaller than this (velocity change after mass, m/s) doesn't break its wind-up.
+@export var poise := 2.0
 ## Frontal arc a shield covers (degrees, 0 = no shield) and the share of a blocked hit that still shoves.
 @export var block_arc_degrees := 0.0
 @export var block_share := 0.3

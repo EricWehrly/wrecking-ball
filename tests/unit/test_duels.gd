@@ -1,0 +1,81 @@
+extends GutTest
+## Enemies fighting each other on their own rafts (`Duel`, stepped by hand), and what each pairing
+## should show. Every pairing: both keep facing each other, nobody goes in the water without being
+## hit, blows land only within reach, and both fighters act. Then by type: closers paddle in,
+## keepers back off when crowded, two keepers hold a wide gap, two closers fight up close, the
+## spear lands first against a short weapon, the shield turns the spear, and raft speed decides
+## who sets the distance (a faster closer catches a keeper, a faster keeper holds a slow closer off).
+##
+## Watch any of these: `etk godot --path . res://scenes/dev/duel.tscn -- --duel=shieldman,spearman`.
+
+const SECONDS := 20.0
+const KINDS: Array[StringName] = [&"shieldman", &"spearman", &"thug", &"netter", &"brute"]
+const CLOSERS: Array[StringName] = [&"shieldman", &"thug", &"brute"]
+
+
+## Runs a duel and frees it at once, so its rafts and fighters can't bump into the next one.
+func _duel(left: StringName, right: StringName, seconds: float = SECONDS) -> DuelLog:
+	var duel := Duel.between(left, right)
+	add_child(duel)
+	duel.run(seconds)
+	var log := duel.log
+	remove_child(duel)
+	duel.free()
+	return log
+
+
+func _name(log: DuelLog, side: int) -> String:
+	return String(log.ids[side])
+
+
+func test_every_pairing_fights_properly() -> void:
+	for i in KINDS.size():
+		for j in range(i + 1, KINDS.size()):
+			var log := _duel(KINDS[i], KINDS[j])
+			var pairing := "%s vs %s" % [KINDS[i], KINDS[j]]
+			for side in 2:
+				assert_gt(log.facing_share(side), 0.85, "%s: %s faced the other %.0f%%" % [pairing, _name(log, side), log.facing_share(side) * 100.0])
+				if log.out_at[side] >= 0.0:
+					assert_true(log.hit_before_out[side], "%s: %s went in the water unprovoked" % [pairing, _name(log, side)])
+
+			assert_gt(log.thrown[0] + log.thrown[1] + log.nets[0] + log.nets[1], 0, "%s: a stalemate, nobody struck or cast" % pairing)
+			for blow in log.blow_distances.size():
+				assert_lt(log.blow_distances[blow], log.blow_reaches[blow] * 1.25, "%s: a blow landed from %.2f m with a %.1f m reach" % [pairing, log.blow_distances[blow], log.blow_reaches[blow]])
+	
+
+func test_closers_keep_pressing_and_keepers_back_off() -> void:
+	for closer in CLOSERS:
+		var log := _duel(closer, &"spearman")
+		assert_gt(log.closing_share(0), 0.8, "%s paddled in when far (%.0f%%)" % [closer, log.closing_share(0) * 100.0])
+		if log.crowded_ticks[1] > 30:
+			assert_gt(log.backing_share(1), 0.8, "the spearman backed off when %s crowded him (%.0f%%)" % [closer, log.backing_share(1) * 100.0])
+
+
+func test_raft_speed_decides_who_sets_the_distance() -> void:
+	var caught := _duel(&"shieldman", &"spearman")
+	assert_lt(caught.median_gap(), EnemyArchetypes.spearman().engage_gap * 0.8, "the faster shieldman closes on the spear (median gap %.2f m)" % caught.median_gap())
+	var held_off := _duel(&"netter", &"brute")
+	assert_gt(held_off.median_gap(), EnemyArchetypes.brute().engage_gap + 1.0, "the faster netter keeps the slow brute off (median gap %.2f m)" % held_off.median_gap())
+	assert_gt(held_off.closing_share(1), 0.8, "though the brute keeps pressing (%.0f%%)" % (held_off.closing_share(1) * 100.0))
+	assert_gt(held_off.nets[0], 0, "and the netter nets him from range")
+
+
+func test_two_keepers_hold_a_wide_gap_and_two_closers_fight_close() -> void:
+	var keepers := _duel(&"spearman", &"spearman")
+	assert_gt(keepers.median_gap(), 0.9, "two spears stay apart (median gap %.2f m)" % keepers.median_gap())
+	var closers := _duel(&"thug", &"brute")
+	assert_lt(closers.median_gap(), 0.5, "axes meet (median gap %.2f m)" % closers.median_gap())
+
+
+func test_the_spear_lands_first_against_short_weapons() -> void:
+	for short in [&"thug", &"brute"]:
+		var log := _duel(&"spearman", short)
+		assert_gt(log.first_blow[0], 0.0, "the spear landed against %s" % short)
+		if log.first_blow[1] >= 0.0:
+			assert_lt(log.first_blow[0], log.first_blow[1], "before %s did" % short)
+
+
+func test_the_shield_turns_the_spear() -> void:
+	var log := _duel(&"shieldman", &"spearman")
+	assert_gt(log.blocked[0], 0, "the shield turned the spear (%d times)" % log.blocked[0])
+	assert_gt(log.blocked[0], log.landed[1], "more often than the spear got through")

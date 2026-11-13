@@ -52,7 +52,13 @@ func _on_wound_taken(event: WoundTaken) -> void:
 
 
 func _on_strike_deflected(event: StrikeDeflected) -> void:
-	toast("Parried!" if event.defence == StrikeGuard.Defence.PARRY else "Turned by the whirl")
+	match event.defence:
+		StrikeGuard.Defence.PARRY:
+			toast("Parried!")
+		StrikeGuard.Defence.WHIRL:
+			toast("Turned by the whirl")
+		StrikeGuard.Defence.BLOCK:
+			toast("Blocked")
 
 
 func _on_bout_ended(event: BoutEnded) -> void:

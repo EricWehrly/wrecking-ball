@@ -54,7 +54,7 @@ func test_enemies_keep_their_footing_against_an_idle_hero() -> void:
 			if is_instance_valid(enemy) and not enemy.is_out() and not enemy.airborne:
 				lowest_up = minf(lowest_up, enemy.up().y)
 	assert_eq(_outs.size(), 0, "nobody walked into the water")
-	assert_gt(lowest_up, RaftEnemy.FOOTING_UP, "and nobody slid down toward the waterline (lowest up.y %.2f)" % lowest_up)
+	assert_gt(lowest_up, RaftEnemy.LOWEST_FOOTING, "and nobody slid down toward the waterline (lowest up.y %.2f)" % lowest_up)
 
 
 func test_the_swing_demo_knocks_enemies_off_only_by_hitting_them() -> void:
@@ -69,10 +69,12 @@ func test_the_swing_demo_knocks_enemies_off_only_by_hitting_them() -> void:
 				_last_state[enemy.name] = "up.y %.2f, raft speed %.2f" % [enemy.up().y, enemy.home_raft.velocity.length()]
 	EventBus.unsubscribe(BallHitFighter, _on_ball_hit)
 	RaftSandbox.args_override = PackedStringArray()
+	var unprovoked: Array[String] = []
 	for out in _outs:
-		var name := (out.enemy as Node).name
-		gut.p("%s out; hit by the ball: %s; last: %s" % [name, _hit_names.has(name), _last_state.get(name, "")])
-		assert_true(_hit_names.has(name), "%s went in without being hit" % name)
+		var name := String((out.enemy as Node).name)
+		if not _hit_names.has(name):
+			unprovoked.append("%s (last: %s)" % [name, _last_state.get(name, "")])
+	assert_eq(unprovoked, [] as Array[String], "went in the water without being hit by the ball")
 
 
 var _hit_names := {}

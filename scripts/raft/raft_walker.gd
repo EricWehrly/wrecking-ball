@@ -118,6 +118,11 @@ func turn_with_raft(roll: Basis) -> void:
 	global_basis = RaftFrame.upright_basis(up(), _facing)
 
 
+## Still fighting (an enemy that went in the water is not).
+func is_in_bout() -> bool:
+	return true
+
+
 ## Relative to the hero's (1); a blow's velocity change is divided by it.
 func mass() -> float:
 	return 1.0
@@ -390,10 +395,13 @@ func _touch_water() -> void:
 func _turn_toward_camera(delta: float) -> void:
 	var new_up := up()
 	var camera_forward := RaftFrame.tangent(-_camera_basis.z, new_up)
-	if camera_forward != Vector3.ZERO:
-		_facing = RaftFrame.tangent(_facing.lerp(camera_forward, clampf(face_rate * delta, 0.0, 1.0)), new_up)
-	else:
-		_facing = RaftFrame.tangent(_facing, new_up)
+	_facing = RaftFrame.tangent(_facing, new_up)
+	if camera_forward != Vector3.ZERO and _facing != Vector3.ZERO:
+		var angle := _facing.signed_angle_to(camera_forward, new_up)
+		var step := angle * clampf(face_rate * delta, 0.0, 1.0)
+		if absf(angle) > PI * 0.9:
+			step = signf(angle if angle != 0.0 else 1.0) * maxf(absf(step), face_rate * delta)
+		_facing = _facing.rotated(new_up, step)
 	if _facing == Vector3.ZERO:
 		_facing = RaftFrame.tangent(Vector3.FORWARD, new_up)
 	global_basis = RaftFrame.upright_basis(new_up, _facing)

@@ -69,7 +69,7 @@ func _press_in(id: StringName, start_gap: float) -> Vector2:
 func test_every_archetype_keeps_its_footing_pressed_against_the_hero() -> void:
 	for archetype in EnemyArchetypes.all():
 		var result := _press_in(archetype.id, 3.0)
-		assert_gt(result.x, RaftEnemy.HOLD_UP - 0.15, "%s stayed up on his raft (lowest up.y %.2f)" % [archetype.id, result.x])
+		assert_gt(result.x, archetype.hold_up - RaftEnemy.FOOTING_MARGIN - 0.05, "%s stayed up on his raft (lowest up.y %.2f)" % [archetype.id, result.x])
 		assert_gt(result.y, 0.8, "%s kept looking at the hero (%.0f%% of the time)" % [archetype.id, result.y * 100.0])
 	assert_eq(_outs, 0)
 
@@ -83,3 +83,53 @@ func test_the_sandbox_rafts_are_all_the_same_size() -> void:
 	for node in get_tree().get_nodes_in_group(RaftFrame.GROUP):
 		sizes[(node as RaftFrame).radius] = true
 	assert_eq(sizes.keys(), [RADIUS], "one size for now")
+
+
+## Blows a shieldman lands in `seconds` on a hero standing at `hero_direction` on her raft (a
+## same-size raft 0.3 m off). Everything is freed before returning, so calls don't share a scene.
+func _blows_on_hero_at(hero_direction: Vector3, seconds: float) -> int:
+	var stage := Node3D.new()
+	add_child(stage)
+	var hero_raft := _staged_raft(stage, Vector3.ZERO)
+	var hero := RaftWalker.new()
+	stage.add_child(hero)
+	hero.place_on(hero_raft, hero_direction, Vector3.RIGHT)
+	var enemy_raft := _staged_raft(stage, Vector3(RADIUS * 2.0 + 0.3, 0.0, 0.0))
+	var enemy := RaftEnemy.new()
+	enemy.setup(EnemyArchetypes.shieldman(), enemy_raft, hero, 5)
+	stage.add_child(enemy)
+	enemy.set_physics_process(false)
+	enemy.place_on(enemy_raft, Vector3.UP, Vector3.LEFT)
+	_blows = 0
+	EventBus.subscribe(FighterStruck, _on_struck)
+	for step in int(seconds / DELTA):
+		enemy.think(DELTA)
+		hero.place_on(hero_raft, hero_direction, Vector3.RIGHT)
+	EventBus.unsubscribe(FighterStruck, _on_struck)
+	remove_child(stage)
+	stage.free()
+	return _blows
+
+
+func _staged_raft(stage: Node3D, at: Vector3) -> RaftFrame:
+	var raft := RaftFrame.new()
+	raft.radius = RADIUS
+	stage.add_child(raft)
+	raft.set_physics_process(false)
+	raft.float_at(at)
+	return raft
+
+
+var _blows := 0
+
+
+func _on_struck(_event: FighterStruck) -> void:
+	_blows += 1
+
+
+## Answers "are you only safe in the middle?": on the top, yes; a short weapon reaches you once
+## you're about two thirds of the way down your shoulder toward him.
+func test_the_top_of_your_raft_is_out_of_reach_but_its_low_shoulder_is_not() -> void:
+	assert_eq(_blows_on_hero_at(Vector3.UP, 6.0), 0, "standing on top, a shieldman can't reach you")
+	assert_eq(_blows_on_hero_at(Vector3(0.6, 0.8, 0.0), 6.0), 0, "nor a little way down")
+	assert_gt(_blows_on_hero_at(Vector3(0.87, 0.5, 0.0), 6.0), 0, "two thirds of the way down toward him, he can")
