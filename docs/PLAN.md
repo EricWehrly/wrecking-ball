@@ -121,7 +121,7 @@ Each one: their own raft, a state machine (hold raft, close distance, leap, mele
 - **Brain:** HOLD → ADVANCE (to the point on their raft nearest you, or straight at you on yours) → WIND-UP → STRIKE (a shove, plus a `WeaponHitRaft` event when the blow lands on a raft, for force-based raft damage) → RECOVER. LEAP when your raft is within their leap range and they're the boarding kind. OUT when they touch the water.
 - **The ball hits fighters:** `BallHits` tests the wrecking ball against each fighter's body capsule; the shove is the ball's velocity times ball mass over fighter mass. Shields turn frontal hits into small shoves.
 - **Bouts:** a `Bout` node ends the bout: won when every enemy is out, lost when you touch the water. The room flow (gates, adaptive next room) comes in item 5; the sandbox just restarts.
-- **Fouls and flourishes** are events only for now (`RaftFoul`: you landed on a live enemy's raft; `Flourish`: your ball hit an enemy while you were airborne after leaving your raft and before touching theirs). Scoring comes later.
+- **Flourishes** are an event only for now (your ball hit an enemy while you were airborne after leaving your raft and before touching theirs). Scoring comes later. (Fouls for boarding were dropped 2026-11-13, see Round 5.)
 - **Netter:** the net is a thrown sphere; a hit tangles you (slower walk, the spin spools down) for a couple of seconds.
 - **Stand-ins until the new models land:** the shieldman uses the thug model and the spearman the netter model. The props start as Godot primitives (gladius, scutum, spear, hand axes, great axe, net and trident), and attacks are tweened prop swings with a body lunge. Blender props, the two new MakeHuman models and IK grips come next.
 - The bog-era `Enemy`, `EnemyDef` and wave spawner (health-based) are removed.
@@ -379,6 +379,51 @@ Tests:
 6. Abductions.
 
 Steps 1-4 replace how rafts move, so every movement test is rerun against them.
+
+## Round 5: fighting the fighter or his ball (from you, 2026-11-13)
+
+Combat becomes two fights at once: the enemy, and the ball he stands on.
+
+### First: the sword gets inside the spear's guard (building now)
+
+The sword's edge against the spear is closing inside its guard: going round left or right and getting in close, where a spear is clumsy.
+- **The spear is weak inside its guard:** a thrust at someone closer than about a third of its reach lands with a fraction of the force. A spear crowded on his own ball backs off to get his range back.
+- **Closers flank and board:** a closer that's out-reached waits for the spear's recovery, or for him to look away, then leaps onto the spear's ball beside him, to his left or right rather than straight down the thrust line.
+- **Defender's home advantage (AI):** when his ball is boarded, a fighter is sharper for a few seconds: faster wind-ups, sure strikes, quicker to turn.
+- **Tests:** a sword beats a spear that keeps missing (pending until now); a sword boards a spear and lands blows inside his guard; the spear backs off when crowded on his own ball.
+
+### The "can't leave your own ball" rule is dropped
+
+Landing on someone's ball is no longer a foul (`RaftFoul` goes). In its place:
+1. **Something to protect on your ball (opt-in):** a flag (CTF), a cosmetic, or something you must clear to unlock. It's a difficulty modifier you choose.
+2. **Home advantage:** a fighter controls his own ball better than invaders do, and is sharpest in the moments around a boarding.
+   - **The hero:** when her ball is boarded, the world slows for a moment while she keeps full speed.
+   - **AI fighters:** a short boost (above).
+
+### Balls as weapons
+
+- **Armed balls:** sections of a ball can be spikes, pikes or blades. Rolled round, they spin through where the rider isn't standing.
+  - They're good against leaping invaders and against fighters in reach.
+  - Above all they're for hitting other balls.
+  - The spikes that showed up on the underside are the seed of this.
+- **Tethers:** chain one ball to another and drag it, steer it, or pull it into your spikes. Our balls already carry loose chain ends.
+- **Several climbers on one ball:** every rider's footwork moves it (they add up or fight each other).
+- **On or off the ball (the Ctrl / left stick click toggle):** each character chooses to be rolling the ball or walking across it. While walking across it ("off"), others take control of it more easily and you're easier to stagger.
+
+### World traps
+
+- Spikes on some of the walls.
+- Log traps that swing down: pendulums or one-shots. Logs are also something to climb or cross, and they roll under force the way the balls do.
+- Big shiny axe blades.
+
+### Order after the sword work (needs your sign-off)
+
+1. Several climbers per ball, and the on/off-ball control rules.
+2. Armed balls (spike sections).
+3. The hero's slow-motion on being boarded.
+4. Protect-something objectives.
+5. Tethers.
+6. World traps: swinging logs first.
 
 ## Organisation
 

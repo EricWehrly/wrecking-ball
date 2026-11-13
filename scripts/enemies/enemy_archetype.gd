@@ -39,6 +39,11 @@ enum Weapon { SWORD_AND_SHIELD, SPEAR, HAND_AXES, NET_AND_TRIDENT, GREAT_AXE }
 @export var defence_skill := 0.15
 ## Chance (0 to 1) a strike that's in reach actually lands; the rest whiff.
 @export var accuracy := 0.85
+## Boards an opponent's ball when out-reached and he's open, from within `leap_range` (m) of it.
+@export var boards := false
+@export var leap_range := 2.5
+## A thrusting weapon: clumsy inside its guard (close in, it lands only a fraction of its force).
+@export var weak_inside_guard := false
 ## A thrown net: range (0 = none), seconds of tangle, walk factor while tangled, seconds between casts.
 @export var net_range := 0.0
 @export var net_seconds := 2.0

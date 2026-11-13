@@ -10,6 +10,8 @@ var fighters: Array[RaftEnemy] = []
 ## Kept after the fighters are gone (`stop`): archetype ids and strikes thrown.
 var ids: Array[StringName] = [&"", &""]
 var thrown: Array[int] = [0, 0]
+## Times each fighter boarded the other's ball.
+var boardings: Array[int] = [0, 0]
 var landed: Array[int] = [0, 0]
 var blocked: Array[int] = [0, 0]
 var wounds: Array[int] = [0, 0]
@@ -44,6 +46,7 @@ func _init(p_fighters: Array[RaftEnemy]) -> void:
 	EventBus.subscribe(NetTangled, _on_net)
 	EventBus.subscribe(EnemyOut, _on_out)
 	EventBus.subscribe(RaftShaken, _on_shaken)
+	EventBus.subscribe(RaftLanded, _on_landed)
 
 
 ## Unsubscribes and keeps what's needed once the fighters are freed.
@@ -58,6 +61,7 @@ func stop() -> void:
 	EventBus.unsubscribe(NetTangled, _on_net)
 	EventBus.unsubscribe(EnemyOut, _on_out)
 	EventBus.unsubscribe(RaftShaken, _on_shaken)
+	EventBus.unsubscribe(RaftLanded, _on_landed)
 
 
 func any_out() -> bool:
@@ -97,7 +101,7 @@ func sample(now: float, rafts: Array[RaftFrame]) -> void:
 	gaps.append(gap)
 	for side in 2:
 		var steerer := fighters[side]
-		if is_instance_valid(steerer) and not steerer.is_out() and not steerer.airborne and steerer.up().y >= steerer.footing_up() and steerer.feet_free_to_jog(gap):
+		if is_instance_valid(steerer) and not steerer.is_out() and not steerer.airborne and steerer.raft == steerer.home_raft and _both_home() and steerer.up().y >= steerer.footing_up() and steerer.feet_free_to_jog(gap):
 			if gap > steerer.archetype.engage_gap + 0.2:
 				far_ticks[side] += 1
 				closing_ticks[side] += 1 if steerer.paddling > 0 else 0
@@ -128,6 +132,14 @@ func summary() -> String:
 			("at %.1f s (%s)" % [out_at[side], "after a blow" if hit_before_out[side] else "UNPROVOKED"]) if out_at[side] >= 0.0 else "no"])
 	lines.append("DUEL median gap %.2f m over %.1f s" % [median_gap(), _now])
 	return "\n".join(lines)
+
+
+## Both fighters on their own ball (rolling toward or away only means something then).
+func _both_home() -> bool:
+	for fighter in fighters:
+		if not is_instance_valid(fighter) or fighter.is_out() or fighter.raft != fighter.home_raft:
+			return false
+	return true
 
 
 func _side_of(walker: Object) -> int:
@@ -167,6 +179,12 @@ func _on_net(event: NetTangled) -> void:
 	if side >= 0:
 		nets[1 - side] += 1
 		_last_struck[side] = _now
+
+
+func _on_landed(event: RaftLanded) -> void:
+	var side := _side_of(event.walker)
+	if side >= 0 and event.boarded and is_instance_valid(fighters[1 - side]) and event.raft == fighters[1 - side].home_raft:
+		boardings[side] += 1
 
 
 ## A blow on a fighter's raft counts as being hit (the shake can throw him in).

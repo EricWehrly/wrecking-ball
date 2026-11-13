@@ -23,6 +23,7 @@ static func _model(name: String, fallback: String) -> String:
 static func shieldman() -> EnemyArchetype:
 	var a := EnemyArchetype.new()
 	a.id = &"shieldman"
+	a.boards = true
 	a.accuracy = 0.85
 	a.aptitude = 0.7
 	a.hold_up = 0.68
@@ -46,6 +47,7 @@ static func shieldman() -> EnemyArchetype:
 static func spearman() -> EnemyArchetype:
 	var a := EnemyArchetype.new()
 	a.id = &"spearman"
+	a.weak_inside_guard = true
 	a.accuracy = 0.8
 	a.aptitude = 0.6
 	a.hold_up = 0.7
@@ -70,6 +72,7 @@ static func spearman() -> EnemyArchetype:
 static func thug() -> EnemyArchetype:
 	var a := EnemyArchetype.new()
 	a.id = &"thug"
+	a.boards = true
 	a.accuracy = 0.8
 	a.aptitude = 0.85
 	a.hold_up = 0.65
@@ -94,6 +97,7 @@ static func thug() -> EnemyArchetype:
 static func netter() -> EnemyArchetype:
 	var a := EnemyArchetype.new()
 	a.id = &"netter"
+	a.weak_inside_guard = true
 	a.accuracy = 0.8
 	a.aptitude = 0.75
 	a.hold_up = 0.68

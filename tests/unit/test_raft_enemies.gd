@@ -11,7 +11,7 @@ var _events: Array = []
 
 func before_each() -> void:
 	_events.clear()
-	for type in [FighterStruck, WeaponHitRaft, NetTangled, EnemyOut, BallHitFighter, RaftFoul, BoutEnded]:
+	for type in [FighterStruck, WeaponHitRaft, NetTangled, EnemyOut, BallHitFighter, BoutEnded]:
 		EventBus.subscribe(type, _record)
 	_hero_raft = _raft(Vector3.ZERO, RaftSandbox.RAFT_RADIUS)
 	_hero = RaftWalker.new()
@@ -20,7 +20,7 @@ func before_each() -> void:
 
 
 func after_each() -> void:
-	for type in [FighterStruck, WeaponHitRaft, NetTangled, EnemyOut, BallHitFighter, RaftFoul, BoutEnded]:
+	for type in [FighterStruck, WeaponHitRaft, NetTangled, EnemyOut, BallHitFighter, BoutEnded]:
 		EventBus.unsubscribe(type, _record)
 
 
@@ -206,7 +206,8 @@ func test_touching_the_water_loses_the_bout() -> void:
 	assert_false((_of(BoutEnded)[0] as BoutEnded).won)
 
 
-func test_landing_on_a_live_enemys_raft_is_a_foul() -> void:
+## Boarding is allowed now; it sharpens the fighter whose ball it is (home advantage).
+func test_boarding_a_live_enemys_raft_sharpens_him() -> void:
 	var enemy_raft := _raft(Vector3(0.0, 0.0, -11.0), 3.0)
 	var enemy := _enemy(&"shieldman", enemy_raft, Vector3.UP)
 	var bout := Bout.new()
@@ -220,7 +221,8 @@ func test_landing_on_a_live_enemys_raft_is_a_foul() -> void:
 		if not _hero.airborne:
 			break
 	assert_eq(_hero.raft, enemy_raft)
-	assert_eq(_of(RaftFoul).size(), 1)
+	assert_true(enemy.is_defending_home(), "his ball was boarded: he's sharper for a moment")
+	assert_lt(enemy.windup_seconds(), enemy.archetype.windup_seconds, "quicker to swing")
 
 
 func test_bodies_on_one_raft_keep_apart() -> void:
@@ -326,3 +328,15 @@ func test_poise_lets_a_heavy_wind_up_ride_out_a_light_jab() -> void:
 	thug.push(jab)
 	assert_eq(brute.state, RaftEnemy.State.WINDUP, "the brute's poise holds")
 	assert_eq(thug.state, RaftEnemy.State.RECOVER, "the thug's wind-up breaks")
+
+
+## A spear can't strike properly at someone inside its guard: he backs off on his own ball first,
+## and a thrust that does land in there hits with a fraction of the force.
+func test_a_spear_is_clumsy_inside_his_guard() -> void:
+	var spear := _enemy(&"spearman", _hero_raft, Vector3(0.0, 1.0, -0.3))
+	var start := spear.global_position.distance_to(_hero.global_position)
+	for step in 30:
+		spear.think(DELTA)
+		_hero.walk(Vector3.ZERO, DELTA)
+	assert_gt(spear.global_position.distance_to(_hero.global_position), start, "he backed away to get his range")
+	assert_lt(EnemyArchetypes.spearman().reach * RaftEnemy.INSIDE_GUARD_SHARE, EnemyArchetypes.shieldman().reach, "a sword is inside his guard well within its own reach")

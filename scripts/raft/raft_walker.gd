@@ -28,6 +28,13 @@ const REFERENCE_RAFT_MASS := 5.0
 ## still carries it.
 const JOGGING_ROLL_SHARE := 0.25
 const JOG_MEMORY := 0.2
+## Up-speed of a hop onto another ball (m/s), unless it has to climb higher.
+const LEAP_HOP_SPEED := 3.0
+## Feet this close above another ball, and not rising away from it, land on it (m): fast skims
+## otherwise orbit straight past a small ball.
+const SKIM_LANDING := 0.5
+## The ball being fallen onto pulls the hop along: it aims this share of the way across.
+const LEAP_AIM_SHARE := 0.8
 
 @export var walk_speed := 4.0
 ## Turn rate of the body toward the camera's forward, per second.
@@ -167,6 +174,12 @@ func is_braced() -> bool:
 	return not airborne and not _stepping and _jogging_left <= 0.0 and _slide.length() < 0.5
 
 
+## Whether someone at `from` has a good moment to board this walker's ball (enemies override
+## this with their swing state; the hero is always fair game).
+func is_open_to_boarding(_from: Vector3) -> bool:
+	return true
+
+
 ## Still fighting (an enemy that went in the water is not).
 func is_in_bout() -> bool:
 	return true
@@ -242,6 +255,21 @@ func leap_toward(point: Vector3, speed: float) -> bool:
 		return false
 	var toward := (point - global_position).normalized()
 	_take_off(toward * speed + up() * jump_speed)
+	return true
+
+
+## Hops to land on `point`: a low hop (just enough up-speed to clear any climb) and just enough
+## speed across to get there in the time it stays up, as if the pull were straight down. A low hop
+## keeps it that way: a high one gets swung round by the pull of the ball it's falling onto.
+func leap_onto(point: Vector3) -> bool:
+	if raft == null or airborne:
+		return false
+	var flat := point - global_position
+	flat.y = 0.0
+	var climb := point.y - global_position.y
+	var up_speed := maxf(LEAP_HOP_SPEED, sqrt(maxf(2.0 * pull_acceleration * climb, 0.0)) * 1.15)
+	var flight := (up_speed + sqrt(maxf(up_speed * up_speed - 2.0 * pull_acceleration * climb, 0.0))) / pull_acceleration
+	_take_off(flat * LEAP_AIM_SHARE / maxf(flight, 0.1) + Vector3.UP * up_speed)
 	return true
 
 
@@ -424,7 +452,11 @@ func _land_if_touching() -> void:
 		var other := candidate as RaftFrame
 		if other == null:
 			continue
-		if other.height_at(global_position) > height or velocity.dot(other.up_at(global_position)) > 0.0:
+		var above := other.height_at(global_position) - height
+		var rising := velocity.dot(other.up_at(global_position))
+		var touching := above <= 0.0 and rising <= 0.0
+		var skimming := above <= SKIM_LANDING and rising <= 0.5 and other != _takeoff_raft
+		if not touching and not skimming:
 			continue
 		raft = other
 		airborne = false

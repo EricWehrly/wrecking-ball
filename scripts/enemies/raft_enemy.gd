@@ -48,6 +48,19 @@ const BALL_REACTION_COOLDOWN := 1.0
 ## How close to its held point it stands before it stops stepping (m); the roll keeps nudging it off.
 const EDGE_TOLERANCE := 0.12
 const NET_SPEED := 13.0
+## Inside this share of its reach a thrusting weapon only lands this share of its force.
+const INSIDE_GUARD_SHARE := 0.35
+const INSIDE_GUARD_FORCE := 0.3
+## Boarding: seconds between tries, how far beside its man it aims to land (m), and how far off his
+## facing it must be (dot product) to count as looking away.
+const BOARD_COOLDOWN := 2.0
+const BOARD_BESIDE := 0.9
+const OPEN_FACING := 0.3
+## It boards only from (near) its spot by the gap, not from across its own ball.
+const BOARD_FROM_SPOT := 0.5
+## Home advantage when its ball is boarded: seconds, and the share of its wind-up it needs.
+const HOME_BOOST_SECONDS := 3.0
+const HOME_WINDUP_SHARE := 0.6
 ## A gap this much wider than it wants (m), or under half of it, is worth jogging for at once;
 ## otherwise it walks to within `SPOT_BEFORE_JOGGING` of its spot first.
 const URGENT_GAP_ERROR := 1.0
@@ -74,6 +87,8 @@ var _timer := 0.0
 var _strike_hold := 0.0
 var _net_cooldown := 0.0
 var _ball_reaction_cooldown := 0.0
+var _board_cooldown := 0.0
+var _home_boost_left := 0.0
 var _out_time := 0.0
 var _rng := RandomNumberGenerator.new()
 var _grip: Node3D
@@ -101,6 +116,7 @@ func _ready() -> void:
 	dodge_speed = ENEMY_DODGE_SPEED
 	_net_cooldown = archetype.net_cooldown * 0.5
 	EventBus.subscribe(WaterTouched, _on_water_touched)
+	EventBus.subscribe(RaftLanded, _on_raft_landed)
 	if archetype.block_arc_degrees > 0.0:
 		guard = ShieldGuard.new(self, archetype.block_arc_degrees)
 	_build_body()
@@ -108,6 +124,7 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	EventBus.unsubscribe(WaterTouched, _on_water_touched)
+	EventBus.unsubscribe(RaftLanded, _on_raft_landed)
 
 
 func is_out() -> bool:
@@ -158,6 +175,8 @@ func _physics_process(delta: float) -> void:
 ## One brain tick (public so tests can step it without the scene's physics).
 func think(delta: float) -> void:
 	_net_cooldown = maxf(_net_cooldown - delta, 0.0)
+	_board_cooldown = maxf(_board_cooldown - delta, 0.0)
+	_home_boost_left = maxf(_home_boost_left - delta, 0.0)
 	_ball_reaction_cooldown = maxf(_ball_reaction_cooldown - delta, 0.0)
 	_strike_hold = maxf(_strike_hold - delta, 0.0)
 	if airborne:
@@ -168,7 +187,7 @@ func think(delta: float) -> void:
 		return
 	_keep_apart()
 	_steer_raft(delta)
-	if up().y < footing_up() and raft == home_raft:
+	if up().y < footing_up():
 		step_toward_facing(raft.center() + Vector3.UP * raft.radius, target.global_position, 1.0, delta)
 		return
 	match state:
@@ -189,9 +208,16 @@ func think(delta: float) -> void:
 
 func _advance(delta: float) -> void:
 	var to_target := target.global_position - global_position
+	if _crowded_inside_guard(to_target.length()):
+		state = State.ADVANCE
+		var away := global_position - RaftFrame.tangent(to_target, up()) * 1.0
+		step_toward_facing(away, target.global_position, 1.0, delta)
+		return
 	if to_target.length() <= archetype.reach and not target.airborne:
 		_begin_windup(false, target.global_position + target.up() * target.body_height() * 0.55)
 		face_toward(target.global_position, delta)
+		return
+	if _try_boarding():
 		return
 	var hack_point := _hackable_point()
 	if hack_point != Vector3.INF:
@@ -296,7 +322,7 @@ func _strike() -> void:
 		return
 	var to_target := target.global_position - global_position
 	var in_front := facing().angle_to(RaftFrame.tangent(to_target, up())) <= deg_to_rad(STRIKE_FRONT_DEGREES)
-	var lands := _rng.randf() < archetype.accuracy
+	var lands := is_defending_home() or _rng.randf() < archetype.accuracy
 	if lands and to_target.length() <= archetype.reach * 1.2 and in_front and not target.airborne:
 		var target_up := target.up()
 		var away := RaftFrame.tangent(to_target, target_up)
@@ -317,6 +343,8 @@ func _strike() -> void:
 			EventBus.emit(StrikeDeflected.new(self, target, defence, contact))
 			return
 		var change := (away * archetype.shove + target_up * archetype.shove * archetype.shove_lift) / target.mass()
+		if archetype.weak_inside_guard and to_target.length() < archetype.reach * INSIDE_GUARD_SHARE:
+			change *= INSIDE_GUARD_FORCE
 		var hit_point := aim_point_world + target_up * (_swing_height() + _rng.randf_range(-0.35, 0.35)) + right() * _rng.randf_range(-0.15, 0.3)
 		target.take_hit(change, hit_point)
 		EventBus.emit(FighterStruck.new(self, target, change))
@@ -364,9 +392,58 @@ func _shoulder() -> Vector3:
 	return global_position + up() * body_height() * 0.8
 
 
+## A thrusting weapon can't strike properly at someone this close: it backs off on its ball first.
+func _crowded_inside_guard(distance: float) -> bool:
+	return archetype.weak_inside_guard and target.raft == raft and not target.airborne and distance < archetype.reach * INSIDE_GUARD_SHARE
+
+
+## A closer that's out-reached and can't hit his man boards his ball when he's open: beside him,
+## to his left or right, not down the line of his weapon. True when it leapt.
+func _try_boarding() -> bool:
+	if not archetype.boards or _board_cooldown > 0.0 or airborne:
+		return false
+	var their_raft := target.raft
+	if their_raft == null or their_raft == raft or not their_raft.rolls or target.airborne:
+		return false
+	var offset := their_raft.center() - raft.center()
+	offset.y = 0.0
+	if offset.length() - raft.radius - their_raft.radius > archetype.leap_range:
+		return false
+	if global_position.distance_to(held_edge()) > BOARD_FROM_SPOT:
+		return false
+	if not target.is_open_to_boarding(global_position):
+		return false
+	_board_cooldown = BOARD_COOLDOWN
+	var side := -1.0 if _rng.randf() < 0.5 else 1.0
+	var beside := target.global_position + target.right() * side * BOARD_BESIDE
+	return leap_onto(their_raft.surface_point(beside))
+
+
+## Whether it's a good moment for someone at `from` to board this fighter's ball: he's recovering
+## from a swing, or looking away.
+func is_open_to_boarding(from: Vector3) -> bool:
+	if state == State.RECOVER:
+		return true
+	var toward := RaftFrame.tangent(from - global_position, up())
+	return toward != Vector3.ZERO and facing().dot(toward) < OPEN_FACING
+
+
+func is_defending_home() -> bool:
+	return _home_boost_left > 0.0
+
+
+func windup_seconds() -> float:
+	return archetype.windup_seconds * (HOME_WINDUP_SHARE if is_defending_home() else 1.0)
+
+
+func _on_raft_landed(event: RaftLanded) -> void:
+	if event.raft == home_raft and event.walker != self and event.boarded and not is_out():
+		_home_boost_left = HOME_BOOST_SECONDS
+
+
 func _begin_windup(hacking: bool, aim_point: Vector3) -> void:
 	state = State.WINDUP
-	_timer = archetype.windup_seconds
+	_timer = windup_seconds()
 	hacking_raft = hacking
 	aim_point_world = aim_point
 	_swing = EnemyPoses.pick_swing(archetype.weapon, _rng)

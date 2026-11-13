@@ -68,12 +68,11 @@ func test_two_keepers_hold_a_wide_gap_and_two_closers_fight_close() -> void:
 	assert_lt(closers.median_gap(), 0.5, "axes meet (median gap %.2f m)" % closers.median_gap())
 
 
-func test_the_spear_lands_first_against_short_weapons() -> void:
-	for short in [&"thug", &"brute"]:
-		var log := _duel(&"spearman", short)
-		assert_gt(log.first_blow[0], 0.0, "the spear landed against %s" % short)
-		if log.first_blow[1] >= 0.0:
-			assert_lt(log.first_blow[0], log.first_blow[1], "before %s did" % short)
+func test_the_spear_lands_first_against_a_closer_that_wont_board() -> void:
+	var log := _duel(&"spearman", &"brute")
+	assert_gt(log.first_blow[0], 0.0, "the spear landed against the brute")
+	if log.first_blow[1] >= 0.0:
+		assert_lt(log.first_blow[0], log.first_blow[1], "before the brute did")
 
 
 func test_reach_comes_in_three_bands_with_the_spear_longest() -> void:
@@ -89,13 +88,8 @@ func test_reach_comes_in_three_bands_with_the_spear_longest() -> void:
 
 
 ## The spear punishes the sword, but a spear that keeps missing gets put in the water.
-## Pending (2026-11-13): with raft radius at two thirds of reach, a spear on top of his raft is out
-## of a sword's reach, and hacking barely dents a big wound-chain raft (2 cm in 30 s), so the
-## sword can't get at him. Needs a balance call: harder-biting hacks, smaller keeper rafts, or
-## bridges/jumps for the sword.
+## The sword gets inside the spear's guard by boarding his ball.
 func test_a_sword_beats_a_spear_that_keeps_missing() -> void:
-	pending("a sword can't yet get at a spear on top of a raft this size; see the comment above")
-	return
 	var duel := Duel.between(&"shieldman", &"spearman")
 	add_child(duel)
 	duel.fighters[1].archetype = duel.fighters[1].archetype.duplicate()
@@ -106,10 +100,27 @@ func test_a_sword_beats_a_spear_that_keeps_missing() -> void:
 	remove_child(duel)
 	duel.free()
 	assert_eq(log.landed[1], 0, "the spear never landed")
-	assert_gt(log.out_at[1], 0.0, "and the sword put him in the water")
+	assert_gt(log.boardings[0], 0, "the sword boarded his ball")
+	assert_gt(log.out_at[1], 0.0, "and put him in the water")
 
 
-func test_the_shield_turns_the_spear() -> void:
+func test_the_sword_boards_the_spear_and_lands_inside_his_guard() -> void:
 	var log := _duel(&"shieldman", &"spearman")
+	assert_gt(log.boardings[0], 0, "boarded the spear's ball")
+	assert_gt(log.landed[0], 0, "and landed blows on him there")
+	assert_eq(log.boardings[1], 0, "the spear doesn't board: he keeps his range")
+
+
+## A shieldman who holds his ground (doesn't board) turns the spear on his shield.
+func test_the_shield_turns_the_spear() -> void:
+	var duel := Duel.between(&"shieldman", &"spearman")
+	add_child(duel)
+	duel.fighters[0].archetype = duel.fighters[0].archetype.duplicate()
+	duel.fighters[0].archetype.boards = false
+	duel.run(SECONDS)
+	var log := duel.log
+	log.stop()
+	remove_child(duel)
+	duel.free()
 	assert_gt(log.blocked[0], 0, "the shield turned the spear (%d times)" % log.blocked[0])
 	assert_gt(log.blocked[0], log.landed[1], "more often than the spear got through")

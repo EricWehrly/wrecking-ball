@@ -1,6 +1,6 @@
 extends GutTest
 ## Neutral crates (bridges): they float flat with their top out of the water, lie along a gap and
-## span it, anyone can land on and cross them without a foul, walking off an edge drops you, and
+## span it, anyone can land on and cross them, walking off an edge drops you, and
 ## they drift and bump but never roll.
 
 const DELTA := 1.0 / 60.0
@@ -11,12 +11,10 @@ var _events: Array = []
 func before_each() -> void:
 	_events.clear()
 	EventBus.subscribe(RaftLanded, _record)
-	EventBus.subscribe(RaftFoul, _record)
 
 
 func after_each() -> void:
 	EventBus.unsubscribe(RaftLanded, _record)
-	EventBus.unsubscribe(RaftFoul, _record)
 
 
 func _record(event: Object) -> void:
@@ -57,7 +55,7 @@ func test_a_bridge_laid_along_a_gap_spans_it() -> void:
 	assert_gt(crate.half_size.x * 2.0, gap, "longer than the gap the sandbox leaves between rafts")
 
 
-func test_you_can_land_on_a_crate_without_a_foul() -> void:
+func test_you_can_land_on_a_crate() -> void:
 	var raft := _raft(Vector3.ZERO)
 	var crate := _crate(Vector3(5.2, 0.0, 0.0))
 	var hero := RaftWalker.new()
@@ -73,7 +71,6 @@ func test_you_can_land_on_a_crate_without_a_foul() -> void:
 			break
 	assert_eq(hero.raft, crate, "landed on the crate")
 	assert_almost_eq(crate.height_at(hero.global_position), 0.0, 1e-3, "standing on its top")
-	assert_eq(_events.filter(func is_foul(event: Object) -> bool: return event is RaftFoul).size(), 0, "no foul")
 
 
 func test_walking_off_the_edge_drops_you() -> void:
