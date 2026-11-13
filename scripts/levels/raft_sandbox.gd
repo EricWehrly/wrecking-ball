@@ -4,7 +4,8 @@ extends Node3D
 ## camera-relative; Q/E turn the camera) and the wrecking ball on the mouse hand (move the mouse
 ## to move the hand; left click spins, left click again launches; Space jumps). Pad: left stick
 ## walks (analogue), right stick places the hand, RT swings, A jumps, B dodges, X parries,
-## LB/RB turn the camera. Keyboard/mouse: Shift dodges toward the walk direction, right click parries.
+## LB/RB turn the camera, left stick click toggles footwork. Keyboard/mouse: Shift dodges toward the walk
+## direction, right click parries, Ctrl toggles footwork (roll the ball where you point, or walk across it).
 ## `-- --swing-demo` replaces the input with the scripted review clip (`SwingDemo`).
 ##
 ## Enemies ring the raft, each on its own raft: `-- --enemies=thug,shieldman` picks them
@@ -18,6 +19,7 @@ const DEMO_ARG := "--swing-demo"
 const ENEMIES_ARG := "--enemies="
 const DEFAULT_ENEMIES: Array[StringName] = [&"thug", &"shieldman", &"netter"]
 const RESTART_SECONDS := 3.0
+const CRATE_COUNT := 2
 ## The same size as the enemies' rafts for now.
 const RAFT_RADIUS := 3.2
 
@@ -74,6 +76,7 @@ func _ready() -> void:
 	strikes.watch(rig, raft, links)
 
 	enemies = EnemyRafts.spawn_ring(self, raft, walker, rig, _enemy_ids())
+	_add_crates()
 	var ball_hits := BallHits.new()
 	ball_hits.name = "BallHits"
 	add_child(ball_hits)
@@ -114,6 +117,7 @@ func _ready() -> void:
 		SwingInputScheme.swing_action.just_triggered.connect(_on_swing_pressed)
 		GameplayInputScheme.dodge_action.just_triggered.connect(_on_dodge_pressed)
 		GameplayInputScheme.parry_action.just_triggered.connect(_on_parry_pressed)
+		GameplayInputScheme.footwork_action.just_triggered.connect(_on_footwork_pressed)
 
 
 func _exit_tree() -> void:
@@ -126,6 +130,8 @@ func _exit_tree() -> void:
 			GameplayInputScheme.dodge_action.just_triggered.disconnect(_on_dodge_pressed)
 		if GameplayInputScheme.parry_action.just_triggered.is_connected(_on_parry_pressed):
 			GameplayInputScheme.parry_action.just_triggered.disconnect(_on_parry_pressed)
+		if GameplayInputScheme.footwork_action.just_triggered.is_connected(_on_footwork_pressed):
+			GameplayInputScheme.footwork_action.just_triggered.disconnect(_on_footwork_pressed)
 		SwingInputScheme.disable()
 
 
@@ -157,6 +163,20 @@ func _on_dodge_pressed() -> void:
 
 func _on_parry_pressed() -> void:
 	(walker.guard as HeroGuard).parry()
+
+
+func _on_footwork_pressed() -> void:
+	walker.jog_mode = not walker.jog_mode
+	EventBus.emit(FootworkModeChanged.new(walker.jog_mode))
+
+
+## A neutral crate in the gap toward each of the first two enemies (stepping stones; never a foul).
+func _add_crates() -> void:
+	for index in mini(enemies.size(), CRATE_COUNT):
+		var crate := FloatingCrate.new()
+		crate.name = "Crate%d" % index
+		add_child(crate)
+		crate.float_at((raft.center() + enemies[index].home_raft.center()) * 0.5)
 
 
 ## `--camera-pitch=<degrees>` / `--camera-yaw=<degrees>` for review shots.

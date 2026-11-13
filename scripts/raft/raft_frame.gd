@@ -7,9 +7,12 @@ extends Node3D
 ## Every raft in the tree is in `GROUP`; an airborne walker is pulled toward whichever raft
 ## attracts it most (`attraction`: mass over distance squared, mass as radius cubed times density).
 ##
-## Rafts float `SUBMERGED_SHARE` under the water (`float_at` sets the height) and drift on it: a
-## velocity on the water plane that drag eats, carrying their grounded riders. Two rafts that touch
-## bump: they separate by mass, swap momentum along the contact, and the bump shoves their riders.
+## Rafts float `SUBMERGED_SHARE` under the water (`float_at` sets the height) and move on it two
+## ways. **Spin** (`spin`, rad/s) is what feet put in (`drive_spin`): the water resists it and grips
+## it, so a spinning ball creeps the way its top is moving. **Drift** (`velocity`) is the motion on
+## the water plane: the creep plus any shove, eaten by drag. Riders are carried by both
+## (`RaftWalker.ride`), as far as their balance lets them be. Two rafts that touch bump: they
+## separate by mass, swap momentum along the contact, and a hard knock shoves their riders.
 
 const GROUP := &"rafts"
 const WATER_LEVEL := -3.0
@@ -22,6 +25,12 @@ const BUMP_RESTITUTION := 0.3
 const BUMP_RIDER_SHOVE := 0.8
 ## Rafts resting against each other don't shove their riders: only a knock this fast or faster does.
 const BUMP_SHOVE_FROM := 0.8
+## A spinning ball creeps at this share of its top's speed, and drift catches up with that at
+## `GRIP_RATE` per second.
+const WATER_GRIP := 0.4
+const GRIP_RATE := 5.0
+## A shove sets the ball rolling a little: this share of the spin that would roll it at that speed.
+const PUSH_SPIN_SHARE := 0.5
 
 @export var radius := 6.0
 ## Mass per cubic metre of radius; cheaper enemy rafts are lighter.
@@ -29,11 +38,15 @@ const BUMP_SHOVE_FROM := 0.8
 ## Drift speed lost per second on the water (exponential).
 @export var water_drag := 0.9
 @export var max_drift_speed := 6.0
-## 1 = rolls as if it were rolling on the water without slipping; 0 = slides without turning.
-@export var roll_share := 1.0
+## Spin lost to the water per second (exponential).
+@export var spin_drag := 0.6
+## False for things that don't roll (crates): no spin, riders only carried by drift.
+@export var rolls := true
 
 ## Horizontal drift on the water.
 var velocity := Vector3.ZERO
+## Angular velocity, rad/s.
+var spin := Vector3.ZERO
 
 
 func _enter_tree() -> void:
@@ -53,65 +66,97 @@ static func float_height(raft_radius: float) -> float:
 	return WATER_LEVEL - (2.0 * SUBMERGED_SHARE - 1.0) * raft_radius
 
 
+## The height its centre floats at (a crate floats differently).
+func rest_height() -> float:
+	return float_height(radius)
+
+
 ## Places the raft on the water over `point` (only x and z are used).
 func float_at(point: Vector3) -> void:
-	global_position = Vector3(point.x, float_height(radius), point.z)
+	global_position = Vector3(point.x, rest_height(), point.z)
 
 
-## A change of drift velocity (only the horizontal part counts).
+## Whether `point` is over something to stand on (a sphere always is; a crate only over its top).
+func holds(_point: Vector3) -> bool:
+	return true
+
+
+## A change of drift velocity (only the horizontal part counts); it also sets the ball rolling a little.
 func push(velocity_change: Vector3) -> void:
-	velocity += Vector3(velocity_change.x, 0.0, velocity_change.z)
-	velocity = velocity.limit_length(max_drift_speed)
+	var flat := Vector3(velocity_change.x, 0.0, velocity_change.z)
+	velocity = (velocity + flat).limit_length(max_drift_speed)
+	if rolls:
+		spin += Vector3.UP.cross(flat) / radius * PUSH_SPIN_SHARE
 
 
-## Accelerates the drift toward `direction` (horizontal), for a raft its rider steers.
-func paddle(direction: Vector3, acceleration: float, top_speed: float, delta: float) -> void:
+## How fast the top of the ball moves (relative to its centre).
+func top_velocity() -> Vector3:
+	return spin.cross(Vector3.UP * radius)
+
+
+## The surface's velocity at `point` (relative to the centre): what carries a rider standing there.
+func surface_velocity_at(point: Vector3) -> Vector3:
+	return spin.cross(point - center())
+
+
+## The spin that, once the water grips it, creeps the ball along `direction` at `speed`.
+func spin_for_travel(direction: Vector3, speed: float) -> Vector3:
 	var flat := Vector3(direction.x, 0.0, direction.z)
-	if flat.length_squared() < 1e-6:
-		return
-	var along := velocity.dot(flat.normalized())
-	if along < top_speed:
-		velocity += flat.normalized() * acceleration * delta
+	if flat.length_squared() < 1e-8 or speed <= 0.0:
+		return Vector3.ZERO
+	return Vector3.UP.cross(flat.normalized()) * speed / (radius * WATER_GRIP)
+
+
+## Feet turning the ball: moves the spin toward `target` by at most `rate` rad/s^2.
+func drive_spin(target: Vector3, rate: float, delta: float) -> void:
+	if rolls:
+		spin = spin.move_toward(target, rate * delta)
 
 
 func _physics_process(delta: float) -> void:
 	drift(delta)
 
 
-## One tick on the water (public so tests can step it): move, drag, carry riders, bump.
+## One tick on the water (public so tests can step it): spin drag and grip, drift, roll, carry
+## riders, bump.
 func drift(delta: float) -> void:
+	if rolls:
+		spin *= exp(-spin_drag * delta)
+		_grip_water(delta)
 	var before := global_position
 	velocity *= exp(-water_drag * delta)
-	global_position = Vector3(before.x, float_height(radius), before.z) + velocity * delta
+	global_position = Vector3(before.x, rest_height(), before.z) + velocity * delta
 	var moved := global_position - before
-	if moved.length_squared() > 0.0:
-		var roll := _roll(moved)
+	var roll := Basis.IDENTITY
+	if rolls and spin.length_squared() > 1e-10:
+		roll = Basis(spin.normalized(), spin.length() * delta)
+		global_basis = (roll * global_basis).orthonormalized()
+	if moved.length_squared() > 0.0 or roll != Basis.IDENTITY:
 		_carry_riders(moved, roll)
 	_bump_neighbours()
 
 
-## Turns the ball as it drifts, as if rolling on the water: about the horizontal axis across the
-## drift, by distance over radius times `roll_share`.
-func _roll(moved: Vector3) -> Basis:
-	var flat := Vector3(moved.x, 0.0, moved.z)
-	if flat.length_squared() < 1e-10 or roll_share <= 0.0:
-		return Basis.IDENTITY
-	var axis := Vector3.UP.cross(flat).normalized()
-	var roll := Basis(axis, flat.length() / radius * roll_share)
-	global_basis = (roll * global_basis).orthonormalized()
-	return roll
+## The water pulls the drift toward the spin's creep (it only adds speed along the creep).
+func _grip_water(delta: float) -> void:
+	var creep := top_velocity() * WATER_GRIP
+	creep.y = 0.0
+	var creep_speed := creep.length()
+	if creep_speed < 1e-4:
+		return
+	var direction := creep / creep_speed
+	var short_by := creep_speed - velocity.dot(direction)
+	if short_by > 0.0:
+		velocity += direction * minf(short_by * GRIP_RATE * delta, short_by)
 
 
-## Grounded riders go with the raft: carried by its drift and turned with its roll, so a rolling
-## raft walks its riders around unless they walk against it.
+## Grounded riders go with the raft: carried by its drift and by its roll, as far as their
+## balance lets the roll take them (`RaftWalker.ride`).
 func _carry_riders(moved: Vector3, roll: Basis) -> void:
 	for node in get_tree().get_nodes_in_group(RaftWalker.WALKERS_GROUP):
 		var walker := node as RaftWalker
 		if walker == null or walker.raft != self or walker.airborne:
 			continue
-		var from_center := walker.global_position + moved - center()
-		walker.global_position = center() + roll * from_center
-		walker.turn_with_raft(roll)
+		walker.ride(moved, roll)
 
 
 func _bump_neighbours() -> void:

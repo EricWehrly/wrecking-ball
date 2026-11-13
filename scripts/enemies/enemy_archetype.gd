@@ -22,10 +22,11 @@ enum Weapon { SWORD_AND_SHIELD, SPEAR, HAND_AXES, NET_AND_TRIDENT, GREAT_AXE }
 @export var shove_lift := 0.2
 ## Weapon mass for raft damage (kg-ish; `WeaponHitRaft.impulse` is strike speed times this).
 @export var weapon_mass := 3.0
-## How it works its raft: the shell-to-shell gap it closes to (m), and drift top speed and acceleration.
+## How it works its raft: the shell-to-shell gap it closes to (m), and how fast its footwork rolls the raft (m/s).
 @export var engage_gap := 0.4
 @export var raft_speed := 1.6
-@export var raft_acceleration := 1.2
+## Rolling aptitude (0 to 1): its balance on a turning ball and the drive of its footwork.
+@export var aptitude := 0.7
 ## How low on its raft it stands to fight (the vertical part of the radial up there): closers stand
 ## low, near the gap, so short weapons reach; keepers stand high. It climbs back below this minus 0.2.
 @export var hold_up := 0.6

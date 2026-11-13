@@ -20,6 +20,7 @@ func _ready() -> void:
 	EventBus.subscribe(WoundTaken, _on_wound_taken)
 	EventBus.subscribe(StrikeDeflected, _on_strike_deflected)
 	EventBus.subscribe(BoutEnded, _on_bout_ended)
+	EventBus.subscribe(FootworkModeChanged, _on_footwork_mode_changed)
 
 
 func _exit_tree() -> void:
@@ -27,6 +28,7 @@ func _exit_tree() -> void:
 	EventBus.unsubscribe(WoundTaken, _on_wound_taken)
 	EventBus.unsubscribe(StrikeDeflected, _on_strike_deflected)
 	EventBus.unsubscribe(BoutEnded, _on_bout_ended)
+	EventBus.unsubscribe(FootworkModeChanged, _on_footwork_mode_changed)
 
 
 func _process(delta: float) -> void:
@@ -59,6 +61,10 @@ func _on_strike_deflected(event: StrikeDeflected) -> void:
 			toast("Turned by the whirl")
 		StrikeGuard.Defence.BLOCK:
 			toast("Blocked")
+
+
+func _on_footwork_mode_changed(event: FootworkModeChanged) -> void:
+	toast("Footwork: rolling the ball" if event.jogging else "Footwork: walking across the ball")
 
 
 func _on_bout_ended(event: BoutEnded) -> void:

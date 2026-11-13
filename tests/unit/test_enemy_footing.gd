@@ -81,8 +81,9 @@ func test_the_sandbox_rafts_are_all_the_same_size() -> void:
 	RaftSandbox.args_override = PackedStringArray()
 	var sizes := {}
 	for node in get_tree().get_nodes_in_group(RaftFrame.GROUP):
-		sizes[(node as RaftFrame).radius] = true
-	assert_eq(sizes.keys(), [RADIUS], "one size for now")
+		if (node as RaftFrame).rolls:
+			sizes[(node as RaftFrame).radius] = true
+	assert_eq(sizes.keys(), [RADIUS], "one size of raft for now (crates aside)")
 
 
 ## Blows a shieldman lands in `seconds` on a hero standing at `hero_direction` on her raft (a

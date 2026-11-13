@@ -31,6 +31,7 @@ func test_a_raft_floats_a_touch_over_half_under() -> void:
 func test_drift_slows_and_carries_and_rolls_the_rider() -> void:
 	var raft := _raft(Vector3.ZERO, 3.0)
 	var rider := _rider(raft)
+	rider.balance = 0.0
 	raft.push(Vector3(2.0, 5.0, 0.0))
 	assert_eq(raft.velocity, Vector3(2.0, 0.0, 0.0), "only the water plane counts")
 	for step in 120:

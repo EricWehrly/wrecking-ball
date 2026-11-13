@@ -49,6 +49,10 @@ const BALL_REACTION_COOLDOWN := 1.0
 ## How close to its held point it stands before it stops stepping (m); the roll keeps nudging it off.
 const EDGE_TOLERANCE := 0.12
 const NET_SPEED := 13.0
+## A gap this much wider than it wants (m), or under half of it, is worth jogging for at once;
+## otherwise it walks to within `SPOT_BEFORE_JOGGING` of its spot first.
+const URGENT_GAP_ERROR := 1.0
+const SPOT_BEFORE_JOGGING := 0.4
 ## Share of a blocked strike that still shoves the shield-bearer.
 const BLOCKED_SHOVE_SHARE := 0.3
 
@@ -88,6 +92,8 @@ func _ready() -> void:
 	if archetype == null:
 		archetype = EnemyArchetypes.thug()
 	walk_speed = archetype.walk_speed
+	balance = archetype.aptitude
+	drive = archetype.aptitude
 	dodge_speed = ENEMY_DODGE_SPEED
 	_net_cooldown = archetype.net_cooldown * 0.5
 	EventBus.subscribe(WaterTouched, _on_water_touched)
@@ -192,6 +198,9 @@ func _advance(delta: float) -> void:
 		return
 	var edge := held_edge()
 	var off_by := global_position.distance_to(edge)
+	if paddling != 0:
+		face_toward(target.global_position, delta)
+		return
 	if off_by > EDGE_TOLERANCE:
 		state = State.ADVANCE
 		step_toward_facing(edge, target.global_position, clampf(off_by / 0.5, 0.3, 1.0), delta)
@@ -210,20 +219,34 @@ func held_edge() -> Vector3:
 	return raft.center() + toward * (raft.radius + height)
 
 
-## Steers its own raft toward the hero's until the gap between the shells is `engage_gap`.
+## Whether its feet are free to jog at this `gap` (shell to shell): when the gap is badly wrong,
+## or once it's at its spot. Otherwise it's walking to the spot.
+func feet_free_to_jog(gap: float) -> bool:
+	var urgent := gap > archetype.engage_gap + URGENT_GAP_ERROR or gap < archetype.engage_gap * 0.5
+	return urgent or global_position.distance_to(held_edge()) <= SPOT_BEFORE_JOGGING
+
+
+## Rolls its own raft by footwork toward its opponent's until the gap between the shells is
+## `engage_gap`, backs off when crowded, and brakes in between. Its feet do one thing at a time:
+## when the gap is badly wrong it jogs where it stands (`paddling` set; `_advance` doesn't walk);
+## otherwise it gets to its spot first and jogs from there. Climbing back up comes before both.
 func _steer_raft(delta: float) -> void:
 	paddling = 0
-	if raft != home_raft or target.raft == null or target.raft == raft:
+	if raft != home_raft or target.raft == null or target.raft == raft or up().y < footing_up():
 		return
 	var offset := target.raft.center() - raft.center()
 	offset.y = 0.0
 	var gap := offset.length() - raft.radius - target.raft.radius
+	if not feet_free_to_jog(gap):
+		return
 	if gap > archetype.engage_gap:
 		paddling = 1
-		raft.paddle(offset, archetype.raft_acceleration, archetype.raft_speed, delta)
+		drive_raft(offset, archetype.raft_speed, delta)
 	elif gap < archetype.engage_gap * 0.8:
 		paddling = -1
-		raft.paddle(-offset, archetype.raft_acceleration, archetype.raft_speed, delta)
+		drive_raft(-offset, archetype.raft_speed, delta)
+	else:
+		drive_raft(offset, 0.0, delta)
 
 
 ## Bodies don't overlap: step back out of any fighter it touches, on its raft or across the gap.

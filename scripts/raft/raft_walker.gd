@@ -20,6 +20,13 @@ extends Node3D
 ## whirl and parry).
 
 const WALKERS_GROUP := &"raft_walkers"
+## Spin change per second at drive 1 on a raft of `REFERENCE_RAFT_MASS` (heavier rafts turn slower).
+const DRIVE_ACCELERATION := 3.0
+const REFERENCE_RAFT_MASS := 5.0
+## Jogging is matching the ball on purpose: while it jogs, only this share of its unbalanced roll
+## still carries it.
+const JOGGING_ROLL_SHARE := 0.25
+const JOG_MEMORY := 0.2
 
 @export var walk_speed := 4.0
 ## Turn rate of the body toward the camera's forward, per second.
@@ -49,6 +56,17 @@ const WALKERS_GROUP := &"raft_walkers"
 @export var dodge_cooldown := 0.6
 ## The hero: raise `HeroWoundsChanged` whenever the wounds change, for the HUD.
 @export var reports_wounds := false
+## Rolling aptitude. Balance: how much of the ball's roll under it the feet cancel (1 = stands
+## still on a spinning ball, 0 = carried round by it). Drive: how hard its jogging spins the ball.
+@export var balance := 0.9
+@export var drive := 0.9
+## How fast jogging at full stick rolls the ball across the water (m/s).
+@export var jog_travel_speed := 2.5
+
+## Footwork mode: true = the stick rolls the ball (jogging on the spot), false = walks across it.
+var jog_mode := false
+
+var _jogging_left := 0.0
 
 var raft: RaftFrame
 var height := 0.0
@@ -109,13 +127,36 @@ func heels_locked() -> bool:
 	return _heels_locked
 
 
-## The raft under its feet rolled by `roll`: facing and slide turn with it.
-func turn_with_raft(roll: Basis) -> void:
-	_facing = RaftFrame.tangent(roll * _facing, up())
+## The raft under its feet drifted by `moved` and rolled by `roll` this tick. The drift carries it
+## all the way; the roll carries it as far as its balance doesn't cancel. Facing and slide turn
+## with whatever part of the roll it went with.
+func ride(moved: Vector3, roll: Basis) -> void:
+	var from_center := global_position + moved - raft.center()
+	var rolled := roll * from_center
+	var carried := 1.0 - clampf(balance, 0.0, 1.0)
+	if _jogging_left > 0.0:
+		carried *= JOGGING_ROLL_SHARE
+	var kept := rolled.slerp(from_center, 1.0 - carried)
+	global_position = raft.center() + kept
+	var turn := Basis.IDENTITY
+	if from_center.cross(kept).length_squared() > 1e-12:
+		turn = Basis(Quaternion(from_center.normalized(), kept.normalized()))
+	_facing = RaftFrame.tangent(turn * _facing, up())
 	if _facing == Vector3.ZERO:
 		_facing = RaftFrame.tangent(Vector3.FORWARD, up())
-	_slide = roll * _slide
+	_slide = turn * _slide
 	global_basis = RaftFrame.upright_basis(up(), _facing)
+
+
+## Jogging on the spot to roll its raft along `direction` (horizontal) at up to `speed`; zero speed
+## brakes the ball. Nothing while airborne or on something that doesn't roll.
+func drive_raft(direction: Vector3, speed: float, delta: float) -> void:
+	if raft == null or airborne or not raft.rolls:
+		return
+	_jogging_left = JOG_MEMORY
+	var target := raft.spin_for_travel(direction, speed)
+	var rate := DRIVE_ACCELERATION * drive * wounds.walk_factor() * REFERENCE_RAFT_MASS / raft.mass()
+	raft.drive_spin(target, rate, delta)
 
 
 ## Still fighting (an enemy that went in the water is not).
@@ -304,12 +345,17 @@ func walk(intent: Vector3, delta: float) -> void:
 		return
 	_tangle_left = maxf(_tangle_left - delta, 0.0)
 	_dodge_cooldown_left = maxf(_dodge_cooldown_left - delta, 0.0)
+	_jogging_left = maxf(_jogging_left - delta, 0.0)
 	wounds.tick(delta)
 	_report_wounds()
 	if guard != null:
 		guard.tick(delta)
 	if airborne:
 		_fly(intent, delta)
+	elif jog_mode:
+		var along := _drive_direction(intent, up())
+		drive_raft(along, jog_travel_speed * minf(intent.length(), 1.0), delta)
+		_walk_shell(Vector3.ZERO, delta)
 	else:
 		_walk_shell(intent, delta)
 	_touch_water()
@@ -336,7 +382,12 @@ func _walk_shell(intent: Vector3, delta: float) -> void:
 	var control := (1.0 - stagger()) * (_tangle_factor if is_tangled() else 1.0)
 	var surface_velocity := _drive_direction(intent, up_now) * walk_speed * wounds.walk_factor() * control + _slide
 	var before := global_position
-	global_position = raft.surface_point(global_position + surface_velocity * delta, height)
+	var next := global_position + surface_velocity * delta
+	if not raft.holds(next):
+		global_position = next
+		_take_off(surface_velocity)
+		return
+	global_position = raft.surface_point(next, height)
 	velocity = (global_position - before) / delta
 	var new_up := up()
 	_slide = RaftFrame.tangent(_slide, new_up) * move_toward(_slide.length(), 0.0, stagger_friction * wounds.recovery_factor() * delta)

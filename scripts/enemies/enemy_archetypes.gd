@@ -23,6 +23,7 @@ static func _model(name: String, fallback: String) -> String:
 static func shieldman() -> EnemyArchetype:
 	var a := EnemyArchetype.new()
 	a.id = &"shieldman"
+	a.aptitude = 0.7
 	a.hold_up = 0.58
 	a.poise = 3.0
 	a.defence_skill = 0.1
@@ -44,6 +45,7 @@ static func shieldman() -> EnemyArchetype:
 static func spearman() -> EnemyArchetype:
 	var a := EnemyArchetype.new()
 	a.id = &"spearman"
+	a.aptitude = 0.6
 	a.hold_up = 0.6
 	a.poise = 2.0
 	a.defence_skill = 0.2
@@ -66,6 +68,7 @@ static func spearman() -> EnemyArchetype:
 static func thug() -> EnemyArchetype:
 	var a := EnemyArchetype.new()
 	a.id = &"thug"
+	a.aptitude = 0.85
 	a.hold_up = 0.55
 	a.poise = 1.5
 	a.defence_skill = 0.3
@@ -88,6 +91,7 @@ static func thug() -> EnemyArchetype:
 static func netter() -> EnemyArchetype:
 	var a := EnemyArchetype.new()
 	a.id = &"netter"
+	a.aptitude = 0.75
 	a.hold_up = 0.55
 	a.poise = 2.0
 	a.defence_skill = 0.2
@@ -110,6 +114,7 @@ static func netter() -> EnemyArchetype:
 static func brute() -> EnemyArchetype:
 	var a := EnemyArchetype.new()
 	a.id = &"brute"
+	a.aptitude = 0.4
 	a.hold_up = 0.58
 	a.poise = 6.0
 	a.defence_skill = 0.05

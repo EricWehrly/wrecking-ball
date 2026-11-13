@@ -35,6 +35,8 @@ func test_every_raft_floats_half_under() -> void:
 	assert_gt(rafts.size(), 1, "the hero's raft and the enemies'")
 	for node in rafts:
 		var raft := node as RaftFrame
+		if not raft.rolls:
+			continue
 		var under := (RaftFrame.WATER_LEVEL - (raft.center().y - raft.radius)) / (raft.radius * 2.0)
 		assert_almost_eq(under, RaftFrame.SUBMERGED_SHARE, 0.01, "%s floats half under" % raft.name)
 	var hero_raft := scene.get(&"raft") as RaftFrame

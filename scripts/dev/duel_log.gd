@@ -25,8 +25,8 @@ var standing_ticks: Array[int] = [0, 0]
 var lowest_up: Array[float] = [INF, INF]
 ## Reach of the attacker for each entry in `blow_distances`.
 var blow_reaches: Array[float] = []
-## Ticks with the gap wider than the fighter wants, and how many of those it paddled in; ticks
-## crowded (under 80% of what it wants), and how many of those it paddled away.
+## Ticks its feet were free to jog with the gap wider than it wants, and how many of those it
+## rolled in; ticks crowded (under 80% of what it wants), and how many of those it rolled away.
 var far_ticks: Array[int] = [0, 0]
 var closing_ticks: Array[int] = [0, 0]
 var crowded_ticks: Array[int] = [0, 0]
@@ -95,7 +95,7 @@ func sample(now: float, rafts: Array[RaftFrame]) -> void:
 	gaps.append(gap)
 	for side in 2:
 		var steerer := fighters[side]
-		if is_instance_valid(steerer) and not steerer.is_out():
+		if is_instance_valid(steerer) and not steerer.is_out() and not steerer.airborne and steerer.up().y >= steerer.footing_up() and steerer.feet_free_to_jog(gap):
 			if gap > steerer.archetype.engage_gap + 0.2:
 				far_ticks[side] += 1
 				closing_ticks[side] += 1 if steerer.paddling > 0 else 0
