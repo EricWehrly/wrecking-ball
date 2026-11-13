@@ -20,8 +20,9 @@ const ENEMIES_ARG := "--enemies="
 const DEFAULT_ENEMIES: Array[StringName] = [&"thug", &"shieldman", &"netter"]
 const RESTART_SECONDS := 3.0
 const CRATE_COUNT := 2
-## The same size as the enemies' rafts for now.
-const RAFT_RADIUS := 3.2
+## The hero's reach for raft sizing: the spin's radius plus her arm. Her raft is two thirds of it wide.
+const HERO_REACH := 2.85
+const RAFT_RADIUS := HERO_REACH * EnemyArchetype.RAFT_WIDTH_OF_REACH * 0.5
 
 var raft: RaftFrame
 var links: RaftLinks
@@ -170,13 +171,15 @@ func _on_footwork_pressed() -> void:
 	EventBus.emit(FootworkModeChanged.new(walker.jog_mode))
 
 
-## A neutral crate in the gap toward each of the first two enemies (stepping stones; never a foul).
+## A neutral bridge laid across the gap toward each of the first two enemies (never a foul to cross).
 func _add_crates() -> void:
 	for index in mini(enemies.size(), CRATE_COUNT):
 		var crate := FloatingCrate.new()
 		crate.name = "Crate%d" % index
 		add_child(crate)
-		crate.float_at((raft.center() + enemies[index].home_raft.center()) * 0.5)
+		var far_raft := enemies[index].home_raft
+		crate.float_at((raft.center() + far_raft.center()) * 0.5)
+		crate.lay_along(far_raft.center() - raft.center())
 
 
 ## `--camera-pitch=<degrees>` / `--camera-yaw=<degrees>` for review shots.
@@ -208,7 +211,8 @@ func _on_bout_ended(event: BoutEnded) -> void:
 
 
 func _restart() -> void:
-	get_tree().reload_current_scene()
+	if get_tree().current_scene == self:
+		get_tree().reload_current_scene()
 
 
 func _on_net_tangled(event: NetTangled) -> void:

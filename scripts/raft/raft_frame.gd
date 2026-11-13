@@ -18,8 +18,9 @@ const GROUP := &"rafts"
 const WATER_LEVEL := -3.0
 ## Share of the ball under the water (a touch over half, so the waterline is just above the equator).
 const SUBMERGED_SHARE := 0.51
-## Raft mass in hero masses per cubic metre of radius at density 1.
-const MASS_SCALE := 0.15
+## Raft mass in hero masses per cubic metre of radius at density 1 (a rider-sized ball of about
+## 0.8 m radius weighs about two and a half heroes).
+const MASS_SCALE := 5.0
 const BUMP_RESTITUTION := 0.3
 ## Share of a bump's closing speed that shoves each rider.
 const BUMP_RIDER_SHOVE := 0.8
@@ -27,10 +28,16 @@ const BUMP_RIDER_SHOVE := 0.8
 const BUMP_SHOVE_FROM := 0.8
 ## A spinning ball creeps at this share of its top's speed, and drift catches up with that at
 ## `GRIP_RATE` per second.
-const WATER_GRIP := 0.4
+const WATER_GRIP := 0.8
 const GRIP_RATE := 5.0
 ## A shove sets the ball rolling a little: this share of the spin that would roll it at that speed.
 const PUSH_SPIN_SHARE := 0.5
+## Blows on the raft (`take_blow`): radius chipped off per unit of impulse, the shove a rider gets
+## per unit (capped), and the share of it a braced rider still feels.
+const CHIP_PER_IMPULSE := 0.0015
+const SHAKE_PER_IMPULSE := 0.06
+const MAX_SHAKE := 4.0
+const BRACED_SHAKE_SHARE := 0.25
 
 @export var radius := 6.0
 ## Mass per cubic metre of radius; cheaper enemy rafts are lighter.
@@ -42,6 +49,8 @@ const PUSH_SPIN_SHARE := 0.5
 @export var spin_drag := 0.6
 ## False for things that don't roll (crates): no spin, riders only carried by drift.
 @export var rolls := true
+## Chipping never takes it below this radius (m).
+@export var min_radius := 0.35
 
 ## Horizontal drift on the water.
 var velocity := Vector3.ZERO
@@ -49,9 +58,52 @@ var velocity := Vector3.ZERO
 var spin := Vector3.ZERO
 
 
+var _built_radius := 0.0
+
+
 func _enter_tree() -> void:
 	add_to_group(GROUP)
 
+
+func _ready() -> void:
+	_built_radius = radius
+
+
+## A weapon or the wrecking ball came down on it at `point` with `impulse` (speed times mass):
+## chips the ball smaller, shoves it along `drag` (a hooked blow drags it toward the attacker),
+## and shakes its riders (`shake`).
+func take_blow(impulse: float, point: Vector3, drag: Vector3 = Vector3.ZERO) -> void:
+	chip(impulse * CHIP_PER_IMPULSE)
+	if drag != Vector3.ZERO:
+		push(drag.normalized() * impulse * 0.3 / mass())
+	shake(impulse, point)
+
+
+func chip(amount: float) -> void:
+	radius = maxf(radius - amount, min_radius)
+	_apply_visual_scale()
+
+
+## Everyone standing on it is thrown off balance, away from where the blow landed, unless braced.
+func shake(impulse: float, point: Vector3) -> void:
+	var strength := minf(impulse * SHAKE_PER_IMPULSE, MAX_SHAKE)
+	for node in get_tree().get_nodes_in_group(RaftWalker.WALKERS_GROUP):
+		var walker := node as RaftWalker
+		if walker == null or walker.raft != self or walker.airborne:
+			continue
+		var away := tangent(walker.global_position - point, walker.up())
+		if away == Vector3.ZERO:
+			away = walker.facing()
+		var share := BRACED_SHAKE_SHARE if walker.is_braced() else 1.0
+		walker.push(away * strength * share / walker.mass())
+	EventBus.emit(RaftShaken.new(self, point, impulse))
+
+
+func _apply_visual_scale() -> void:
+	if _built_radius <= 0.0:
+		return
+	var turned := global_basis.orthonormalized()
+	global_basis = turned.scaled_local(Vector3.ONE * (radius / _built_radius))
 
 func center() -> Vector3:
 	return global_position
@@ -60,6 +112,11 @@ func center() -> Vector3:
 ## In hero masses: what a shove on the raft is divided by.
 func mass() -> float:
 	return density * radius * radius * radius * MASS_SCALE
+
+
+## The vertical part of the radial up at the waterline: a rider standing below this is in the water.
+static func waterline_up() -> float:
+	return 2.0 * SUBMERGED_SHARE - 1.0
 
 
 static func float_height(raft_radius: float) -> float:
@@ -131,6 +188,7 @@ func drift(delta: float) -> void:
 	if rolls and spin.length_squared() > 1e-10:
 		roll = Basis(spin.normalized(), spin.length() * delta)
 		global_basis = (roll * global_basis).orthonormalized()
+		_apply_visual_scale()
 	if moved.length_squared() > 0.0 or roll != Basis.IDENTITY:
 		_carry_riders(moved, roll)
 	_bump_neighbours()

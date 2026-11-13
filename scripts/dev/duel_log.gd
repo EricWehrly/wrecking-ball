@@ -43,6 +43,7 @@ func _init(p_fighters: Array[RaftEnemy]) -> void:
 	EventBus.subscribe(WoundTaken, _on_wound)
 	EventBus.subscribe(NetTangled, _on_net)
 	EventBus.subscribe(EnemyOut, _on_out)
+	EventBus.subscribe(RaftShaken, _on_shaken)
 
 
 ## Unsubscribes and keeps what's needed once the fighters are freed.
@@ -56,6 +57,7 @@ func stop() -> void:
 	EventBus.unsubscribe(WoundTaken, _on_wound)
 	EventBus.unsubscribe(NetTangled, _on_net)
 	EventBus.unsubscribe(EnemyOut, _on_out)
+	EventBus.unsubscribe(RaftShaken, _on_shaken)
 
 
 func any_out() -> bool:
@@ -165,6 +167,13 @@ func _on_net(event: NetTangled) -> void:
 	if side >= 0:
 		nets[1 - side] += 1
 		_last_struck[side] = _now
+
+
+## A blow on a fighter's raft counts as being hit (the shake can throw him in).
+func _on_shaken(event: RaftShaken) -> void:
+	for side in 2:
+		if is_instance_valid(fighters[side]) and fighters[side].raft == event.raft:
+			_last_struck[side] = _now
 
 
 func _on_out(event: EnemyOut) -> void:

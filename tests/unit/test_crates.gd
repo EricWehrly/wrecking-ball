@@ -1,6 +1,7 @@
 extends GutTest
-## Neutral crates: they float flat with their top out of the water, anyone can land on and cross
-## them without a foul, walking off an edge drops you, and they drift and bump but never roll.
+## Neutral crates (bridges): they float flat with their top out of the water, lie along a gap and
+## span it, anyone can land on and cross them without a foul, walking off an edge drops you, and
+## they drift and bump but never roll.
 
 const DELTA := 1.0 / 60.0
 
@@ -30,9 +31,9 @@ func _crate(at: Vector3) -> FloatingCrate:
 	return crate
 
 
-func _raft(at: Vector3) -> RaftFrame:
+func _raft(at: Vector3, radius: float = 3.2) -> RaftFrame:
 	var raft := RaftFrame.new()
-	raft.radius = 3.2
+	raft.radius = radius
 	add_child_autofree(raft)
 	raft.set_physics_process(false)
 	raft.float_at(at)
@@ -43,13 +44,22 @@ func test_a_crate_floats_flat_with_its_top_out_of_the_water() -> void:
 	var crate := _crate(Vector3(2.0, 0.0, 1.0))
 	assert_almost_eq(crate.top_y(), RaftFrame.WATER_LEVEL + crate.freeboard, 1e-4)
 	assert_eq(crate.up_at(crate.center() + Vector3(0.5, 1.0, 0.3)), Vector3.UP)
-	assert_true(crate.holds(crate.center() + Vector3(0.7, 0.0, -0.7)))
-	assert_false(crate.holds(crate.center() + Vector3(0.9, 0.0, 0.0)))
+	assert_true(crate.holds(crate.center() + Vector3(1.9, 0.0, -0.5)), "long along x")
+	assert_false(crate.holds(crate.center() + Vector3(0.0, 0.0, 0.7)), "narrow across")
+
+
+func test_a_bridge_laid_along_a_gap_spans_it() -> void:
+	var crate := _crate(Vector3.ZERO)
+	crate.lay_along(Vector3(0.0, 0.0, 1.0))
+	assert_true(crate.holds(Vector3(0.0, 0.0, 1.9)), "now long along z")
+	assert_false(crate.holds(Vector3(1.9, 0.0, 0.0)))
+	var gap := EnemyRafts.GAP
+	assert_gt(crate.half_size.x * 2.0, gap, "longer than the gap the sandbox leaves between rafts")
 
 
 func test_you_can_land_on_a_crate_without_a_foul() -> void:
 	var raft := _raft(Vector3.ZERO)
-	var crate := _crate(Vector3(4.8, 0.0, 0.0))
+	var crate := _crate(Vector3(5.2, 0.0, 0.0))
 	var hero := RaftWalker.new()
 	add_child_autofree(hero)
 	hero.place_on(raft, Vector3(1.0, 0.3, 0.0), Vector3.RIGHT)
@@ -83,11 +93,11 @@ func test_walking_off_the_edge_drops_you() -> void:
 
 func test_crates_drift_and_bump_but_never_roll() -> void:
 	var crate := _crate(Vector3.ZERO)
-	var raft := _raft(Vector3(-4.6, 0.0, 0.0))
+	var raft := _raft(Vector3(-3.9, 0.0, 0.0))
 	raft.push(Vector3(3.0, 0.0, 0.0))
 	for step in 120:
 		raft.drift(DELTA)
 		crate.drift(DELTA)
 	assert_gt(crate.center().x, 0.3, "knocked along by the raft")
 	assert_eq(crate.spin, Vector3.ZERO, "no roll")
-	assert_eq(crate.global_basis, Basis.IDENTITY, "still square to the water")
+	assert_almost_eq(crate.global_basis.y, Vector3.UP, Vector3.ONE * 1e-4, "still flat on the water")

@@ -39,10 +39,9 @@ func react_to_ball(ball: Vector3) -> bool:
 
 ## Footing: the point it fights from is no lower on its raft than its archetype's `hold_up` (the
 ## vertical part of the radial up there); below `footing_up()` it climbs back toward the top.
-const FOOTING_MARGIN := 0.2
-const LOWEST_FOOTING := 0.25
-## Share of a blow's impulse that shoves the raft it lands on.
-const RAFT_SHOVE_SHARE := 0.3
+const FOOTING_MARGIN := 0.15
+## Never lets itself get lower than this (well above the waterline).
+const LOWEST_FOOTING := 0.45
 ## Enemies dodge shorter than the hero (their rafts are small) and judge each incoming ball once.
 const ENEMY_DODGE_SPEED := 4.0
 const BALL_REACTION_COOLDOWN := 1.0
@@ -66,6 +65,10 @@ var state := State.HOLD
 var paddling := 0
 ## Wind-ups carried through to a strike (landed, blocked or missed).
 var strikes_thrown := 0
+## The current wind-up is aimed at the opponent's raft, not at him.
+var hacking_raft := false
+## Where the current swing is aimed (world).
+var aim_point_world := Vector3.ZERO
 
 var _timer := 0.0
 var _strike_hold := 0.0
@@ -76,6 +79,7 @@ var _rng := RandomNumberGenerator.new()
 var _grip: Node3D
 var _off_hand: Node3D
 var _lean: Node3D
+var _swing := EnemyPoses.Swing.OVERHEAD
 
 
 ## Call before adding to the tree.
@@ -171,7 +175,8 @@ func think(delta: float) -> void:
 		State.HOLD, State.ADVANCE:
 			_advance(delta)
 		State.WINDUP:
-			face_toward(target.global_position, delta)
+			_track_aim()
+			face_toward(aim_point_world, delta)
 			_timer -= delta
 			if _timer <= 0.0:
 				_strike()
@@ -185,9 +190,13 @@ func think(delta: float) -> void:
 func _advance(delta: float) -> void:
 	var to_target := target.global_position - global_position
 	if to_target.length() <= archetype.reach and not target.airborne:
-		state = State.WINDUP
-		_timer = archetype.windup_seconds
+		_begin_windup(false, target.global_position + target.up() * target.body_height() * 0.55)
 		face_toward(target.global_position, delta)
+		return
+	var hack_point := _hackable_point()
+	if hack_point != Vector3.INF:
+		_begin_windup(true, hack_point)
+		face_toward(hack_point, delta)
 		return
 	var same_raft := target.raft == raft and not target.airborne
 	if not same_raft and _can_throw_net(to_target.length()):
@@ -281,6 +290,10 @@ func _strike() -> void:
 	state = State.RECOVER
 	_timer = archetype.recover_seconds
 	_strike_hold = STRIKE_HOLD_SECONDS
+	if hacking_raft:
+		hacking_raft = false
+		_hack()
+		return
 	var to_target := target.global_position - global_position
 	var in_front := facing().angle_to(RaftFrame.tangent(to_target, up())) <= deg_to_rad(STRIKE_FRONT_DEGREES)
 	if to_target.length() <= archetype.reach * 1.2 and in_front and not target.airborne:
@@ -303,8 +316,7 @@ func _strike() -> void:
 			EventBus.emit(StrikeDeflected.new(self, target, defence, contact))
 			return
 		var change := (away * archetype.shove + target_up * archetype.shove * archetype.shove_lift) / target.mass()
-		var strike_height := EnemyPoses.for_weapon(archetype.weapon)[2].position.y + _rng.randf_range(-0.25, 0.25)
-		var hit_point := target.global_position + target_up * strike_height + right() * _rng.randf_range(-0.1, 0.3)
+		var hit_point := aim_point_world + target_up * (_swing_height() + _rng.randf_range(-0.35, 0.35)) + right() * _rng.randf_range(-0.15, 0.3)
 		target.take_hit(change, hit_point)
 		EventBus.emit(FighterStruck.new(self, target, change))
 		return
@@ -312,8 +324,67 @@ func _strike() -> void:
 	var struck := _raft_under(tip)
 	if struck != null:
 		var impulse := STRIKE_SPEED * archetype.weapon_mass
-		struck.push(facing() * impulse * RAFT_SHOVE_SHARE / struck.mass())
+		struck.take_blow(impulse, struck.surface_point(tip))
 		EventBus.emit(WeaponHitRaft.new(struck, struck.surface_point(tip), impulse))
+
+
+## Where on the body a swing tends to land, relative to the chest it was aimed at: a chop comes
+## down high, a sweep across the middle, a thrust straight in.
+func _swing_height() -> float:
+	match _swing:
+		EnemyPoses.Swing.OVERHEAD:
+			return 0.3
+		EnemyPoses.Swing.SIDE:
+			return -0.1
+	return 0.0
+
+
+## Keeps the wind-up aimed at what it's swinging at as that moves.
+func _track_aim() -> void:
+	if hacking_raft:
+		var point := _hackable_point()
+		if point != Vector3.INF:
+			aim_point_world = point
+	else:
+		aim_point_world = target.global_position + target.up() * target.body_height() * 0.55
+
+
+## Out of reach of the fighter but not of his raft: the nearest point of it (INF when there's
+## nothing to hack: no raft, its own raft, or a crate).
+func _hackable_point() -> Vector3:
+	var their_raft := target.raft
+	if their_raft == null or their_raft == raft or not their_raft.rolls or target.airborne:
+		return Vector3.INF
+	var point := their_raft.surface_point(_shoulder())
+	return point if _shoulder().distance_to(point) <= archetype.reach else Vector3.INF
+
+
+func _shoulder() -> Vector3:
+	return global_position + up() * body_height() * 0.8
+
+
+func _begin_windup(hacking: bool, aim_point: Vector3) -> void:
+	state = State.WINDUP
+	_timer = archetype.windup_seconds
+	hacking_raft = hacking
+	aim_point_world = aim_point
+	_swing = EnemyPoses.pick_swing(archetype.weapon, _rng)
+
+
+## Brings the weapon down on its opponent's raft: chips it, hooks it toward this raft (a thrust
+## shoves it away instead), and shakes whoever stands on it.
+func _hack() -> void:
+	var their_raft := target.raft
+	if their_raft == null or their_raft == raft:
+		return
+	var point := their_raft.surface_point(_shoulder())
+	if _shoulder().distance_to(point) > archetype.reach * 1.2:
+		return
+	var toward_me := raft.center() - their_raft.center()
+	var drag := -toward_me if _swing == EnemyPoses.Swing.THRUST else toward_me
+	var impulse := STRIKE_SPEED * archetype.weapon_mass
+	their_raft.take_blow(impulse, point, drag)
+	EventBus.emit(WeaponHitRaft.new(their_raft, point, impulse))
 
 
 func _raft_under(point: Vector3) -> RaftFrame:
@@ -341,13 +412,21 @@ func _sink(delta: float) -> void:
 func _process(_delta: float) -> void:
 	if _grip == null:
 		return
-	var poses := EnemyPoses.for_weapon(archetype.weapon)
-	var pose := EnemyPoses.blend(poses, _pose_phase(), _pose_amount())
-	_grip.position = pose.position
-	_grip.rotation = Vector3(deg_to_rad(pose.pitch_degrees), 0.0, 0.0)
-	_lean.rotation.x = -0.25 * (1.0 if _strike_hold > 0.0 else 0.0)
+	var aim_local := global_transform.affine_inverse() * _current_aim()
+	_grip.transform = EnemyPoses.grip(_swing, _pose_phase(), _pose_amount(), aim_local)
+	var aim_drop := clampf((EnemyPoses.SHOULDER.y - aim_local.y) * 0.25, -0.2, 0.35)
+	_lean.rotation.x = -(0.2 + aim_drop) * (1.0 if _strike_hold > 0.0 else 0.0)
 	if _off_hand != null:
 		_off_hand.transform = EnemyPoses.off_hand(archetype.weapon, _grip.transform)
+
+
+## What the weapon is aimed at now: the swing's aim point while swinging, else the opponent's chest.
+func _current_aim() -> Vector3:
+	if state == State.WINDUP or _strike_hold > 0.0 or state == State.RECOVER:
+		return aim_point_world
+	if target != null and is_instance_valid(target):
+		return target.global_position + target.up() * target.body_height() * 0.55
+	return global_position + facing() * 2.0 + up() * 1.2
 
 
 func _pose_phase() -> EnemyPoses.Phase:

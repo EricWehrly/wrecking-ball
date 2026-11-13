@@ -20,7 +20,8 @@ extends Node3D
 ## whirl and parry).
 
 const WALKERS_GROUP := &"raft_walkers"
-## Spin change per second at drive 1 on a raft of `REFERENCE_RAFT_MASS` (heavier rafts turn slower).
+## Spin change per second at drive 1 on a raft of `REFERENCE_RAFT_MASS`; lighter rafts turn faster,
+## heavier slower, by at most a factor of two either way.
 const DRIVE_ACCELERATION := 3.0
 const REFERENCE_RAFT_MASS := 5.0
 ## Jogging is matching the ball on purpose: while it jogs, only this share of its unbalanced roll
@@ -67,6 +68,7 @@ const JOG_MEMORY := 0.2
 var jog_mode := false
 
 var _jogging_left := 0.0
+var _stepping := false
 
 var raft: RaftFrame
 var height := 0.0
@@ -155,8 +157,14 @@ func drive_raft(direction: Vector3, speed: float, delta: float) -> void:
 		return
 	_jogging_left = JOG_MEMORY
 	var target := raft.spin_for_travel(direction, speed)
-	var rate := DRIVE_ACCELERATION * drive * wounds.walk_factor() * REFERENCE_RAFT_MASS / raft.mass()
+	var lightness := clampf(REFERENCE_RAFT_MASS / raft.mass(), 0.5, 2.0)
+	var rate := DRIVE_ACCELERATION * drive * wounds.walk_factor() * lightness
 	raft.drive_spin(target, rate, delta)
+
+
+## Braced for a blow on its raft: standing its ground (not stepping, not jogging, not sliding).
+func is_braced() -> bool:
+	return not airborne and not _stepping and _jogging_left <= 0.0 and _slide.length() < 0.5
 
 
 ## Still fighting (an enemy that went in the water is not).
@@ -350,6 +358,7 @@ func walk(intent: Vector3, delta: float) -> void:
 	_report_wounds()
 	if guard != null:
 		guard.tick(delta)
+	_stepping = intent.length() > 0.1
 	if airborne:
 		_fly(intent, delta)
 	elif jog_mode:

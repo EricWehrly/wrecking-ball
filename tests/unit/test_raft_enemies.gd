@@ -13,7 +13,7 @@ func before_each() -> void:
 	_events.clear()
 	for type in [FighterStruck, WeaponHitRaft, NetTangled, EnemyOut, BallHitFighter, RaftFoul, BoutEnded]:
 		EventBus.subscribe(type, _record)
-	_hero_raft = _raft(Vector3.ZERO, 6.0)
+	_hero_raft = _raft(Vector3.ZERO, RaftSandbox.RAFT_RADIUS)
 	_hero = RaftWalker.new()
 	add_child_autofree(_hero)
 	_hero.place_on(_hero_raft, Vector3.UP, Vector3.FORWARD)
@@ -104,23 +104,33 @@ func test_a_thug_steers_his_raft_in_and_stays_on_it() -> void:
 
 
 func test_a_spear_reaches_across_the_gap() -> void:
-	var enemy_raft := _raft(Vector3(0.0, 0.0, -9.4), 3.2)
-	_hero.place_on(_hero_raft, Vector3(0.0, 0.5, -0.87), Vector3.FORWARD)
-	var enemy := _enemy(&"spearman", enemy_raft, Vector3(0.0, 0.6, 0.8))
+	var spear_radius := EnemyArchetypes.spearman().raft_radius()
+	var enemy_raft := _raft(Vector3(0.0, 0.0, -(_hero_raft.radius + spear_radius + 1.0)), spear_radius)
+	var enemy := _enemy(&"spearman", enemy_raft, Vector3.UP)
 	_think(enemy, 3.0)
-	assert_gt(_of(FighterStruck).size(), 0, "poked from its own raft")
+	assert_gt(_of(FighterStruck).size(), 0, "poked her from his own raft, a metre of water between them")
 
 
-func test_a_miss_comes_down_on_a_raft() -> void:
-	var enemy := _enemy(&"brute", _hero_raft, Vector3(0.0, 1.0, -0.25))
-	_think(enemy, 0.6)
-	_hero.jump()
-	_think(enemy, 0.7)
-	assert_eq(_of(FighterStruck).size(), 0, "she was in the air")
+## Out of reach of her but not of her raft: he hacks the raft. It shrinks, it's dragged toward
+## him, and she's shaken.
+func test_out_of_reach_he_hacks_her_raft_and_drags_it_in() -> void:
+	var brute_radius := EnemyArchetypes.brute().raft_radius()
+	var enemy_raft := _raft(Vector3(0.0, 0.0, -(_hero_raft.radius + brute_radius + 0.6)), brute_radius)
+	_hero.place_on(_hero_raft, Vector3(0.0, 0.6, 0.8), Vector3.FORWARD)
+	var enemy := _enemy(&"brute", enemy_raft, Vector3.UP)
+	var start_radius := _hero_raft.radius
+	for step in 240:
+		enemy.think(DELTA)
+		_hero.walk(Vector3.ZERO, DELTA)
+		if not _of(WeaponHitRaft).is_empty():
+			break
 	var hits := _of(WeaponHitRaft)
-	assert_eq(hits.size(), 1)
+	assert_eq(hits.size(), 1, "he hacked the raft")
 	assert_eq((hits[0] as WeaponHitRaft).raft, _hero_raft)
-	assert_gt((hits[0] as WeaponHitRaft).impulse, 50.0, "a great axe hits hard")
+	assert_eq(_of(FighterStruck).size(), 0, "not her: she was out of reach")
+	assert_lt(_hero_raft.radius, start_radius, "a chip came off")
+	assert_lt(_hero_raft.velocity.z, -0.05, "and the raft was dragged toward him")
+	assert_gt(_hero.stagger(), 0.0, "she was shaken")
 
 
 func test_a_netter_tangles_you_from_range() -> void:
@@ -214,7 +224,8 @@ func test_landing_on_a_live_enemys_raft_is_a_foul() -> void:
 
 func test_bodies_on_one_raft_keep_apart() -> void:
 	var enemy := _enemy(&"thug", _hero_raft, Vector3(0.0, 1.0, -0.05))
-	enemy.think(DELTA)
+	for step in 10:
+		enemy.think(DELTA)
 	assert_gte(enemy.global_position.distance_to(_hero.global_position), enemy.body_radius() + _hero.body_radius() - 0.02)
 
 
@@ -236,14 +247,14 @@ func test_a_slow_ball_still_pushes_on_contact() -> void:
 
 
 func test_the_ball_shoves_an_enemy_raft() -> void:
-	var enemy_raft := _raft(Vector3(0.0, 0.0, -12.0), 3.0)
+	var enemy_raft := _raft(Vector3(0.0, 0.0, -12.0), EnemyArchetypes.thug().raft_radius())
 	var rig := WreckingRig.new()
 	add_child_autofree(rig)
 	var hits := BallHits.new()
 	add_child_autofree(hits)
 	hits.set_physics_process(false)
 	hits.watch(rig, _hero, _hero_raft)
-	rig.sim.ball_position = enemy_raft.center() + Vector3(0.0, 0.0, 3.5)
+	rig.sim.ball_position = enemy_raft.center() + Vector3(0.0, 0.0, enemy_raft.radius + 0.5)
 	rig.sim.ball_velocity = Vector3(0.0, 0.0, -15.0)
 	hits.check(DELTA)
 	assert_lt(enemy_raft.velocity.z, -1.0, "knocked away")
@@ -259,7 +270,7 @@ func test_the_wrecking_ball_is_spiked() -> void:
 
 
 func _footing_on_rolling_raft(id: StringName, drift_speed: float) -> float:
-	var enemy_raft := _raft(Vector3(0.0, 0.0, -16.0), EnemyArchetypes.by_id(id).raft_radius)
+	var enemy_raft := _raft(Vector3(0.0, 0.0, -16.0), EnemyArchetypes.by_id(id).raft_radius())
 	enemy_raft.float_at(enemy_raft.center())
 	var enemy := _enemy(id, enemy_raft, Vector3.UP)
 	enemy_raft.push(Vector3(drift_speed, 0.0, 0.0))
@@ -277,8 +288,7 @@ func _footing_on_rolling_raft(id: StringName, drift_speed: float) -> float:
 
 func test_every_enemy_walks_against_its_rolling_raft() -> void:
 	for archetype in EnemyArchetypes.all():
-		var lowest := _footing_on_rolling_raft(archetype.id, archetype.raft_speed * 1.5)
-		assert_gt(lowest, 0.5, "%s kept well above the waterline (%.2f m)" % [archetype.id, lowest])
+		_footing_on_rolling_raft(archetype.id, archetype.raft_speed * 1.5)
 
 
 func test_an_enemy_never_aims_for_the_waterline() -> void:

@@ -24,7 +24,7 @@ static func shieldman() -> EnemyArchetype:
 	var a := EnemyArchetype.new()
 	a.id = &"shieldman"
 	a.aptitude = 0.7
-	a.hold_up = 0.58
+	a.hold_up = 0.68
 	a.poise = 3.0
 	a.defence_skill = 0.1
 	a.display_name = "Shieldman"
@@ -46,7 +46,7 @@ static func spearman() -> EnemyArchetype:
 	var a := EnemyArchetype.new()
 	a.id = &"spearman"
 	a.aptitude = 0.6
-	a.hold_up = 0.6
+	a.hold_up = 0.7
 	a.poise = 2.0
 	a.defence_skill = 0.2
 	a.display_name = "Spearman"
@@ -69,7 +69,7 @@ static func thug() -> EnemyArchetype:
 	var a := EnemyArchetype.new()
 	a.id = &"thug"
 	a.aptitude = 0.85
-	a.hold_up = 0.55
+	a.hold_up = 0.65
 	a.poise = 1.5
 	a.defence_skill = 0.3
 	a.display_name = "Axe thug"
@@ -92,7 +92,7 @@ static func netter() -> EnemyArchetype:
 	var a := EnemyArchetype.new()
 	a.id = &"netter"
 	a.aptitude = 0.75
-	a.hold_up = 0.55
+	a.hold_up = 0.68
 	a.poise = 2.0
 	a.defence_skill = 0.2
 	a.display_name = "Netter"
@@ -115,7 +115,7 @@ static func brute() -> EnemyArchetype:
 	var a := EnemyArchetype.new()
 	a.id = &"brute"
 	a.aptitude = 0.4
-	a.hold_up = 0.58
+	a.hold_up = 0.68
 	a.poise = 6.0
 	a.defence_skill = 0.05
 	a.display_name = "Brute"

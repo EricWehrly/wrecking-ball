@@ -11,7 +11,6 @@ extends Node3D
 const ARENA_SCENE_PATH := "res://scenes/environment/drowned_colosseum.tscn"
 const CAMERA_RIG_SCENE := preload("res://scenes/camera/player_camera_rig.tscn")
 const DEFAULT_PAIR: Array[StringName] = [&"shieldman", &"spearman"]
-const RAFT_RADIUS := 3.2
 const START_GAP := 3.0
 const SECONDS := 30.0
 const AFTER_OUT_SECONDS := 1.5
@@ -50,16 +49,17 @@ func _ready() -> void:
 	if drive_physics:
 		_add_arena()
 	for side in 2:
+		var radius := EnemyArchetypes.by_id(_pair[side]).raft_radius()
 		var raft := RaftFrame.new()
 		raft.name = "Raft%d" % side
-		raft.radius = RAFT_RADIUS
+		raft.radius = radius
 		add_child(raft)
-		raft.float_at(Vector3((RAFT_RADIUS + START_GAP * 0.5) * (1.0 if side == 1 else -1.0), 0.0, 0.0))
+		raft.float_at(Vector3((radius + START_GAP * 0.5) * (1.0 if side == 1 else -1.0), 0.0, 0.0))
 		raft.set_physics_process(drive_physics)
 		var links := RaftLinks.new()
 		links.name = "Links"
 		raft.add_child(links)
-		links.build(RAFT_RADIUS)
+		links.build(radius)
 		rafts.append(raft)
 	for side in 2:
 		var fighter := RaftEnemy.new()

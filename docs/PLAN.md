@@ -331,6 +331,21 @@ Real log-rolling runs backwards from what you'd expect. On top of the ball, runn
 - **B. Intended:** the stick is where you want the ball to go, and the character runs the right way on the spot automatically. When you're not on top, the stick still walks you across the surface.
 - **Recommendation:** B for the player, with the footwork shown in the animation; AI fighters use the same. Spectators get A with low balance, which is where the comedy comes from.
 
+### Built 2026-11-12/13
+
+- Footwork, aptitude, the toggle (Ctrl / left stick click) and crates are in (`808dfd1`).
+- **Crates are bridges:** 4 m long, laid across a gap.
+- **Sizes (from you):** every raft is two thirds of its rider's reach wide (`EnemyArchetype.raft_radius()`). The hero's reach counts as spin radius plus arm, 2.85 m, so her raft is 1.9 m wide.
+- **Sink:** you asked to wait on two-thirds submerged; it stays at 51%.
+- **Hacking:** an enemy that can't reach its opponent but can reach his raft hacks the raft (`RaftFrame.take_blow`). Each blow chips it smaller (down to a minimum), hooks it in toward the attacker (a thrust shoves it away instead), and shakes everyone on it. A braced rider (standing still, not jogging) feels a quarter of the shake.
+- **Aimed swings** (`EnemyPoses`): overhead, side and thrust, aimed at the actual target (a raft below, a head above) and varied per weapon.
+- **Found with the small rafts:**
+  - Nowhere on your raft is out of reach; a shieldman reaches you on top.
+  - Two spearmen settle closer than they'd like (about 0.8 m, against the 1.3 m they want).
+  - The spear's thrusts keep a faster shieldman off.
+  - Fights end in seconds.
+- **Not yet:** the hero's own wrecking-ball hits on rafts don't chip them on main. The raft-look branch's force-based damage does, once merged.
+
 ### Abductions (later; after footwork)
 
 - A net or lasso that ends near the stands can snag a spectator and drag them in on a spare raft, or onto the nearest raft.

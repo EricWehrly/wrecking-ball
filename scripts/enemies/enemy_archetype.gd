@@ -42,8 +42,14 @@ enum Weapon { SWORD_AND_SHIELD, SPEAR, HAND_AXES, NET_AND_TRIDENT, GREAT_AXE }
 @export var net_seconds := 2.0
 @export var net_slow := 0.4
 @export var net_cooldown := 5.0
-@export var raft_radius := 3.2
 @export var raft_density := 0.6
+
+## A raft is as wide as two thirds of its rider's reach: close enough to make every blow count.
+const RAFT_WIDTH_OF_REACH := 2.0 / 3.0
+
+
+func raft_radius() -> float:
+	return reach * RAFT_WIDTH_OF_REACH * 0.5
 ## Capsule the ball tests against: radius and height above the feet (m).
 @export var body_radius := 0.35
 @export var body_height := 1.75

@@ -1,53 +1,82 @@
 class_name EnemyPoses
 extends RefCounted
-## Grip poses per weapon, in the fighter's local frame (-Z forward, +Y up, +X right). A pose is
-## the right-hand grip position and the blade's pitch about X (0 = blade up, -90 = pointing ahead,
-## positive = tipped back over the shoulder).
+## Where the weapon hand goes, aimed at what the fighter is hitting. Poses are built in the
+## fighter's local frame (-Z forward, +Y up, +X right) from the direction from its right shoulder
+## to the aim point, so a chop comes down on a raft below as readily as on a head, and a side
+## swing sweeps across whatever it's aimed at. A pose is a grip transform whose +Y is the blade.
+##
+## Swings: OVERHEAD (raised behind the head, brought down onto the aim), SIDE (drawn out to the
+## right, swept across the aim), THRUST (drawn back, driven along the aim line). Each weapon picks
+## among the swings that suit it, so blows vary.
 
 enum Phase { GUARD, WINDUP, STRIKE, RECOVER }
+enum Swing { OVERHEAD, SIDE, THRUST }
+
+const SHOULDER := Vector3(0.22, 1.45, 0.0)
+const ARM := 0.72
 
 
-class Pose:
-	var position: Vector3
-	var pitch_degrees: float
-
-	func _init(p_position: Vector3, p_pitch_degrees: float) -> void:
-		position = p_position
-		pitch_degrees = p_pitch_degrees
-
-	func lerp_to(other: Pose, weight: float) -> Pose:
-		return Pose.new(position.lerp(other.position, weight), lerpf(pitch_degrees, other.pitch_degrees, weight))
-
-
-## `[guard, windup, strike]`.
-static func for_weapon(weapon: EnemyArchetype.Weapon) -> Array[Pose]:
+static func swings_for(weapon: EnemyArchetype.Weapon) -> Array[Swing]:
 	match weapon:
 		EnemyArchetype.Weapon.SPEAR, EnemyArchetype.Weapon.NET_AND_TRIDENT:
-			return [Pose.new(Vector3(0.25, 1.15, -0.1), -80.0), Pose.new(Vector3(0.28, 1.2, 0.3), -85.0), Pose.new(Vector3(0.12, 1.3, -0.95), -90.0)]
-		EnemyArchetype.Weapon.GREAT_AXE:
-			return [Pose.new(Vector3(0.25, 1.0, -0.25), -20.0), Pose.new(Vector3(0.3, 1.9, 0.2), 35.0), Pose.new(Vector3(0.05, 0.75, -0.8), -125.0)]
-	return [Pose.new(Vector3(0.32, 1.05, -0.3), -35.0), Pose.new(Vector3(0.38, 1.6, 0.05), 40.0), Pose.new(Vector3(0.12, 1.05, -0.75), -100.0)]
+			return [Swing.THRUST]
+		EnemyArchetype.Weapon.SWORD_AND_SHIELD:
+			return [Swing.SIDE, Swing.OVERHEAD, Swing.THRUST]
+	return [Swing.OVERHEAD, Swing.SIDE]
 
 
-static func blend(poses: Array[Pose], phase: Phase, amount: float) -> Pose:
+static func pick_swing(weapon: EnemyArchetype.Weapon, rng: RandomNumberGenerator) -> Swing:
+	var options := swings_for(weapon)
+	return options[rng.randi_range(0, options.size() - 1)]
+
+
+## The grip for `swing` at `phase` (`amount` 0..1 through a wind-up or recovery), aimed at
+## `aim_local` (the aim point in the fighter's local frame).
+static func grip(swing: Swing, phase: Phase, amount: float, aim_local: Vector3) -> Transform3D:
+	var aim := (aim_local - SHOULDER).normalized()
+	if not aim.is_finite() or aim == Vector3.ZERO:
+		aim = Vector3.FORWARD
+	var side := aim.cross(Vector3.UP)
+	side = side.normalized() if side.length_squared() > 1e-4 else Vector3.RIGHT
+	var guard := _pose(SHOULDER + Vector3(0.05, -0.35, -0.3), aim + Vector3.UP * 1.2, side)
+	var windup: Transform3D
+	var strike: Transform3D
+	match swing:
+		Swing.OVERHEAD:
+			windup = _pose(SHOULDER + Vector3.UP * 0.5 - aim * 0.15, Vector3.UP * 0.4 - aim, side)
+			strike = _pose(SHOULDER + aim * ARM * 0.95, aim - Vector3.UP * 0.3, side)
+		Swing.SIDE:
+			windup = _pose(SHOULDER + side * 0.45 + Vector3.UP * 0.1, side - aim * 0.3, Vector3.UP)
+			strike = _pose(SHOULDER + aim * ARM * 0.9 - side * 0.35, aim - side * 0.6, Vector3.UP)
+		_:
+			windup = _pose(SHOULDER - aim * 0.3 + Vector3.DOWN * 0.1, aim, side)
+			strike = _pose(SHOULDER + aim * ARM, aim, side)
 	match phase:
 		Phase.WINDUP:
-			return poses[0].lerp_to(poses[1], amount)
+			return guard.interpolate_with(windup, amount)
 		Phase.STRIKE:
-			return poses[2]
+			return strike
 		Phase.RECOVER:
-			return poses[2].lerp_to(poses[0], amount)
-	return poses[0]
+			return strike.interpolate_with(guard, amount)
+	return guard
+
+
+## A grip at `position` with its blade (+Y) along `blade` and its flat facing across `across`.
+static func _pose(position: Vector3, blade: Vector3, across: Vector3) -> Transform3D:
+	var y := blade.normalized()
+	var x := (across - y * across.dot(y))
+	x = x.normalized() if x.length_squared() > 1e-6 else y.cross(Vector3.FORWARD).normalized()
+	return Transform3D(Basis(x, y, x.cross(y)), position)
 
 
 ## Where the left hand goes, given the right-hand grip: on the haft for two-handed weapons, the
 ## shield held forward, the off-hand axe mirrored at guard, the net held low.
-static func off_hand(weapon: EnemyArchetype.Weapon, grip: Transform3D) -> Transform3D:
+static func off_hand(weapon: EnemyArchetype.Weapon, grip_transform: Transform3D) -> Transform3D:
 	match weapon:
 		EnemyArchetype.Weapon.SPEAR:
-			return Transform3D(grip.basis, grip.origin + grip.basis.y * 0.7)
+			return Transform3D(grip_transform.basis, grip_transform.origin + grip_transform.basis.y * 0.7)
 		EnemyArchetype.Weapon.GREAT_AXE:
-			return Transform3D(grip.basis, grip.origin + grip.basis.y * 0.4)
+			return Transform3D(grip_transform.basis, grip_transform.origin + grip_transform.basis.y * 0.4)
 		EnemyArchetype.Weapon.SWORD_AND_SHIELD:
 			return Transform3D(Basis.IDENTITY, Vector3(-0.28, 1.15, -0.42))
 		EnemyArchetype.Weapon.HAND_AXES:

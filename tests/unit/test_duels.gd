@@ -52,8 +52,9 @@ func test_closers_keep_pressing_and_keepers_back_off() -> void:
 
 
 func test_raft_speed_decides_who_sets_the_distance() -> void:
-	var caught := _duel(&"shieldman", &"spearman")
-	assert_lt(caught.median_gap(), EnemyArchetypes.spearman().engage_gap * 0.8, "the faster shieldman closes on the spear (median gap %.2f m)" % caught.median_gap())
+	var pressed := _duel(&"shieldman", &"spearman")
+	assert_gt(pressed.closing_share(0), 0.8, "the faster shieldman presses the spear (%.0f%%)" % (pressed.closing_share(0) * 100.0))
+	assert_gt(pressed.median_gap(), EnemyArchetypes.shieldman().engage_gap, "but the spear's thrusts shove his raft back off (median gap %.2f m)" % pressed.median_gap())
 	var held_off := _duel(&"netter", &"brute")
 	assert_gt(held_off.median_gap(), EnemyArchetypes.brute().engage_gap + 1.0, "the faster netter keeps the slow brute off (median gap %.2f m)" % held_off.median_gap())
 	assert_gt(held_off.closing_share(1), 0.8, "though the brute keeps pressing (%.0f%%)" % (held_off.closing_share(1) * 100.0))

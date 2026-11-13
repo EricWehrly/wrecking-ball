@@ -17,7 +17,7 @@ static func spawn_ring(parent: Node3D, hero_raft: RaftFrame, hero: RaftWalker, r
 			continue
 		var angle := deg_to_rad(FIRST_ANGLE_DEGREES) + TAU * float(index) / float(count)
 		var direction := Vector3.FORWARD.rotated(Vector3.UP, angle)
-		var center := hero_raft.center() + direction * (hero_raft.radius + GAP + archetype.raft_radius)
+		var center := hero_raft.center() + direction * (hero_raft.radius + GAP + archetype.raft_radius())
 		enemies.append(spawn(parent, archetype, center, hero, rig, index + 1))
 	return enemies
 
@@ -25,14 +25,14 @@ static func spawn_ring(parent: Node3D, hero_raft: RaftFrame, hero: RaftWalker, r
 static func spawn(parent: Node3D, archetype: EnemyArchetype, center: Vector3, hero: RaftWalker, rig: WreckingRig, seed_value: int) -> RaftEnemy:
 	var raft := RaftFrame.new()
 	raft.name = "%sRaft" % archetype.display_name.to_pascal_case()
-	raft.radius = archetype.raft_radius
+	raft.radius = archetype.raft_radius()
 	raft.density = archetype.raft_density
 	parent.add_child(raft)
 	raft.float_at(center)
 	var links := RaftLinks.new()
 	links.name = "Links"
 	raft.add_child(links)
-	links.build(archetype.raft_radius)
+	links.build(archetype.raft_radius())
 	if rig != null:
 		var strikes := RaftStrikes.new()
 		strikes.name = "RaftStrikes"

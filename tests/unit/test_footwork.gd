@@ -3,7 +3,7 @@ extends GutTest
 ## far as their balance allows, and jogging on the spot spins it (as hard as their drive allows).
 
 const DELTA := 1.0 / 60.0
-const RADIUS := 3.2
+const RADIUS := RaftSandbox.RAFT_RADIUS
 
 
 func _raft(at: Vector3 = Vector3.ZERO) -> RaftFrame:
@@ -101,3 +101,27 @@ func test_letting_go_of_the_stick_while_jogging_brakes_the_ball() -> void:
 	raft.spin_drag = 0.0
 	_run(raft, [hero], 1.5)
 	assert_lt(raft.spin.length(), 0.05, "stopped jogging, stopped the ball")
+
+
+func test_a_braced_rider_rides_out_a_blow_on_the_raft() -> void:
+	var raft := _raft()
+	var braced := _rider(raft, 0.9)
+	var stepping := _rider(raft, 0.9)
+	stepping.place_on(raft, Vector3(0.2, 1.0, 0.0), Vector3.FORWARD)
+	braced.walk(Vector3.ZERO, DELTA)
+	stepping.walk(Vector3(0.0, 0.0, -1.0), DELTA)
+	assert_true(braced.is_braced())
+	assert_false(stepping.is_braced())
+	raft.take_blow(60.0, raft.center() + Vector3(0.0, 0.0, raft.radius))
+	assert_gt(stepping.stagger(), braced.stagger() * 2.0, "the one on the move is thrown about more")
+	assert_gt(braced.stagger(), 0.0, "though even braced you feel it")
+
+
+func test_blows_chip_a_raft_down_but_not_away() -> void:
+	var raft := _raft()
+	var start := raft.radius
+	raft.take_blow(80.0, raft.center() + Vector3.UP * raft.radius)
+	assert_lt(raft.radius, start)
+	for blow in 200:
+		raft.take_blow(80.0, raft.center() + Vector3.UP * raft.radius)
+	assert_eq(raft.radius, raft.min_radius, "never below its minimum")
