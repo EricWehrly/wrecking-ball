@@ -272,7 +272,7 @@ We borrow its ideas (zones as lenses, effects that ease in, nothing that switche
   - Tests in `tests/unit/test_defence_and_wounds.gd`.
   - Not yet visible on screen: wounds and deflections raise events (`WoundTaken`, `StrikeDeflected`), but there's no HUD or effect for them.
 
-## Round 4: footwork rolls the ball (proposed 2026-11-12, needs your sign-off)
+## Round 4: footwork rolls the ball (approved 2026-11-12)
 
 From you: characters "jog in place" to rotate the ball. They also move around its surface, and everyone in the arena has some aptitude for rolling the ball without being rolled by it. Too-close audience members can be dragged into the arena (net, lasso) and show their comic ineptitude, which also shows side by side how well the AI handles the ball.
 
@@ -305,7 +305,25 @@ Every character gets a rolling aptitude from 0 to 1, made of two parts:
 
 Low aptitude shows as flailing: arm pinwheels (IK targets thrown wide), stumbles, falls. A fall is a forced slide toward the low side.
 
-### One decision first: which way does the stick roll the ball?
+### Decided: a toggle between rolling the ball and walking across it (from you)
+
+- Two footwork modes, toggled with **left stick click** on a pad and **Ctrl** on keyboard (Shift is dodge):
+  - **Rolling the ball ("ball jog walk"):** the stick says where you want the ball to go, and your character jogs the right way on the spot (option B below).
+  - **Walking across the ball:** the stick walks you over the surface, as before.
+- Balance works in both modes; a low-balance character is rolled either way.
+- AI fighters jog to steer their raft while holding their spot, and walk when they need to move to it.
+
+### Neutral crates (from you)
+
+- Floating crates, flat on top, that anyone can stand on and cross legally: landing on one is never a foul.
+- They drift and bump like rafts but don't roll, and walking off an edge drops you.
+- Stepping stones between rafts, for the hero and later for the AI.
+
+### Intended, pinned for later (from you)
+
+- **Fighters must keep contact with their own raft.** What breaks contact and what it costs isn't decided, and nothing enforces it yet.
+
+### Background: which way does the stick roll the ball?
 
 Real log-rolling runs backwards from what you'd expect. On top of the ball, running toward the enemy pushes the top of the ball away from them, so the ball travels *away*. To roll toward someone, you run away from them on the spot.
 
