@@ -8,8 +8,10 @@ First-pass MakeHuman fighters for the drowned colosseum: hot midday, bare arms a
 | `thug` | common enemy, red | 1.68 m | 2399 + 1698 = 4097 | Scrappy, bare-chested; loincloth, red belt and front/back flaps, red headband, hand and forearm wraps, ankle wraps, bare feet, beard. |
 | `netter` | enemy, teal | 1.74 m | 2300 + 3170 = 5470 | Lithe, female; one-shoulder teal tunic (exomis), bronze galerus on the left shoulder over a padded left manica, short greaves, sandals, hair bun. |
 | `brute` | heavy enemy, purple | 1.90 m | 2300 + 3786 = 6086 | Big and heavy; bronze helmet with cheek and neck guard, brim and purple crest, padded purple belly wrap, quilted thigh wraps, full greaves, leather left manica, beard. |
+| `shieldman` | shield enemy, blue | 1.72 m | 2299 + 3687 = 5986 | Stocky; bronze helmet, neck guard and blue crest, bronze cuirass, blue kilt, bronze left shoulder and greave, padded right manica. Gladius in `hand_r`, scutum on `lowerarm_l`. |
+| `spearman` | reach enemy, green | 1.84 m | 2299 + 3526 = 5825 | Lean; bronze pilos cap, green sleeveless tunic, baldric, forearm wraps, greaves. Long spear in `hand_r`. |
 
-All four share the UE4-named `game_engine` rig (53 bones, A-pose rest, same as `assets/characters/*.glb`), one skinned body mesh and one skinned gear mesh each, flat materials only (no textures, about 200-300 KB per file). Per-part triangle counts are in `assets/characters/arena/arena_report.json`.
+All six share the UE4-named `game_engine` rig (53 bones, A-pose rest, same as `assets/characters/*.glb`), one skinned body mesh and one skinned gear mesh each, flat materials only (no textures, about 200-300 KB per file). Per-part triangle counts are in `assets/characters/arena/arena_report.json`.
 
 ## Regenerate
 
@@ -19,12 +21,20 @@ Setup is the same as in [NOTES.md](../NOTES.md#characters-makehuman). From the p
 G=/c/FilePrograms/Syncthing/Games
 BLENDER_USER_EXTENSIONS=$G/lairwright/.blender-ext/extensions BLENDER_USER_CONFIG=$G/lairwright/.blender-ext/config \
 MH_SYSTEM_ASSETS=$G/assets/makehuman/system \
-"/c/Program Files/Blender Foundation/Blender 5.0/blender.exe" --background --python tools/blender/gen_arena_humans.py -- [player thug netter brute]
+"/c/Program Files/Blender Foundation/Blender 5.0/blender.exe" --background --python tools/blender/gen_arena_humans.py -- [player thug netter brute shieldman spearman]
 # same command with `-- --preview` renders logs/blender/arena/{front,side,back,posed,closeup_<name>}.png
 source .envrc && etk godot --headless --path . --import
 ```
 
-About 30 s per character. With no names, all four are built.
+About 30 s per character. With no names, all six are built.
+
+## Weapons
+
+[tools/blender/gen_arena_weapons.py](../tools/blender/gen_arena_weapons.py) writes `assets/weapons/<name>.glb` (plus `weapons_report.json`): `gladius`, `scutum`, `spear`, `hand_axe`, `great_axe`, `net`, `trident`, all under 1k tris.
+
+- **Frame:** origin = hand-hold, with a `Grip` empty there (the great axe also has `Grip2`, the off hand, 0.45 m up). In Godot: long axis +Y (tip up), cutting edge / shield face toward -Z. Intended bones: `hand_r` for everything but the scutum (`lowerarm_l`) and the net (`hand_l`). Orientation against the rig's hand bones is not yet tuned.
+- **Materials:** procedural numpy maps (albedo, normal, roughness/metal) at 256 px embedded in each glb: hammered bronze, nicked brushed iron and steel, grained wood, pebbled leather, twisted rope, lead, a painted leather scutum face, and an alpha-cut net lattice. About 1 MB per file, mostly PNG.
+- Run `-- --preview` for `logs/blender/weapons/<name>.png` (two angles, head close-up for long ones) and `lineup.png` beside the two new fighters.
 
 ## How the gear is made
 
