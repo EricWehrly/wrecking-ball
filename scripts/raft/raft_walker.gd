@@ -100,6 +100,8 @@ var airborne := false
 
 var _camera_basis := Basis.IDENTITY
 var _camera_up := Vector3.UP
+## Where the camera's focus is shifted from the walker (world space; `BodyLean` sets it).
+var focus_offset := Vector3.ZERO
 var _facing := Vector3.FORWARD
 var _slide := Vector3.ZERO
 var _takeoff_raft: RaftFrame

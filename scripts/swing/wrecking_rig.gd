@@ -91,6 +91,18 @@ func ball_position() -> Vector3:
 	return sim.ball_position
 
 
+## The chain's pull on the hand: toward the ball, as hard as the ball's mass times its speed
+## around the hand squared over the chain's length (zero while it hangs slack).
+func pull() -> Vector3:
+	var offset := sim.ball_position - hand_position()
+	var distance := offset.length()
+	if distance < 1e-3:
+		return Vector3.ZERO
+	var outward := offset / distance
+	var around := sim.ball_velocity - outward * sim.ball_velocity.dot(outward)
+	return outward * BallHits.BALL_MASS * around.length_squared() / maxf(distance, 0.5)
+
+
 ## The node at the chain hand (IK target for a character's arm).
 func hand_marker() -> Node3D:
 	return _hand_marker

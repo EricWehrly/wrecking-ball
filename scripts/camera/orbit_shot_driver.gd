@@ -11,7 +11,8 @@ extends Node
 ## is accumulated every rendered frame (`_process`) and only turns the angles, so no mouse motion
 ## is lost on frames without a physics tick.
 ##
-## Game-agnostic by intent: the target supplies `gravity_frame()` (optional) and
+## Game-agnostic by intent: the target supplies `gravity_frame()` (optional), `focus_offset`
+## (optional, a Vector3 the orbit centre is shifted by) and
 ## `set_camera_basis(basis)` (optional); input arrives through `apply_input()`.
 
 @export var shot: PhantomCamera3D
@@ -69,7 +70,7 @@ func snap_to_target() -> void:
 		return
 	_adopt_target_frame()
 	_view_basis.snap_to(view_frame)
-	_smooth_center = target.global_position + view_frame.up() * orbit_height
+	_smooth_center = _focus_point() + view_frame.up() * orbit_height
 
 
 ## `mouse` is pixels moved this frame; `rate` is stick (or key) deflection, y positive = look down.
@@ -94,7 +95,7 @@ func step(delta: float) -> void:
 	_adopt_target_frame()
 	_view_basis.follow(view_frame.up())
 	var up := view_frame.up()
-	_smooth_center = _smooth_center.lerp(target.global_position + up * orbit_height, clampf(follow_speed * delta, 0.0, 1.0))
+	_smooth_center = _smooth_center.lerp(_focus_point() + up * orbit_height, clampf(follow_speed * delta, 0.0, 1.0))
 	var position := _smooth_center + camera_offset()
 	shot.global_transform = Transform3D(Basis.looking_at(_smooth_center - position, up), position)
 	if target.has_method("set_camera_basis"):
@@ -115,6 +116,11 @@ func flat_basis() -> Basis:
 
 func orbit_center() -> Vector3:
 	return _smooth_center
+
+
+func _focus_point() -> Vector3:
+	var offset: Variant = target.get(&"focus_offset")
+	return target.global_position + (offset as Vector3 if offset is Vector3 else Vector3.ZERO)
 
 
 func _adopt_target_frame() -> void:
