@@ -5,7 +5,7 @@ extends RefCounted
 const MODELS := "res://assets/characters/arena/"
 
 static func all() -> Array[EnemyArchetype]:
-	return [shieldman(), spearman(), thug(), netter(), brute(), scissor(), laquearius(), basher(), veles()]
+	return [shieldman(), spearman(), thug(), netter(), brute(), scissor(), laquearius(), basher(), veles(), poleman(), boxer()]
 
 
 static func by_id(id: StringName) -> EnemyArchetype:
@@ -223,6 +223,60 @@ static func veles() -> EnemyArchetype:
 	a.engage_gap = 4.0
 	a.raft_speed = 2.0
 	a.javelin_range = 13.0
+	return a
+
+
+## Sets a long hook in his opponent's ball and holds it at the pole's length: closes are pushed off,
+## retreats dragged back, and he twists the ball to roll her off it. Up close, a butt-end jab.
+static func poleman() -> EnemyArchetype:
+	var a := EnemyArchetype.new()
+	a.id = &"poleman"
+	a.accuracy = 0.8
+	a.aptitude = 0.75
+	a.hold_up = 0.7
+	a.poise = 2.5
+	a.defence_skill = 0.15
+	a.display_name = "Pole-hook"
+	a.model_path = _model("poleman", "netter")
+	a.weapon = EnemyArchetype.Weapon.POLE_HOOK
+	a.mass = 1.05
+	a.walk_speed = 3.0
+	a.reach = 2.1
+	a.windup_seconds = 0.4
+	a.recover_seconds = 0.5
+	a.shove = 3.5
+	a.weapon_mass = 2.0
+	a.engage_gap = 1.8
+	a.raft_speed = 1.6
+	a.hook_reach = 3.0
+	return a
+
+
+## Caestus on both fists: fast, short punches that stagger more than they wound, and on the same
+## ball he grabs, holds a moment, and throws you off it. He boards to get there.
+static func boxer() -> EnemyArchetype:
+	var a := EnemyArchetype.new()
+	a.id = &"boxer"
+	a.boards = true
+	a.accuracy = 0.9
+	a.aptitude = 0.85
+	a.hold_up = 0.66
+	a.poise = 2.0
+	a.defence_skill = 0.3
+	a.display_name = "Boxer"
+	a.model_path = _model("boxer", "thug")
+	a.weapon = EnemyArchetype.Weapon.CAESTUS
+	a.mass = 1.0
+	a.walk_speed = 4.0
+	a.reach = 1.5
+	a.windup_seconds = 0.15
+	a.recover_seconds = 0.25
+	a.shove = 5.5
+	a.shove_lift = 0.05
+	a.weapon_mass = 0.6
+	a.engage_gap = 0.2
+	a.raft_speed = 2.4
+	a.grab_range = 0.9
 	return a
 
 

@@ -3,7 +3,7 @@ extends Resource
 ## What makes one kind of enemy fight differently: body, weapon, timing, reach and appetite for
 ## pressing in. The five are built in `EnemyArchetypes`. Enemies fight from their own raft.
 
-enum Weapon { SWORD_AND_SHIELD, SPEAR, HAND_AXES, NET_AND_TRIDENT, GREAT_AXE, SCISSOR, LASSO, BASH_SHIELD, JAVELINS }
+enum Weapon { SWORD_AND_SHIELD, SPEAR, HAND_AXES, NET_AND_TRIDENT, GREAT_AXE, SCISSOR, LASSO, BASH_SHIELD, JAVELINS, POLE_HOOK, CAESTUS }
 
 @export var id: StringName
 @export var display_name := ""
@@ -69,6 +69,14 @@ enum Weapon { SWORD_AND_SHIELD, SPEAR, HAND_AXES, NET_AND_TRIDENT, GREAT_AXE, SC
 ## Thrown javelins: range (0 = none) and seconds between throws.
 @export var javelin_range := 0.0
 @export var javelin_cooldown := 2.5
+## A pole-hook: how far past its ball's edge it can set the hook (0 = none), seconds it holds, and
+## seconds between hooks.
+@export var hook_reach := 0.0
+@export var hook_seconds := 3.0
+@export var hook_cooldown := 5.0
+## Grabs and throws (the boxer): range to grab someone on the same ball (0 = never), seconds between.
+@export var grab_range := 0.0
+@export var grab_cooldown := 4.0
 
 ## A raft's radius is two thirds of its rider's reach: close enough that every blow counts.
 const RAFT_RADIUS_OF_REACH := 2.0 / 3.0
