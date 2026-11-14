@@ -176,12 +176,19 @@ func ride(moved: Vector3, roll: Basis) -> void:
 func drive_raft(direction: Vector3, speed: float, delta: float) -> void:
 	if raft == null or airborne or not raft.rolls:
 		return
+	turn_raft(raft.spin_for_travel(direction, speed), delta)
+
+
+## Jogging to turn its raft toward `target_spin` (rad/s, any axis): rolling it along, or bringing
+## a part of it round. As hard as its footwork allows.
+func turn_raft(target_spin: Vector3, delta: float) -> void:
+	if raft == null or airborne or not raft.rolls:
+		return
 	_jogging_left = JOG_MEMORY
-	var target := raft.spin_for_travel(direction, speed)
 	var lightness := clampf(REFERENCE_RAFT_MASS / raft.mass(), 0.5, 2.0)
 	var home := HOME_ADVANTAGE if raft == home_raft else 1.0
 	var rate := DRIVE_ACCELERATION * drive * wounds.walk_factor() * lightness * home
-	raft.drive_spin(target, rate, delta)
+	raft.drive_spin(target_spin, rate, delta)
 
 
 ## How much of the ball's roll under it carries it along (the rest its feet cancel).

@@ -18,6 +18,8 @@ const HUD_SCENE := preload("res://scenes/ui/hud.tscn")
 const ARENA_SCENE_PATH := "res://scenes/environment/drowned_colosseum.tscn"
 const DEMO_ARG := "--swing-demo"
 const ENEMIES_ARG := "--enemies="
+## Enemies ride armed (spiked) balls; later the difficulty director decides this.
+const ARMED_ARG := "--armed-balls"
 const DEFAULT_ENEMIES: Array[StringName] = [&"thug", &"shieldman", &"netter"]
 const RESTART_SECONDS := 3.0
 const CRATE_COUNT := 2
@@ -83,7 +85,7 @@ func _ready() -> void:
 	add_child(strikes)
 	strikes.watch(rig, raft, links)
 
-	enemies = EnemyRafts.spawn_ring(self, raft, walker, rig, _enemy_ids())
+	enemies = EnemyRafts.spawn_ring(self, raft, walker, rig, _enemy_ids(), user_args().has(ARMED_ARG))
 	_add_crates()
 	wave_machine = WaveMachine.new()
 	wave_machine.name = "WaveMachine"

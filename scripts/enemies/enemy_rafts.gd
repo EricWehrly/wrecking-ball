@@ -7,7 +7,8 @@ const FIRST_ANGLE_DEGREES := 0.0
 
 
 ## One enemy per archetype id, spaced evenly around `hero_raft` starting straight ahead (-Z).
-static func spawn_ring(parent: Node3D, hero_raft: RaftFrame, hero: RaftWalker, rig: WreckingRig, ids: Array[StringName]) -> Array[RaftEnemy]:
+## `armed`: their balls carry a spiked section (the difficulty decides; the sandbox has a flag).
+static func spawn_ring(parent: Node3D, hero_raft: RaftFrame, hero: RaftWalker, rig: WreckingRig, ids: Array[StringName], armed: bool = false) -> Array[RaftEnemy]:
 	var enemies: Array[RaftEnemy] = []
 	var count := ids.size()
 	for index in count:
@@ -18,11 +19,11 @@ static func spawn_ring(parent: Node3D, hero_raft: RaftFrame, hero: RaftWalker, r
 		var angle := deg_to_rad(FIRST_ANGLE_DEGREES) + TAU * float(index) / float(count)
 		var direction := Vector3.FORWARD.rotated(Vector3.UP, angle)
 		var center := hero_raft.center() + direction * (hero_raft.radius + GAP + archetype.raft_radius())
-		enemies.append(spawn(parent, archetype, center, hero, rig, index + 1))
+		enemies.append(spawn(parent, archetype, center, hero, rig, index + 1, armed))
 	return enemies
 
 
-static func spawn(parent: Node3D, archetype: EnemyArchetype, center: Vector3, hero: RaftWalker, rig: WreckingRig, seed_value: int) -> RaftEnemy:
+static func spawn(parent: Node3D, archetype: EnemyArchetype, center: Vector3, hero: RaftWalker, rig: WreckingRig, seed_value: int, armed: bool = false) -> RaftEnemy:
 	var raft := RaftFrame.new()
 	raft.name = "%sRaft" % archetype.display_name.to_pascal_case()
 	raft.radius = archetype.raft_radius()
@@ -33,6 +34,9 @@ static func spawn(parent: Node3D, archetype: EnemyArchetype, center: Vector3, he
 	links.name = "Links"
 	raft.add_child(links)
 	links.build(archetype.raft_radius())
+	if armed:
+		var around := Vector3.RIGHT.rotated(Vector3.UP, TAU * fmod(float(seed_value) * 0.618, 1.0))
+		ArmedSection.arm(raft, around)
 	if rig != null:
 		var strikes := RaftStrikes.new()
 		strikes.name = "RaftStrikes"

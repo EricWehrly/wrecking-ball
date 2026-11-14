@@ -405,7 +405,10 @@ Landing on someone's ball is no longer a foul (`RaftFoul` goes). In its place:
 - **Armed balls:** sections of a ball can be spikes, pikes or blades. Rolled round, they spin through where the rider isn't standing.
   - They're good against leaping invaders and against fighters in reach.
   - Above all they're for hitting other balls.
-  - The spikes that showed up on the underside are the seed of this.
+  - **Built 2026-11-13 (`ArmedSection`):** one patch of nine iron spikes that turns with the ball.
+    - Moving spikes (faster than 1.2 m/s against the target) chip, shake and shove a ball they ram, and wound any fighter they sweep into, the ball's own rider included; still spikes are safe to stand on.
+    - Enemies get armed balls when the difficulty says so (`EnemyRafts.spawn_ring(..., armed)`; the sandbox has `--armed-balls` until the director exists). The hero's ball is plain.
+    - An armed enemy within 2 m of its opponent's ball turns its spikes round to face it, rams, then falls back to its usual footwork while they recover.
 - **Tethers:** chain one ball to another and drag it, steer it, or pull it into your spikes. Our balls already carry loose chain ends.
 - **Several climbers on one ball:** every rider's footwork moves it (they add up or fight each other).
 - **On or off the ball (the Ctrl / left stick click toggle):** each character chooses to be rolling the ball or walking across it. While walking across it ("off"), others take control of it more easily and you're easier to stagger.

@@ -92,6 +92,8 @@ var wave_lift := 0.0
 var _wave_jolt_cooldown := 0.0
 ## Angular velocity, rad/s.
 var spin := Vector3.ZERO
+## Its spiked section, if it has one (`ArmedSection` sets this).
+var armed: ArmedSection
 ## This tick's footwork from every rider, blended by strength (`drive_spin`); cleared each `drift`.
 var _spin_before_drives := Vector3.ZERO
 var _drive_target_sum := Vector3.ZERO

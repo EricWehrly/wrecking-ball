@@ -63,6 +63,11 @@ const HOME_BOOST_SECONDS := 3.0
 ## Home advantage (see `RaftWalker.HOME_ADVANTAGE`): a quarter quicker to swing, a quarter surer.
 ## Rolling its ball under a boarder: this many times its usual raft speed.
 const REPEL_ROLL_SPEED := 1.5
+## With an armed ball: within this gap of its opponent's ball it brings its spikes round to face
+## it, then rams once they're within `ARMED_AIM_ANGLE` (radians). Turning spin is capped (rad/s).
+const ARMED_AIM_GAP := 2.0
+const ARMED_AIM_ANGLE := 0.3
+const ARMED_TURN_SPIN := 2.0
 ## Striking while jogging: a lighter blow, and the share of a blow that comes back on the striker
 ## when braced or not.
 const JOGGING_STRIKE_SHARE := 0.6
@@ -286,6 +291,8 @@ func _steer_raft(delta: float) -> void:
 	var offset := target.raft.center() - raft.center()
 	offset.y = 0.0
 	var gap := offset.length() - raft.radius - target.raft.radius
+	if raft.armed != null and gap < ARMED_AIM_GAP and _ram_with_spikes(offset, delta):
+		return
 	if not feet_free_to_jog(gap):
 		return
 	if gap > archetype.engage_gap:
@@ -296,6 +303,26 @@ func _steer_raft(delta: float) -> void:
 		drive_raft(-offset, archetype.raft_speed, delta)
 	else:
 		drive_raft(offset, 0.0, delta)
+
+
+## Brings its ball's spikes round to face its opponent's ball, then rolls into it. False once the
+## spikes have just struck that ball (it falls back to its usual footwork while they recover).
+func _ram_with_spikes(offset: Vector3, delta: float) -> bool:
+	if raft.armed.recently_struck(target.raft):
+		return false
+	paddling = 0
+	var toward := offset.normalized()
+	var facing := raft.armed.world_direction()
+	var angle := facing.angle_to(toward)
+	if angle < ARMED_AIM_ANGLE:
+		paddling = 1
+		drive_raft(offset, archetype.raft_speed, delta)
+		return true
+	var axis := facing.cross(toward)
+	if axis.length_squared() < 1e-6:
+		axis = Vector3.UP
+	turn_raft(axis.normalized() * minf(angle * 2.0, ARMED_TURN_SPIN), delta)
+	return true
 
 
 ## Bodies don't overlap: step back out of any fighter it touches, on its raft or across the gap.
