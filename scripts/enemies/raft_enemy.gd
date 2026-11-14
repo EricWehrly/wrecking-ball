@@ -627,6 +627,7 @@ func _build_body() -> void:
 	ik.set_setting_count(2)
 	_setup_arm(ik, 0, "r", _grip, _marker("RightElbowPole", Vector3(0.9, 1.0, 0.4)))
 	_setup_arm(ik, 1, "l", _off_hand, _marker("LeftElbowPole", Vector3(-0.8, 1.0, 0.4)))
+	LegRig.attach(self, skeleton)
 
 
 func _setup_arm(ik: TwoBoneIK3D, index: int, side: String, hand_target: Node3D, pole: Node3D) -> void:

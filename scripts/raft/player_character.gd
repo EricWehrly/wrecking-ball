@@ -30,6 +30,7 @@ static func attach(walker: RaftWalker, rig: WreckingRig) -> bool:
 	_setup_arm(ik, 0, "r", rig.hand_marker(), right_pole)
 	_setup_arm(ik, 1, "l", left_rest, left_pole)
 	rig.set_stand_in_arm_visible(false)
+	LegRig.attach(walker, skeleton, true)
 	return true
 
 

@@ -218,10 +218,12 @@ func _add_crates() -> void:
 		crate.lay_along(far_raft.center() - raft.center())
 
 
-## `--camera-pitch=<degrees>` / `--camera-yaw=<degrees>` for review shots.
+## `--camera-pitch=<degrees>` / `--camera-yaw=<degrees>` / `--camera-distance=<m>` for review shots.
 func _apply_camera_args() -> void:
 	for arg in user_args():
-		if arg.begins_with("--camera-pitch="):
+		if arg.begins_with("--camera-distance="):
+			camera_rig.orbit.follow_distance = arg.trim_prefix("--camera-distance=").to_float()
+		elif arg.begins_with("--camera-pitch="):
 			camera_rig.orbit.pitch = deg_to_rad(arg.trim_prefix("--camera-pitch=").to_float())
 		elif arg.begins_with("--camera-yaw="):
 			camera_rig.orbit.yaw = deg_to_rad(arg.trim_prefix("--camera-yaw=").to_float())
