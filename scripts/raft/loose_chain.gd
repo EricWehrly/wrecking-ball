@@ -42,15 +42,20 @@ static func spawn_free(parent: Node, mesh: Mesh, link_origins: PackedVector3Arra
 	return chain
 
 
-## Trailing end hanging from `anchor` (at `anchor_local`) and floating on the water.
-static func spawn_trailing(parent: Node, mesh: Mesh, anchor: Node3D, anchor_local: Vector3, link_count: int, spacing: float, centre: Vector3) -> LooseChain:
+## Trailing end hanging from `anchor` (at `anchor_local`) and floating on the water. It starts
+## already lying on the surface, trailing away from the raft (starting it hanging straight down
+## left it metres under water for its first frame).
+static func spawn_trailing(parent: Node, mesh: Mesh, anchor: Node3D, anchor_local: Vector3, link_count: int, spacing: float, centre: Vector3, surface: float = -3.0) -> LooseChain:
 	var root := anchor.to_global(anchor_local)
 	var outward := (root - centre)
 	var sideways := Vector3(outward.x, 0.0, outward.z).normalized()
-	var slope := (sideways * 0.35 + Vector3.DOWN).normalized()
 	var origins := PackedVector3Array()
+	var at := root
 	for index in link_count:
-		origins.append(root + slope * spacing * index)
+		origins.append(at)
+		var step := (sideways * 0.6 + Vector3.DOWN).normalized() if at.y > surface + 0.04 else sideways
+		at += step * spacing
+		at.y = maxf(at.y, surface + 0.04)
 	var tints := PackedColorArray()
 	tints.resize(link_count)
 	tints.fill(Color(0.36, 0.26, 0.17))
@@ -87,6 +92,7 @@ static func _create(parent: Node, mesh: Mesh, origins: PackedVector3Array, tints
 	visual.custom_aabb = AABB(Vector3(-60, -30, -60), Vector3(120, 60, 120))
 	chain.add_child(visual)
 	chain._multimesh = multimesh
+	chain.top_level = true
 	parent.add_child(chain)
 	chain.global_transform = Transform3D.IDENTITY
 	chain._write_instances()

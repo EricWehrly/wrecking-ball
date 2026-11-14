@@ -489,7 +489,7 @@ func _add_trailing_ends(rng: RandomNumberGenerator) -> void:
 		var trailing := Trailing.new()
 		trailing.strand = best_strand
 		trailing.link_index = best_link
-		var chain := LooseChain.spawn_trailing(parent, RaftLinkMesh.link_mesh(LAYER_WIRES[0], false), self, best_strand.centres[best_link], 18, RaftLinkMesh.pitch(LAYER_WIRES[0]), global_position)
+		var chain := LooseChain.spawn_trailing(parent, RaftLinkMesh.link_mesh(LAYER_WIRES[0], false), self, best_strand.centres[best_link], 18, RaftLinkMesh.pitch(LAYER_WIRES[0]), global_position, world_waterline())
 		chain.water_level = world_waterline()
 		trailing.chain = chain
 		_trailing.append(trailing)

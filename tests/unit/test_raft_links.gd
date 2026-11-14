@@ -158,3 +158,20 @@ func test_raft_strikes_scale_links_with_impulse() -> void:
 	assert_eq(strikes.links_for_impulse(1.0), 0, "a tap does nothing")
 	assert_gt(strikes.links_for_impulse(60.0), strikes.links_for_impulse(12.0))
 	assert_lte(strikes.links_for_impulse(1e6), strikes.max_links_per_hit)
+
+
+func test_trailing_chains_start_on_the_water_not_under_it() -> void:
+	var raft := RaftFrame.new()
+	raft.radius = 1.5
+	add_child_autofree(raft)
+	raft.float_at(Vector3(3.0, 0.0, 0.0))
+	var links := RaftLinks.new()
+	raft.add_child(links)
+	links.build(1.5)
+	var chains := get_tree().get_nodes_in_group(LooseChain.GROUP)
+	assert_gt(chains.size(), 0, "it has trailing ends")
+	for node in chains:
+		var points := (node as LooseChain).link_positions()
+		for index in range(1, points.size()):
+			assert_gte(points[index].y, RaftFrame.WATER_LEVEL, "every link past the anchor starts at or above the surface")
+		assert_gt(points[0].y, RaftFrame.WATER_LEVEL - 0.5, "the anchor sits on the raft by the waterline")

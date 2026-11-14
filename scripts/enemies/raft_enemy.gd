@@ -61,6 +61,8 @@ const BOARD_FROM_SPOT := 0.5
 ## Home advantage when its ball is boarded: seconds, and the share of its wind-up it needs.
 const HOME_BOOST_SECONDS := 3.0
 const HOME_WINDUP_SHARE := 0.6
+## Rolling its ball under a boarder: this many times its usual raft speed.
+const REPEL_ROLL_SPEED := 1.5
 ## A gap this much wider than it wants (m), or under half of it, is worth jogging for at once;
 ## otherwise it walks to within `SPOT_BEFORE_JOGGING` of its spot first.
 const URGENT_GAP_ERROR := 1.0
@@ -80,6 +82,8 @@ var paddling := 0
 var strikes_thrown := 0
 ## The current wind-up is aimed at the opponent's raft, not at him.
 var hacking_raft := false
+## This tick it rolled its own ball to throw off a boarder.
+var defending_roll := false
 ## Where the current swing is aimed (world).
 var aim_point_world := Vector3.ZERO
 
@@ -175,6 +179,7 @@ func _physics_process(delta: float) -> void:
 ## One brain tick (public so tests can step it without the scene's physics).
 func think(delta: float) -> void:
 	_net_cooldown = maxf(_net_cooldown - delta, 0.0)
+	defending_roll = false
 	_board_cooldown = maxf(_board_cooldown - delta, 0.0)
 	_home_boost_left = maxf(_home_boost_left - delta, 0.0)
 	_ball_reaction_cooldown = maxf(_ball_reaction_cooldown - delta, 0.0)
@@ -208,7 +213,12 @@ func think(delta: float) -> void:
 
 func _advance(delta: float) -> void:
 	var to_target := target.global_position - global_position
-	if _crowded_inside_guard(to_target.length()):
+	if _repelling_boarder():
+		_roll_out_from_under(delta)
+		if _crowded_inside_guard(to_target.length()) or to_target.length() > archetype.reach:
+			face_toward(target.global_position, delta)
+			return
+	elif _crowded_inside_guard(to_target.length()):
 		state = State.ADVANCE
 		var away := global_position - RaftFrame.tangent(to_target, up()) * 1.0
 		step_toward_facing(away, target.global_position, 1.0, delta)
@@ -390,6 +400,18 @@ func _hackable_point() -> Vector3:
 
 func _shoulder() -> Vector3:
 	return global_position + up() * body_height() * 0.8
+
+
+## Someone has boarded its own ball: it knows this ball better than he does.
+func _repelling_boarder() -> bool:
+	return raft == home_raft and target.raft == raft and not target.airborne
+
+
+## Rolls its ball out from under the boarder: jogs so the ball's top turns toward him and on past
+## him, which carries him off balance (it steadies itself by jogging; he only has his balance).
+func _roll_out_from_under(delta: float) -> void:
+	defending_roll = true
+	drive_raft(target.global_position - global_position, archetype.raft_speed * REPEL_ROLL_SPEED, delta)
 
 
 ## A thrusting weapon can't strike properly at someone this close: it backs off on its ball first.

@@ -410,13 +410,29 @@ Landing on someone's ball is no longer a foul (`RaftFoul` goes). In its place:
 - **Several climbers on one ball:** every rider's footwork moves it (they add up or fight each other).
 - **On or off the ball (the Ctrl / left stick click toggle):** each character chooses to be rolling the ball or walking across it. While walking across it ("off"), others take control of it more easily and you're easier to stagger.
 
-### World traps
+### World traps (revised 2026-11-13: keep the camera low and tight)
 
-- Spikes on some of the walls.
-- Log traps that swing down: pendulums or one-shots. Logs are also something to climb or cross, and they roll under force the way the balls do.
-- Big shiny axe blades.
+You want the view low and tight, without much else going on in frame. So traps stay few and quiet:
+- **Spikes on some of the walls:** obvious, static, and only a danger if a fight drifts into them.
+- **Dormant until touched:** traps that sit still and readable until something sets them off (a ball bumping a trigger, a fighter stepping on a plate). Nothing swings on its own in the background.
+- Swinging logs and big axe blades are parked unless one can be made dormant-until-triggered and readable in a tight shot.
 
-### Order after the sword work (needs your sign-off)
+### Several climbers on one ball: what exactly
+
+1. **Every rider's footwork counts.** Each grounded rider who is rolling the ball pushes its spin toward where they want it to go, as hard as their drive allows. Two riders rolling opposite ways fight, and the stronger drive wins.
+2. **The owner counts more.** The ball's owner drives it at double strength (home advantage), so on your own ball you usually win the tug-of-war.
+3. **Weight tips the ball.** A rider standing off the top makes the ball roll toward his side, more for heavier riders. A brute boarding near your edge drags your ball over toward him unless you work against it.
+4. **On or off (the Ctrl / left stick click toggle):**
+   - **"On" (rolling the ball):** you add to the spin and your footing is steadier. The jogging steadiness is already built.
+   - **"Off" (walking across it):** you add nothing to the spin. Others' rolling carries you further, and blows stagger you more (a balance penalty while off).
+5. **The AI already rolls its own ball under a boarder** (built 2026-11-13). With several climbers that becomes a real tug-of-war.
+
+**Tests:**
+- Two riders rolling opposite ways cancel out, and the owner wins a stalemate.
+- A heavy rider on the shoulder tips the ball toward him.
+- A rider who is "off" gets carried further and staggers more than one who is "on".
+
+### Order after the sword work (approved 2026-11-13)
 
 1. Several climbers per ball, and the on/off-ball control rules.
 2. Armed balls (spike sections).

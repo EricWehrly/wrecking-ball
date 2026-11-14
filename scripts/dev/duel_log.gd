@@ -12,6 +12,9 @@ var ids: Array[StringName] = [&"", &""]
 var thrown: Array[int] = [0, 0]
 ## Times each fighter boarded the other's ball.
 var boardings: Array[int] = [0, 0]
+## Ticks each fighter spent rolling its own ball under a boarder, and strikes it threw while boarded.
+var repel_ticks: Array[int] = [0, 0]
+var strikes_while_boarded: Array[int] = [0, 0]
 var landed: Array[int] = [0, 0]
 var blocked: Array[int] = [0, 0]
 var wounds: Array[int] = [0, 0]
@@ -109,6 +112,10 @@ func sample(now: float, rafts: Array[RaftFrame]) -> void:
 				crowded_ticks[side] += 1
 				backing_ticks[side] += 1 if steerer.paddling < 0 else 0
 	for side in 2:
+		var defender := fighters[side]
+		if is_instance_valid(defender) and not defender.is_out() and defender.defending_roll:
+			repel_ticks[side] += 1
+	for side in 2:
 		var fighter := fighters[side]
 		if not is_instance_valid(fighter) or fighter.is_out() or fighter.airborne:
 			continue
@@ -155,6 +162,8 @@ func _on_struck(event: FighterStruck) -> void:
 	if side < 0 or target_side < 0:
 		return
 	landed[side] += 1
+	if fighters[side].raft == fighters[side].home_raft and fighters[target_side].raft == fighters[side].home_raft:
+		strikes_while_boarded[side] += 1
 	if first_blow[side] < 0.0:
 		first_blow[side] = _now
 	blow_distances.append(event.attacker.global_position.distance_to(event.target.global_position))

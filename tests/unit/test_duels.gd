@@ -104,6 +104,14 @@ func test_a_sword_beats_a_spear_that_keeps_missing() -> void:
 	assert_gt(log.out_at[1], 0.0, "and put him in the water")
 
 
+## Boarded, the spear doesn't give up: he rolls his ball out from under the sword.
+func test_a_boarded_spear_fights_for_his_ball() -> void:
+	var log := _duel(&"shieldman", &"spearman")
+	assert_gt(log.boardings[0], 0, "the sword boarded")
+	assert_gt(log.repel_ticks[1], 10, "and the spear rolled his ball to throw him off")
+	assert_gt(log.facing_share(1), 0.8, "facing him all the while")
+
+
 func test_the_sword_boards_the_spear_and_lands_inside_his_guard() -> void:
 	var log := _duel(&"shieldman", &"spearman")
 	assert_gt(log.boardings[0], 0, "boarded the spear's ball")
