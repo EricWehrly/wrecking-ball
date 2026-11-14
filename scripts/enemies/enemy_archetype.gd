@@ -70,8 +70,17 @@ enum Weapon { SWORD_AND_SHIELD, SPEAR, HAND_AXES, NET_AND_TRIDENT, GREAT_AXE, SC
 @export var javelin_range := 0.0
 @export var javelin_cooldown := 2.5
 
-## A raft's radius is two thirds of its rider's reach: close enough that every blow counts.
-const RAFT_RADIUS_OF_REACH := 2.0 / 3.0
+## Pacing (`EnemyTactics`): seconds it waits in reach for an opening before pressing anyway, the
+## chance a blow pressed without an opening starts as a feint, seconds it backs off and squares up
+## after an exchange, and the share of its raft speed it circles at.
+@export var patience := 1.2
+@export var feint_chance := 0.25
+@export var reset_seconds := 0.9
+@export var circling := 0.45
+
+## A raft's radius is 0.85 of its rider's reach: room to circle and to take a blow without going
+## straight in, yet small enough that a boarder can still shove a long-reach rider off his ball.
+const RAFT_RADIUS_OF_REACH := 0.85
 
 ## Reach comes in three bands, with a range inside each: SHORT 1.5-1.9 m (hand axes), MEDIUM
 ## 2.1-2.7 m (sword, great axe, trident), LONG 3.0 m and up (the spear; only the hero's ball and

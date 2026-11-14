@@ -25,7 +25,7 @@ const RESTART_SECONDS := 3.0
 const CRATE_COUNT := 2
 ## The wave machine's place on the outer wall (angle round the arena), off to the side of the fight.
 const WAVE_MACHINE_THETA := PI
-## The hero's reach for raft sizing: the spin's radius plus her arm. Her raft's radius is two thirds of it.
+## The hero's reach for raft sizing: the spin's radius plus her arm. Her raft is sized from it as an enemy's is.
 const HERO_REACH := 2.85
 const RAFT_RADIUS := HERO_REACH * EnemyArchetype.RAFT_RADIUS_OF_REACH
 

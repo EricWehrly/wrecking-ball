@@ -81,14 +81,14 @@ func test_every_archetype_keeps_its_footing_pressed_against_the_hero() -> void:
 	assert_eq(_outs, 0)
 
 
-func test_every_raft_radius_is_two_thirds_of_its_riders_reach() -> void:
+func test_every_raft_radius_is_sized_from_its_riders_reach() -> void:
 	RaftSandbox.args_override = PackedStringArray(["--swing-demo", "--enemies=thug,shieldman,spearman,netter,brute"])
 	var scene := (load("res://scenes/levels/raft_sandbox.tscn") as PackedScene).instantiate()
 	add_child_autofree(scene)
 	RaftSandbox.args_override = PackedStringArray()
-	assert_almost_eq((scene.get(&"raft") as RaftFrame).radius, RaftSandbox.HERO_REACH * 2.0 / 3.0, 1e-4, "the hero's raft radius is two thirds of her reach")
+	assert_almost_eq((scene.get(&"raft") as RaftFrame).radius, RaftSandbox.HERO_REACH * EnemyArchetype.RAFT_RADIUS_OF_REACH, 1e-4, "the hero's raft radius is sized from her reach")
 	for enemy: RaftEnemy in scene.get(&"enemies"):
-		assert_almost_eq(enemy.home_raft.radius, enemy.archetype.reach * 2.0 / 3.0, 1e-4, "%s's raft radius is two thirds of his reach" % enemy.archetype.id)
+		assert_almost_eq(enemy.home_raft.radius, enemy.archetype.reach * EnemyArchetype.RAFT_RADIUS_OF_REACH, 1e-4, "%s's raft radius is sized from his reach" % enemy.archetype.id)
 
 
 ## Blows a shieldman lands in `seconds` on a hero standing at `hero_direction` on her raft (a
@@ -134,7 +134,7 @@ func _on_struck(_event: FighterStruck) -> void:
 	_blows += 1
 
 
-## With raft radius at two thirds of reach, the top of your raft is out of a sword's reach (he
+## With raft radius sized from reach, the top of your raft is out of a sword's reach (he
 ## hacks the raft instead); step down your shoulder toward him and he reaches you.
 func test_the_top_is_out_of_a_swords_reach_but_the_near_shoulder_is_not() -> void:
 	assert_eq(_blows_on_hero_at(Vector3.UP, 6.0), 0, "standing on top, a shieldman can't reach you")

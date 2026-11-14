@@ -45,6 +45,9 @@ const LOWEST_FOOTING := 0.45
 ## Enemies dodge shorter than the hero (their rafts are small) and judge each incoming ball once.
 const ENEMY_DODGE_SPEED := 4.0
 const BALL_REACTION_COOLDOWN := 1.0
+## Fighters dig in after a blow (slide speed lost per second): one clean hit staggers a man down
+## his ball rather than sliding him off it; it takes a few, or a blow while he's rolling.
+const ENEMY_STAGGER_FRICTION := 11.0
 ## How close to its held point it stands before it stops stepping (m); the roll keeps nudging it off.
 const EDGE_TOLERANCE := 0.12
 const NET_SPEED := 13.0
@@ -84,6 +87,15 @@ const RECOIL_UNBRACED := 0.2
 ## otherwise it walks to within `SPOT_BEFORE_JOGGING` of its spot first.
 const URGENT_GAP_ERROR := 1.0
 const SPOT_BEFORE_JOGGING := 0.4
+## Its ring: within this much (m) past the gap it wants (or half this short of 80% of it) it
+## holds and circles instead of closing or backing off.
+const RING_SLACK := 0.15
+## Closing in, it rolls at full speed until it's this far (m) past the gap it wants, then eases
+## off toward this share of it, so the balls meet without a slam.
+const EASE_IN_GAP := 1.5
+const EASE_IN_SLOWEST := 0.3
+## Closing in or backing off, it rolls its ball this much sideways too (round its opponent's).
+const SPIRAL_SHARE := 0.5
 ## Share of a blocked strike that still shoves the shield-bearer.
 const BLOCKED_SHOVE_SHARE := 0.3
 
@@ -102,6 +114,8 @@ var hacking_raft := false
 var defending_roll := false
 ## Where the current swing is aimed (world).
 var aim_point_world := Vector3.ZERO
+## When it strikes, circles and backs off (`EnemyTactics`).
+var tactics: EnemyTactics
 
 var _timer := 0.0
 var _strike_hold := 0.0
@@ -139,7 +153,9 @@ func _ready() -> void:
 	balance = archetype.aptitude
 	drive = archetype.aptitude
 	dodge_speed = ENEMY_DODGE_SPEED
+	stagger_friction = ENEMY_STAGGER_FRICTION
 	_net_cooldown = archetype.net_cooldown * 0.5
+	tactics = EnemyTactics.new(self, _rng)
 	EventBus.subscribe(WaterTouched, _on_water_touched)
 	EventBus.subscribe(RaftLanded, _on_raft_landed)
 	if archetype.block_arc_degrees > 0.0:
@@ -210,6 +226,7 @@ func think(delta: float) -> void:
 	_home_boost_left = maxf(_home_boost_left - delta, 0.0)
 	_ball_reaction_cooldown = maxf(_ball_reaction_cooldown - delta, 0.0)
 	_strike_hold = maxf(_strike_hold - delta, 0.0)
+	tactics.tick(delta)
 	if airborne:
 		walk(Vector3.ZERO, delta)
 		return
@@ -232,35 +249,43 @@ func think(delta: float) -> void:
 			_track_aim()
 			face_toward(aim_point_world, delta)
 			_timer -= delta
-			if _timer <= 0.0:
+			if tactics.feint_over(_timer, windup_seconds()):
+				state = State.HOLD
+				tactics.end_feint()
+			elif _timer <= 0.0:
 				_strike()
 		State.RECOVER:
 			face_toward(target.global_position, delta)
 			_timer -= delta
 			if _timer <= 0.0:
 				state = State.ADVANCE
+				tactics.start_reset()
 
 
 func _advance(delta: float) -> void:
 	var to_target := target.global_position - global_position
 	if _repelling_boarder():
 		_roll_out_from_under(delta)
-		if _crowded_inside_guard(to_target.length()) or to_target.length() > archetype.reach:
+		if to_target.length() > archetype.reach:
 			face_toward(target.global_position, delta)
 			return
-	elif _crowded_inside_guard(to_target.length()):
+	if _crowded_inside_guard(to_target.length()):
 		state = State.ADVANCE
 		var away := global_position - RaftFrame.tangent(to_target, up()) * 1.0
 		step_toward_facing(away, target.global_position, 1.0, delta)
 		return
-	if to_target.length() <= archetype.reach and not target.airborne:
+	var in_reach := to_target.length() <= archetype.reach and not target.airborne
+	if in_reach and _ready_to_commit(delta):
 		_begin_windup(false, target.global_position + target.up() * target.body_height() * 0.55)
 		face_toward(target.global_position, delta)
 		return
-	if _try_boarding():
+	if in_reach and target.raft == raft:
+		face_toward(target.global_position, delta)
 		return
-	var hack_point := _hackable_point()
-	if hack_point != Vector3.INF:
+	if not in_reach and _try_boarding():
+		return
+	var hack_point := Vector3.INF if in_reach else _hackable_point()
+	if hack_point != Vector3.INF and _ready_to_hack(delta):
 		_begin_windup(true, hack_point)
 		face_toward(hack_point, delta)
 		return
@@ -301,7 +326,8 @@ func held_edge() -> Vector3:
 ## Whether its feet are free to jog at this `gap` (shell to shell): when the gap is badly wrong,
 ## or once it's at its spot. Otherwise it's walking to the spot.
 func feet_free_to_jog(gap: float) -> bool:
-	var urgent := gap > archetype.engage_gap + URGENT_GAP_ERROR or gap < archetype.engage_gap * 0.5
+	var wanted := tactics.wanted_gap()
+	var urgent := gap > wanted + URGENT_GAP_ERROR or gap < wanted * 0.5
 	return urgent or global_position.distance_to(held_edge()) <= SPOT_BEFORE_JOGGING
 
 
@@ -320,14 +346,17 @@ func _steer_raft(delta: float) -> void:
 		return
 	if not feet_free_to_jog(gap):
 		return
-	if gap > archetype.engage_gap:
+	var wanted := tactics.wanted_gap()
+	var sideways := tactics.circle_direction(offset)
+	if gap > wanted + RING_SLACK:
 		paddling = 1
-		drive_raft(offset, archetype.raft_speed, delta)
-	elif gap < archetype.engage_gap * 0.8:
+		var easing := clampf((gap - wanted) / EASE_IN_GAP, EASE_IN_SLOWEST, 1.0)
+		drive_raft(offset.normalized() + sideways * SPIRAL_SHARE, archetype.raft_speed * easing, delta)
+	elif gap < wanted * 0.8 - RING_SLACK * 0.5:
 		paddling = -1
-		drive_raft(-offset, archetype.raft_speed, delta)
-	else:
-		drive_raft(offset, 0.0, delta)
+		drive_raft(-offset.normalized() + sideways * SPIRAL_SHARE, archetype.raft_speed, delta)
+	elif state != State.WINDUP and tactics.is_circling():
+		drive_raft(sideways, tactics.circle_speed(), delta)
 
 
 ## Brings its ball's spikes round to face its opponent's ball, then rolls into it. False once the
@@ -456,6 +485,7 @@ func _throw_net() -> void:
 
 func _strike() -> void:
 	strikes_thrown += 1
+	tactics.restart_patience()
 	state = State.RECOVER
 	_timer = archetype.recover_seconds
 	_strike_hold = STRIKE_HOLD_SECONDS
@@ -575,7 +605,7 @@ func _try_boarding() -> bool:
 		return false
 	if global_position.distance_to(held_edge()) > BOARD_FROM_SPOT:
 		return false
-	if not target.is_open_to_boarding(global_position):
+	if tactics.is_resetting() or not target.is_open_to_boarding(global_position) or EnemyTactics.opening(self, target) == EnemyTactics.Opening.NONE:
 		return false
 	_board_cooldown = BOARD_COOLDOWN
 	var side := -1.0 if _rng.randf() < 0.5 else 1.0
@@ -596,6 +626,11 @@ func is_defending_home() -> bool:
 	return _home_boost_left > 0.0
 
 
+## Seconds before the current wind-up lands (0 when not winding up).
+func windup_left() -> float:
+	return _timer if state == State.WINDUP else 0.0
+
+
 func windup_seconds() -> float:
 	return archetype.windup_seconds / (HOME_ADVANTAGE if is_defending_home() else 1.0)
 
@@ -605,7 +640,20 @@ func _on_raft_landed(event: RaftLanded) -> void:
 		_home_boost_left = HOME_BOOST_SECONDS
 
 
+## Waits in reach for an opening, or until its patience runs out (`EnemyTactics`).
+func _ready_to_commit(delta: float) -> bool:
+	tactics.wait(delta)
+	return tactics.may_commit()
+
+
+## Hacking his ball is a way to make an opening, not a reply to one: only once its patience is out.
+func _ready_to_hack(delta: float) -> bool:
+	tactics.wait(delta)
+	return tactics.may_hack()
+
+
 func _begin_windup(hacking: bool, aim_point: Vector3) -> void:
+	tactics.decide_feint()
 	state = State.WINDUP
 	_timer = windup_seconds()
 	hacking_raft = hacking

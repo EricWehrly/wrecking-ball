@@ -23,6 +23,10 @@ static func _model(name: String, fallback: String) -> String:
 static func shieldman() -> EnemyArchetype:
 	var a := EnemyArchetype.new()
 	a.id = &"shieldman"
+	a.patience = 1.4
+	a.feint_chance = 0.3
+	a.reset_seconds = 1.0
+	a.circling = 0.5
 	a.boards = true
 	a.accuracy = 0.85
 	a.aptitude = 0.7
@@ -47,6 +51,10 @@ static func shieldman() -> EnemyArchetype:
 static func spearman() -> EnemyArchetype:
 	var a := EnemyArchetype.new()
 	a.id = &"spearman"
+	a.patience = 2.2
+	a.feint_chance = 0.15
+	a.reset_seconds = 1.2
+	a.circling = 0.4
 	a.weak_inside_guard = true
 	a.accuracy = 0.8
 	a.aptitude = 0.6
@@ -72,6 +80,10 @@ static func spearman() -> EnemyArchetype:
 static func thug() -> EnemyArchetype:
 	var a := EnemyArchetype.new()
 	a.id = &"thug"
+	a.patience = 0.6
+	a.feint_chance = 0.4
+	a.reset_seconds = 0.6
+	a.circling = 0.6
 	a.boards = true
 	a.accuracy = 0.8
 	a.aptitude = 0.85
@@ -97,6 +109,10 @@ static func thug() -> EnemyArchetype:
 static func netter() -> EnemyArchetype:
 	var a := EnemyArchetype.new()
 	a.id = &"netter"
+	a.patience = 1.8
+	a.feint_chance = 0.2
+	a.reset_seconds = 1.0
+	a.circling = 0.45
 	a.weak_inside_guard = true
 	a.accuracy = 0.8
 	a.aptitude = 0.75
@@ -229,6 +245,10 @@ static func veles() -> EnemyArchetype:
 static func brute() -> EnemyArchetype:
 	var a := EnemyArchetype.new()
 	a.id = &"brute"
+	a.patience = 1.6
+	a.feint_chance = 0.0
+	a.reset_seconds = 1.6
+	a.circling = 0.25
 	a.accuracy = 0.75
 	a.aptitude = 0.4
 	a.hold_up = 0.68

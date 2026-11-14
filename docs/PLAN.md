@@ -335,7 +335,7 @@ Real log-rolling runs backwards from what you'd expect. On top of the ball, runn
 
 - Footwork, aptitude, the toggle (Ctrl / left stick click) and crates are in (`808dfd1`).
 - **Crates are bridges:** 4 m long, laid across a gap.
-- **Sizes (from you, revised 2026-11-13):** a raft's radius is two thirds of its rider's reach (`EnemyArchetype.raft_radius()`). The hero's reach counts as spin radius plus arm, 2.85 m, so her raft's radius is 1.9 m.
+- **Sizes (from you, revised 2026-11-13; raised 2026-11-14, see Fight pacing):** a raft's radius is 0.85 of its rider's reach (`EnemyArchetype.RAFT_RADIUS_OF_REACH`). The hero's reach counts as spin radius plus arm, 2.85 m, so her raft's radius is 2.42 m.
 - **Reach bands (from you):**
   - SHORT 1.5-1.9 m: hand axes 1.7.
   - MEDIUM 2.1-2.7 m: sword 2.2, trident 2.4, great axe 2.6.
@@ -477,6 +477,38 @@ You want the view low and tight, without much else going on in frame. So traps s
 4. Protect-something objectives.
 5. Tethers.
 6. World traps: swinging logs first.
+
+## Fight pacing (2026-11-14, branch `claude/fight-pacing-9acfb8`, needs your look)
+
+From you: "the balls have gotten a bit small and things are a bit more chaotic than intended. I'd like to see a fight with a bit more circling, 'squaring up', and looking for / creating openings."
+
+What read as chaotic in the clips (`logs/video/before_*.mp4`): the thug boarded the hero inside 3 s and she was in the water by 7 s; fighters jogged their balls nonstop; most of the "strikes" were hacks on the other ball (57 of ~89 in the duel set), so balls shook constantly; closers slammed balls together at full speed.
+
+Built:
+- **Bigger balls:** radius 0.85 of reach (was two thirds). Reach-equal was tried: a 3.3 m spear ball can't be cleared even by 15 clean blows from a boarder, and short weapons can't reach across at all, so every closer has to board.
+- **`EnemyTactics`** (`scripts/enemies/enemy_tactics.gd`), per archetype `patience`, `feint_chance`, `reset_seconds`, `circling`:
+  - **Ring and circling:** at its ring distance (a slack band round `engage_gap`) it alternates short circling pulses (rolling its ball sideways round the other's) with planted pauses. Closing in or backing off spirals rather than going straight, and eases off near the ring so balls meet without a slam.
+  - **Openings:** recovering, a slower wind-up it can beat, off balance, driven down his ball, looking away, rolling his ball, or (the hero) her ball out on a sweep. It strikes into an opening at once; without one it waits out its patience, then feints or presses.
+  - **Reset:** after an exchange it wants more gap for `reset_seconds` and won't board or press without an opening.
+  - **Hacking** the other ball is only a way to make an opening: patience out, never as a reply.
+  - **Boarding** needs an opening and no reset.
+  - Personality: thug eager (0.6 s patience, feints often), shieldman middling, spearman patient (2.2 s), brute slow to circle and long to reset, no feints.
+- **Enemies dig in after a blow** (slide friction 11, was 9): a clean hit staggers rather than dumps.
+- **Boarding leaps aim against the real flight** (`RaftWalker.leap_onto` corrects its guess by simulating it): on bigger balls the old flat-pull guess sailed clean over the far side.
+- A boarded spear steps back out of his guard while rolling his ball; a fighter in reach on the same ball holds and faces instead of walking into its man.
+
+Measured (`tests/unit/test_duel_pacing.gd`, 6 pairings x 2 seeds, 20 s each):
+
+| | before | after | asserted |
+|---|---|---|---|
+| raft travel spent circling | 0% | 54% | > 40% |
+| seconds per strike | 2.20 | 2.98 | > 2.5 |
+| strikes at the man into an opening | 66% | 95% | > 85% |
+| rider-shoving bumps / min | 2.6 | 1.1 | < 2.0 |
+| raft shakes / min | 27.3 | 13.6 | < 18 |
+| mean bout (s, capped at 20) | 11.6 | 12.3 | > 12.0 |
+
+Not solved: bouts are only a little longer. The thug still loses every pairing in 5-8 s, mostly by boarding a bigger ball and being beaten there by home advantage, or launched by a great-axe blow; that's reach and archetype balance, not pacing. `test_duels.gd`'s "two closers fight close" now compares against the two spears' gap (closers under 60% of it) instead of an absolute 0.5 m, since the ring and the bigger balls widen every gap.
 
 ## Organisation
 

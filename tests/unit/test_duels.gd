@@ -65,7 +65,7 @@ func test_two_keepers_hold_a_wide_gap_and_two_closers_fight_close() -> void:
 	var keepers := _duel(&"spearman", &"spearman")
 	assert_gt(keepers.median_gap(), 0.9, "two spears stay apart (median gap %.2f m)" % keepers.median_gap())
 	var closers := _duel(&"thug", &"brute")
-	assert_lt(closers.median_gap(), 0.5, "axes meet (median gap %.2f m)" % closers.median_gap())
+	assert_lt(closers.median_gap(), keepers.median_gap() * 0.6, "axes meet, well inside the spears' gap (median gap %.2f m against %.2f m)" % [closers.median_gap(), keepers.median_gap()])
 
 
 func test_the_spear_lands_first_against_a_closer_that_wont_board() -> void:

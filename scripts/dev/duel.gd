@@ -4,7 +4,7 @@ extends Node3D
 ## by hand (`step`) and a scene that plays (and records) by itself.
 ##
 ## `-- --duel=shieldman,spearman` picks the pair (default `DEFAULT_PAIR`); `--duel-seconds=<s>` the
-## time limit. The scene ends a moment after one goes in the water, or at the limit, prints the
+## time limit, `--duel-seed=<n>` the brains' dice. The scene ends a moment after one goes in the water, or at the limit, prints the
 ## `DuelLog` summary and quits, so a Movie Maker recording stops on its own:
 ## `etk godot --force-windowed --path . --write-movie logs/video/duel.avi --fixed-fps 60 res://scenes/dev/duel.tscn -- --duel=shieldman,spearman`
 
@@ -28,6 +28,7 @@ var finished := false
 var _elapsed := 0.0
 var _ended_at := -1.0
 var _pair: Array[StringName] = []
+var _seed := 11
 var _focus: Node3D
 
 
@@ -36,8 +37,9 @@ static func user_args() -> PackedStringArray:
 
 
 ## For tests: a duel between `left` and `right`, stepped by hand.
-static func between(left: StringName, right: StringName) -> Duel:
+static func between(left: StringName, right: StringName, seed_value: int = 11) -> Duel:
 	var duel := Duel.new()
+	duel._seed = seed_value
 	duel.drive_physics = false
 	duel._pair = [left, right]
 	return duel
@@ -64,7 +66,7 @@ func _ready() -> void:
 		rafts.append(raft)
 	for side in 2:
 		var fighter := RaftEnemy.new()
-		fighter.setup(EnemyArchetypes.by_id(_pair[side]), rafts[side], null, 11 + side)
+		fighter.setup(EnemyArchetypes.by_id(_pair[side]), rafts[side], null, _seed + side)
 		fighter.name = "%s%d" % [String(_pair[side]).capitalize().replace(" ", ""), side]
 		add_child(fighter)
 		fighter.set_physics_process(drive_physics)
@@ -137,6 +139,8 @@ func _pair_from_args() -> Array[StringName]:
 			var ids := arg.trim_prefix("--duel=").split(",", false)
 			if ids.size() == 2:
 				pair = [StringName(ids[0]), StringName(ids[1])]
+		elif arg.begins_with("--duel-seed="):
+			_seed = arg.trim_prefix("--duel-seed=").to_int()
 		elif arg.begins_with("--duel-seconds="):
 			seconds = arg.trim_prefix("--duel-seconds=").to_float()
 	return pair

@@ -47,6 +47,11 @@ const SKIM_LANDING := 0.5
 const SKIM_AFTER_TAKEOFF := 0.3
 ## The ball being fallen onto pulls the hop along: it aims this share of the way across.
 const LEAP_AIM_SHARE := 0.8
+## Correcting a hop against its simulated flight: passes, how close (m) is close enough, and how
+## long a flight it follows before giving up.
+const LEAP_AIM_PASSES := 5
+const LEAP_AIM_TOLERANCE := 0.25
+const LEAP_PREVIEW_SECONDS := 2.0
 
 @export var walk_speed := 4.0
 ## Turn rate of the body toward the camera's forward, per second.
@@ -325,6 +330,9 @@ func leap_toward(point: Vector3, speed: float) -> bool:
 ## Hops to land on `point`: a low hop (just enough up-speed to clear any climb) and just enough
 ## speed across to get there in the time it stays up, as if the pull were straight down. A low hop
 ## keeps it that way: a high one gets swung round by the pull of the ball it's falling onto.
+## That first guess is then corrected against the real flight (`_landing_of`): the pull toward a
+## big ball's centre carries a hop sideways, and on a ball much bigger than the one it leaves the
+## guess sails right over the top.
 ## `drifting` is the landing ball's drift: the hop leads it to where it will be.
 func leap_onto(point: Vector3, drifting: Vector3 = Vector3.ZERO) -> bool:
 	if raft == null or airborne:
@@ -332,10 +340,42 @@ func leap_onto(point: Vector3, drifting: Vector3 = Vector3.ZERO) -> bool:
 	var climb := point.y - global_position.y
 	var up_speed := maxf(LEAP_HOP_SPEED, sqrt(maxf(2.0 * pull_acceleration * climb, 0.0)) * 1.15)
 	var flight := (up_speed + sqrt(maxf(up_speed * up_speed - 2.0 * pull_acceleration * climb, 0.0))) / pull_acceleration
-	var flat := point + Vector3(drifting.x, 0.0, drifting.z) * flight - global_position
+	var aim := point + Vector3(drifting.x, 0.0, drifting.z) * flight
+	var flat := aim - global_position
 	flat.y = 0.0
-	_take_off(flat * LEAP_AIM_SHARE / maxf(flight, 0.1) + Vector3.UP * up_speed)
+	var across := flat * LEAP_AIM_SHARE / maxf(flight, 0.1)
+	var wanted := flat.length()
+	if wanted > 1e-3:
+		var heading := flat / wanted
+		for attempt in LEAP_AIM_PASSES:
+			var landed := _landing_of(across + Vector3.UP * up_speed) - global_position
+			var reached := landed.dot(heading)
+			if reached <= 1e-3 or absf(reached - wanted) < LEAP_AIM_TOLERANCE:
+				break
+			across *= clampf(wanted / reached, 0.5, 1.5)
+	_take_off(across + Vector3.UP * up_speed)
 	return true
+
+
+## Where a flight launched now at `launch` comes down (pulled as `_fly` pulls, rafts held still),
+## or where it is after `LEAP_PREVIEW_SECONDS`.
+func _landing_of(launch: Vector3) -> Vector3:
+	var at := global_position
+	var moving := launch
+	var step := 1.0 / 60.0
+	var elapsed := 0.0
+	while elapsed < LEAP_PREVIEW_SECONDS:
+		var pulling := RaftFrame.strongest_at(self, at)
+		if pulling == null:
+			return at
+		moving -= pulling.up_at(at) * pull_acceleration * step
+		at += moving * step
+		elapsed += step
+		for candidate in get_tree().get_nodes_in_group(RaftFrame.GROUP):
+			var other := candidate as RaftFrame
+			if other != null and (other != raft or elapsed > SKIM_AFTER_TAKEOFF) and other.height_at(at) - height <= 0.0:
+				return at
+	return at
 
 
 ## Slows walking to `factor` of normal for `seconds` (a net).

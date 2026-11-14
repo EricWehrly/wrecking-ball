@@ -4,6 +4,16 @@ Format: Context, Issue, Solution, Scope. Sections after "Wrecking ball" were inh
 
 ## Wrecking ball (2026-11-08)
 
+- **Context:** calming the enemy fights (fight pacing, 2026-11-14).
+  **Issue:** the brief assumed fighters swung at each other too often; measuring first showed most "strikes" were hacks on the other ball (57 of ~89), which is where the constant shaking came from. Tuning wind-ups would have missed it.
+  **Solution:** add the metrics to `DuelLog` and take a baseline before changing behaviour (a throwaway worktree at `HEAD` with only the measuring code copied in), and break a share metric down by kind (`opening_kinds`) before trusting it.
+  **Scope:** any AI feel pass; measure the thing the complaint is about, by cause.
+
+- **Context:** raising the ball radius from two thirds of reach.
+  **Issue:** two things only worked at the old size. `leap_onto` aimed with a flat-pull estimate that overshot a much bigger ball and dropped the boarder in the water on the far side; and `test_a_spear_is_clumsy_inside_his_guard` passed only because the bodies overlapped and keep-apart pushed the spear back, not because he backed off.
+  **Solution:** correct the hop against a simulated flight (a few shooting passes over the real pull model); make the brain do what the test claims (a boarded spear steps back while rolling his ball).
+  **Scope:** analytic aims in a radial-gravity world; tests whose claim could be met by a side mechanism (check what actually moved).
+
 - **Context:** recording the swing review clip with Movie Maker (`etk godot --force-windowed --write-movie ... -- --swing-demo`).
   **Issue:** a `const` built from a non-constant call (`Transform3D(Basis.from_scale(...))`) failed to compile, so the scene loaded without its root script. The scripted demo never ran and never quit, and Movie Maker kept writing frames (2 minutes of 1080p, 250 MB) until the run was stopped.
   **Solution:** run the scene headless with `--quit-after` first; it prints the parse error in seconds. Only then record. A scripted clip must quit itself.
