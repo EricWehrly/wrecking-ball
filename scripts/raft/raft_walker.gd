@@ -30,6 +30,9 @@ const HOME_ADVANTAGE := 1.25
 ## still carries it.
 const JOGGING_ROLL_SHARE := 0.25
 const JOG_MEMORY := 0.2
+## The camera leans with the ball by at most this much (radians), and eases there at this rate (1/s).
+const CAMERA_MAX_TILT := deg_to_rad(30.0)
+const CAMERA_UP_RATE := 6.0
 ## "Off" a shared ball (walking it, not rolling it, with someone else aboard): the others' roll
 ## carries you this much further, and blows shove you this much harder.
 const OFF_CARRY := 2.0
@@ -96,6 +99,7 @@ var velocity := Vector3.ZERO
 var airborne := false
 
 var _camera_basis := Basis.IDENTITY
+var _camera_up := Vector3.UP
 var _facing := Vector3.FORWARD
 var _slide := Vector3.ZERO
 var _takeoff_raft: RaftFrame
@@ -241,9 +245,23 @@ func stagger() -> float:
 	return clampf(_slide.length() / walk_speed, 0.0, 1.0)
 
 
-## For the orbit camera: the walker's "gravity" points at the raft centre.
+## For the orbit camera: "down" is against the camera up (`update_camera_up`), not the raw radial
+## up, which points sideways or down once you're off the top of a small ball.
 func gravity_frame() -> GravityFrame:
-	return GravityFrame.new(-up(), 0.0)
+	return GravityFrame.new(-_camera_up, 0.0)
+
+
+## Eases the camera up toward the ball's up, tilted no more than `CAMERA_MAX_TILT` from the sky,
+## or toward the sky itself while flying or in the water.
+func update_camera_up(delta: float) -> void:
+	var wanted := Vector3.UP
+	if raft != null and not airborne and not _in_water:
+		var radial := up()
+		var tilt := radial.angle_to(Vector3.UP)
+		var axis := Vector3.UP.cross(radial)
+		if tilt > 1e-4 and axis.length_squared() > 1e-8:
+			wanted = Vector3.UP.rotated(axis.normalized(), minf(tilt, CAMERA_MAX_TILT))
+	_camera_up = _camera_up.slerp(wanted, 1.0 - exp(-CAMERA_UP_RATE * delta)).normalized()
 
 
 func set_camera_basis(camera_basis: Basis) -> void:
@@ -424,6 +442,7 @@ func walk(intent: Vector3, delta: float) -> void:
 	if guard != null:
 		guard.tick(delta)
 	_stepping = intent.length() > 0.1
+	update_camera_up(delta)
 	_airborne_time = _airborne_time + delta if airborne else 0.0
 	if airborne:
 		_fly(intent, delta)
