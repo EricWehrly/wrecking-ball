@@ -24,6 +24,8 @@ const WALKERS_GROUP := &"raft_walkers"
 ## heavier slower, by at most a factor of two either way.
 const DRIVE_ACCELERATION := 3.0
 const REFERENCE_RAFT_MASS := 5.0
+## On its own ball a fighter's footwork, wind-up and aim are this much better.
+const HOME_ADVANTAGE := 1.25
 ## Jogging is matching the ball on purpose: while it jogs, only this share of its unbalanced roll
 ## still carries it.
 const JOGGING_ROLL_SHARE := 0.25
@@ -33,6 +35,9 @@ const LEAP_HOP_SPEED := 3.0
 ## Feet this close above another ball, and not rising away from it, land on it (m): fast skims
 ## otherwise orbit straight past a small ball.
 const SKIM_LANDING := 0.5
+## It can skim-land back on the ball it left once it's been up this long (s); before that a skim
+## would just be the take-off itself.
+const SKIM_AFTER_TAKEOFF := 0.3
 ## The ball being fallen onto pulls the hop along: it aims this share of the way across.
 const LEAP_AIM_SHARE := 0.8
 
@@ -76,8 +81,11 @@ var jog_mode := false
 
 var _jogging_left := 0.0
 var _stepping := false
+var _airborne_time := 0.0
 
 var raft: RaftFrame
+## Its own ball (it drives that one a little harder: home advantage).
+var home_raft: RaftFrame
 var height := 0.0
 ## Airborne: the free velocity. On the ground: the last tick's surface velocity (walk plus slide).
 var velocity := Vector3.ZERO
@@ -165,8 +173,14 @@ func drive_raft(direction: Vector3, speed: float, delta: float) -> void:
 	_jogging_left = JOG_MEMORY
 	var target := raft.spin_for_travel(direction, speed)
 	var lightness := clampf(REFERENCE_RAFT_MASS / raft.mass(), 0.5, 2.0)
-	var rate := DRIVE_ACCELERATION * drive * wounds.walk_factor() * lightness
+	var home := HOME_ADVANTAGE if raft == home_raft else 1.0
+	var rate := DRIVE_ACCELERATION * drive * wounds.walk_factor() * lightness * home
 	raft.drive_spin(target, rate, delta)
+
+
+## Rolling its ball on purpose right now (jogging): steadier on the ball, but not braced to swing.
+func is_jogging() -> bool:
+	return _jogging_left > 0.0
 
 
 ## Braced for a blow on its raft: standing its ground (not stepping, not jogging, not sliding).
@@ -387,6 +401,7 @@ func walk(intent: Vector3, delta: float) -> void:
 	if guard != null:
 		guard.tick(delta)
 	_stepping = intent.length() > 0.1
+	_airborne_time = _airborne_time + delta if airborne else 0.0
 	if airborne:
 		_fly(intent, delta)
 	elif jog_mode:
@@ -455,12 +470,14 @@ func _land_if_touching() -> void:
 		var above := other.height_at(global_position) - height
 		var rising := velocity.dot(other.up_at(global_position))
 		var touching := above <= 0.0 and rising <= 0.0
-		var skimming := above <= SKIM_LANDING and rising <= 0.5 and other != _takeoff_raft
+		var skimming := above <= SKIM_LANDING and rising <= 0.5 and (other != _takeoff_raft or _airborne_time > SKIM_AFTER_TAKEOFF)
 		if not touching and not skimming:
 			continue
 		raft = other
 		airborne = false
 		var landing_up := raft.up_at(global_position)
+		var impact := mass() * maxf(-velocity.dot(landing_up), 0.0)
+		raft.take_landing(self, impact, global_position)
 		var plants := locks_heels and wounds.heels_hold()
 		_heels_locked = plants
 		_slide = Vector3.ZERO if plants else (velocity - landing_up * velocity.dot(landing_up)) * landing_slide_share

@@ -39,6 +39,9 @@ var backing_ticks: Array[int] = [0, 0]
 
 var _now := 0.0
 var _last_struck: Array[float] = [-INF, -INF]
+## Whether each fighter has touched down since it was last hit (a blow that sends it flying still
+## counts when it comes down in the water much later).
+var _down_since_struck: Array[bool] = [true, true]
 
 
 func _init(p_fighters: Array[RaftEnemy]) -> void:
@@ -169,6 +172,7 @@ func _on_struck(event: FighterStruck) -> void:
 	blow_distances.append(event.attacker.global_position.distance_to(event.target.global_position))
 	blow_reaches.append(fighters[side].archetype.reach)
 	_last_struck[target_side] = _now
+	_down_since_struck[target_side] = false
 
 
 func _on_deflected(event: StrikeDeflected) -> void:
@@ -192,6 +196,8 @@ func _on_net(event: NetTangled) -> void:
 
 func _on_landed(event: RaftLanded) -> void:
 	var side := _side_of(event.walker)
+	if side >= 0:
+		_down_since_struck[side] = true
 	if side >= 0 and event.boarded and is_instance_valid(fighters[1 - side]) and event.raft == fighters[1 - side].home_raft:
 		boardings[side] += 1
 
@@ -208,4 +214,4 @@ func _on_out(event: EnemyOut) -> void:
 	if side < 0 or out_at[side] >= 0.0:
 		return
 	out_at[side] = _now
-	hit_before_out[side] = _now - _last_struck[side] <= STRUCK_BEFORE_OUT_SECONDS
+	hit_before_out[side] = _now - _last_struck[side] <= STRUCK_BEFORE_OUT_SECONDS or not _down_since_struck[side]

@@ -60,9 +60,14 @@ const OPEN_FACING := 0.3
 const BOARD_FROM_SPOT := 0.5
 ## Home advantage when its ball is boarded: seconds, and the share of its wind-up it needs.
 const HOME_BOOST_SECONDS := 3.0
-const HOME_WINDUP_SHARE := 0.6
+## Home advantage (see `RaftWalker.HOME_ADVANTAGE`): a quarter quicker to swing, a quarter surer.
 ## Rolling its ball under a boarder: this many times its usual raft speed.
 const REPEL_ROLL_SPEED := 1.5
+## Striking while jogging: a lighter blow, and the share of a blow that comes back on the striker
+## when braced or not.
+const JOGGING_STRIKE_SHARE := 0.6
+const RECOIL_BRACED := 0.05
+const RECOIL_UNBRACED := 0.2
 ## A gap this much wider than it wants (m), or under half of it, is worth jogging for at once;
 ## otherwise it walks to within `SPOT_BEFORE_JOGGING` of its spot first.
 const URGENT_GAP_ERROR := 1.0
@@ -73,7 +78,6 @@ const BLOCKED_SHOVE_SHARE := 0.3
 enum State { HOLD, ADVANCE, WINDUP, RECOVER, OUT }
 
 var archetype: EnemyArchetype
-var home_raft: RaftFrame
 var target: RaftWalker
 var state := State.HOLD
 ## Last tick's steering of its raft: 1 toward its opponent, -1 away, 0 neither.
@@ -306,7 +310,10 @@ func _keep_apart() -> void:
 		var overlap := body_radius() + other.body_radius() - global_position.distance_to(other.global_position)
 		if overlap <= 0.0 or apart == Vector3.ZERO:
 			continue
-		global_position = raft.surface_point(global_position + apart * overlap, height)
+		var stepped := raft.surface_point(global_position + apart * overlap, height)
+		if raft.up_at(stepped).y < footing_up() and raft.up_at(stepped).y < up().y:
+			continue
+		global_position = stepped
 
 
 func _can_throw_net(distance: float) -> bool:
@@ -332,7 +339,8 @@ func _strike() -> void:
 		return
 	var to_target := target.global_position - global_position
 	var in_front := facing().angle_to(RaftFrame.tangent(to_target, up())) <= deg_to_rad(STRIKE_FRONT_DEGREES)
-	var lands := is_defending_home() or _rng.randf() < archetype.accuracy
+	var accuracy := archetype.accuracy * (HOME_ADVANTAGE if is_defending_home() else 1.0)
+	var lands := _rng.randf() < accuracy
 	if lands and to_target.length() <= archetype.reach * 1.2 and in_front and not target.airborne:
 		var target_up := target.up()
 		var away := RaftFrame.tangent(to_target, target_up)
@@ -356,7 +364,10 @@ func _strike() -> void:
 		if archetype.weak_inside_guard and to_target.length() < archetype.reach * INSIDE_GUARD_SHARE:
 			change *= INSIDE_GUARD_FORCE
 		var hit_point := aim_point_world + target_up * (_swing_height() + _rng.randf_range(-0.35, 0.35)) + right() * _rng.randf_range(-0.15, 0.3)
+		if is_jogging():
+			change *= JOGGING_STRIKE_SHARE
 		target.take_hit(change, hit_point)
+		_recoil(change, target.mass())
 		EventBus.emit(FighterStruck.new(self, target, change))
 		return
 	var tip := global_position + facing() * archetype.reach * 0.9
@@ -455,7 +466,7 @@ func is_defending_home() -> bool:
 
 
 func windup_seconds() -> float:
-	return archetype.windup_seconds * (HOME_WINDUP_SHARE if is_defending_home() else 1.0)
+	return archetype.windup_seconds / (HOME_ADVANTAGE if is_defending_home() else 1.0)
 
 
 func _on_raft_landed(event: RaftLanded) -> void:
@@ -469,6 +480,15 @@ func _begin_windup(hacking: bool, aim_point: Vector3) -> void:
 	hacking_raft = hacking
 	aim_point_world = aim_point
 	_swing = EnemyPoses.pick_swing(archetype.weapon, _rng)
+	if is_jogging():
+		_swing = EnemyPoses.jogging_swing(archetype.weapon)
+
+
+## Swinging into something pushes back: a little when braced, a lot while jogging or on the move
+## (it isn't set to take the blow). `change` is what the target got; `their_mass` its mass.
+func _recoil(change: Vector3, their_mass: float) -> void:
+	var share := RECOIL_BRACED if is_braced() else RECOIL_UNBRACED
+	push(-change * share * their_mass / mass())
 
 
 ## Brings the weapon down on its opponent's raft: chips it, hooks it toward this raft (a thrust

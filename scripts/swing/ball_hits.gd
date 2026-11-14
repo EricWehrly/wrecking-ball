@@ -14,6 +14,9 @@ const RESTITUTION := 0.3
 const LIFT_SHARE := 0.25
 const HIT_SPEED := 2.0
 const COOLDOWN_SECONDS := 0.3
+## Share of a hit that comes back on the hero: braced, or jogging / on the move.
+const RECOIL_BRACED := 0.05
+const RECOIL_UNBRACED := 0.3
 ## An enemy reacts (`RaftEnemy.react_to_ball`) to a ball this close and closing at least this fast.
 const THREAT_RANGE := 3.0
 const THREAT_SPEED := 6.0
@@ -91,6 +94,9 @@ func _touch_fighter(enemy: RaftEnemy) -> void:
 		enemy.take_hit(change, closest)
 	else:
 		enemy.push(change)
+	if hero != null and is_hit:
+		var recoil_share := RECOIL_BRACED if hero.is_braced() and not hero.is_jogging() else RECOIL_UNBRACED
+		hero.push(-change * recoil_share * enemy.mass() / hero.mass())
 	rig.sim.ball_velocity -= normal * closing * enemy.mass() * (1.0 + RESTITUTION) / (BALL_MASS + enemy.mass())
 	if not is_hit or _cooldowns.has(enemy.get_instance_id()):
 		return

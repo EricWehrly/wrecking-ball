@@ -38,6 +38,15 @@ const CHIP_PER_IMPULSE := 0.0015
 const SHAKE_PER_IMPULSE := 0.06
 const MAX_SHAKE := 4.0
 const BRACED_SHAKE_SHARE := 0.25
+## Buoyancy: a landing sinks the ball (impact over mass, in m/s of downward bob), and it springs
+## back with this stiffness and damping (per second squared, per second).
+const SINK_PER_IMPACT := 2.0
+const BUOYANCY := 40.0
+const BOB_DAMPING := 6.0
+## Share of a landing's impact that jolts the others standing on the ball (as a shake).
+const LANDING_JOLT := 1.5
+## Buoyancy grows fast the deeper a ball goes: it never sinks more than this share of its radius.
+const MAX_SINK_SHARE := 0.2
 ## A hooked blow rolls the raft toward the attacker: spin (rad/s) per unit of impulse over raft mass.
 const HOOK_SPIN_PER_IMPULSE := 1.0
 
@@ -60,6 +69,9 @@ var links_manage_size := false
 
 ## Horizontal drift on the water.
 var velocity := Vector3.ZERO
+## How far it's pushed down from where it floats (m, negative = sunk), and how fast that's changing.
+var bob := 0.0
+var bob_velocity := 0.0
 ## Angular velocity, rad/s.
 var spin := Vector3.ZERO
 
@@ -79,6 +91,16 @@ func _ready() -> void:
 ## chips the ball smaller, and shakes its riders (`shake`). Along `drag`, a hooked blow drags it
 ## toward the attacker and rolls it that way too, so its top (and whoever can't keep their balance
 ## on it) turns toward him.
+## `lander` came down on it with `impact` (its mass times its speed into the surface): the ball
+## sinks, then buoyancy springs it back up, and everyone else on it is jolted. A heavier lander
+## sinks it further; a heavier rider rides the jolt out better (`shake` divides by rider mass).
+func take_landing(lander: RaftWalker, impact: float, point: Vector3) -> void:
+	if impact <= 0.0:
+		return
+	bob_velocity -= impact * SINK_PER_IMPACT / mass()
+	shake(impact * LANDING_JOLT, point, lander)
+
+
 func take_blow(impulse: float, point: Vector3, drag: Vector3 = Vector3.ZERO) -> void:
 	chip(impulse * CHIP_PER_IMPULSE)
 	var flat := Vector3(drag.x, 0.0, drag.z)
@@ -97,11 +119,11 @@ func chip(amount: float) -> void:
 
 
 ## Everyone standing on it is thrown off balance, away from where the blow landed, unless braced.
-func shake(impulse: float, point: Vector3) -> void:
+func shake(impulse: float, point: Vector3, spared: RaftWalker = null) -> void:
 	var strength := minf(impulse * SHAKE_PER_IMPULSE, MAX_SHAKE)
 	for node in get_tree().get_nodes_in_group(RaftWalker.WALKERS_GROUP):
 		var walker := node as RaftWalker
-		if walker == null or walker.raft != self or walker.airborne:
+		if walker == null or walker == spared or walker.raft != self or walker.airborne:
 			continue
 		var away := tangent(walker.global_position - point, walker.up())
 		if away == Vector3.ZERO:
@@ -194,7 +216,12 @@ func drift(delta: float) -> void:
 		_grip_water(delta)
 	var before := global_position
 	velocity *= exp(-water_drag * delta)
-	global_position = Vector3(before.x, rest_height(), before.z) + velocity * delta
+	bob_velocity += (-BUOYANCY * bob - BOB_DAMPING * bob_velocity) * delta
+	bob += bob_velocity * delta
+	if bob < -MAX_SINK_SHARE * radius:
+		bob = -MAX_SINK_SHARE * radius
+		bob_velocity = maxf(bob_velocity, 0.0)
+	global_position = Vector3(before.x, rest_height() + bob, before.z) + velocity * delta
 	var moved := global_position - before
 	var roll := Basis.IDENTITY
 	if rolls and spin.length_squared() > 1e-10:

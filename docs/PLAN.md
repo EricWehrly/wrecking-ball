@@ -417,6 +417,28 @@ You want the view low and tight, without much else going on in frame. So traps s
 - **Dormant until touched:** traps that sit still and readable until something sets them off (a ball bumping a trigger, a fighter stepping on a plate). Nothing swings on its own in the background.
 - Swinging logs and big axe blades are parked unless one can be made dormant-until-triggered and readable in a tight shot.
 
+### Built 2026-11-13 (from you)
+
+- **Home advantage is +25%** (`RaftWalker.HOME_ADVANTAGE`): footwork on your own ball, and a boarded defender's wind-up and accuracy.
+- **Jogging (rolling your ball) has a price:**
+  - Only a jab or a quick sweep, no big swings.
+  - A lighter blow.
+  - Being unbraced, a hit you land pushes back on you: about 20% of the blow, against 5% braced. The hero's wrecking ball recoils on her the same way.
+- **Landings sink a ball and buoyancy springs it back:**
+  - A heavier lander sinks it further.
+  - It never sinks more than a fifth of its radius.
+  - Everyone else on the ball is jolted, and a heavier rider rides it out better.
+
+### Waves and the wave machine (proposed, needs your sign-off)
+
+- **Waves:** one wave model, used by both the water's look and the rafts.
+  - Each raft floats on the wave height under it (on top of its bob), and the wave's slope pushes it along.
+  - The water shader draws the same waves, so what you see is what moves you.
+- **The wave machine (a trap):** a sluice in the outer wall that, when set off, sends one big wave front across the arena.
+  - Rafts in its path are lifted and shoved; riders on them are jolted like a landing, unless braced.
+  - It's dormant until triggered (a lever, a ball bumping the wall, a timer in later rooms), and visible as a gate in the wall, which fits the low, quiet camera.
+- **Order:** the wave model and floating on it first (with tests: a raft rides a passing wave up and down and drifts with it), then the shader, then the machine.
+
 ### Several climbers on one ball: what exactly
 
 1. **Every rider's footwork counts.** Each grounded rider who is rolling the ball pushes its spin toward where they want it to go, as hard as their drive allows. Two riders rolling opposite ways fight, and the stronger drive wins.

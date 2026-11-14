@@ -60,6 +60,7 @@ func _ready() -> void:
 	walker.name = "Player"
 	walker.locks_heels = true
 	walker.reports_wounds = true
+	walker.home_raft = raft
 	add_child(walker)
 	walker.place_on(raft, Vector3.UP, Vector3.FORWARD)
 

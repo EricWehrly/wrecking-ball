@@ -25,6 +25,12 @@ static func swings_for(weapon: EnemyArchetype.Weapon) -> Array[Swing]:
 	return [Swing.OVERHEAD, Swing.SIDE]
 
 
+## Jogging (rolling its ball) leaves no footing for a big swing: a jab or a quick sweep only.
+static func jogging_swing(weapon: EnemyArchetype.Weapon) -> Swing:
+	var options := swings_for(weapon)
+	return Swing.THRUST if options.has(Swing.THRUST) else Swing.SIDE
+
+
 static func pick_swing(weapon: EnemyArchetype.Weapon, rng: RandomNumberGenerator) -> Swing:
 	var options := swings_for(weapon)
 	return options[rng.randi_range(0, options.size() - 1)]
