@@ -88,6 +88,15 @@ Left out as duplicates:
     - He hauls in pulses, which draws her toward him and off her footing; he braces against the recoil.
     - The rope drops when the ball hits him, when he goes in or leaves his feet, or after `lasso_seconds`.
     - Close in, a dagger thrust.
+- **Next two: the shield-basher and the veles** (2026-11-14):
+  - **Shield-basher:**
+    - His blows only shove (`wounds = false`), and he lunges into each bash.
+    - Braced, he takes only 35% of a shove from in front (`frontal_brace`), so the ball has to come at him from the side or behind.
+    - He boards.
+  - **Veles:**
+    - Lobs javelins on a real arc from up to 13 m: 70% at his opponent's ball on the side facing him (it chips and shakes it), 30% at her (a wound).
+    - Hangs back at a 4 m gap, and only jabs up close.
+- **Still to build:** the pole-hook and the boxer (who needs a two-body hold).
 
 ---
 **Signature**: P1

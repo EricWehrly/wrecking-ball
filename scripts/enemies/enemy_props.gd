@@ -24,6 +24,10 @@ static func for_weapon(weapon: EnemyArchetype.Weapon) -> Array[Node3D]:
 			return [_prop("gladius", _gladius), _prop("arbelas", _arbelas)]
 		EnemyArchetype.Weapon.LASSO:
 			return [_prop("pugio", _pugio), _prop("lasso_coil", _lasso_coil)]
+		EnemyArchetype.Weapon.BASH_SHIELD:
+			return [_prop("bash_shield", _bash_shield), null]
+		EnemyArchetype.Weapon.JAVELINS:
+			return [_prop("javelin", _javelin), _prop("javelin_bundle", _javelin_bundle)]
 	return [null, null]
 
 
@@ -120,6 +124,28 @@ static func _lasso_coil() -> Node3D:
 	coil.outer_radius = 0.18
 	var ring := _add(root, coil, Vector3.ZERO, _rope())
 	ring.rotation = Vector3(0.0, 0.0, PI / 2.0)
+	return root
+
+
+## A tall shield held out front by its grip, with a heavy iron boss to bash with.
+static func _bash_shield() -> Node3D:
+	var root := Node3D.new()
+	_box(root, Vector3(0.7, 1.1, 0.06), Vector3(0, 0.2, -0.12), _painted(Color(0.2, 0.25, 0.45)))
+	_sphere(root, 0.12, Vector3(0, 0.2, -0.18), _steel())
+	return root
+
+
+static func _javelin() -> Node3D:
+	var root := Node3D.new()
+	_cylinder(root, 0.015, 1.4, Vector3(0, 0.3, 0), _wood())
+	_cone(root, 0.035, 0.2, Vector3(0, 1.1, 0), _steel())
+	return root
+
+
+static func _javelin_bundle() -> Node3D:
+	var root := Node3D.new()
+	for x in [-0.03, 0.0, 0.03]:
+		_cylinder(root, 0.013, 1.2, Vector3(x, 0.2, 0), _wood())
 	return root
 
 

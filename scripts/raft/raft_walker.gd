@@ -270,7 +270,8 @@ func update_camera_up(delta: float) -> void:
 		var axis := Vector3.UP.cross(radial)
 		if tilt > 1e-4 and axis.length_squared() > 1e-8:
 			wanted = Vector3.UP.rotated(axis.normalized(), minf(tilt, CAMERA_MAX_TILT))
-	_camera_up = _camera_up.slerp(wanted, 1.0 - exp(-CAMERA_UP_RATE * delta)).normalized()
+	var eased := _camera_up.lerp(wanted, 1.0 - exp(-CAMERA_UP_RATE * delta))
+	_camera_up = eased.normalized() if eased.length_squared() > 1e-8 else wanted
 
 
 func set_camera_basis(camera_basis: Basis) -> void:

@@ -55,9 +55,9 @@ func _think(enemy: RaftEnemy, seconds: float) -> void:
 		_hero.walk(Vector3.ZERO, DELTA)
 
 
-func test_seven_archetypes_with_their_models() -> void:
+func test_nine_archetypes_with_their_models() -> void:
 	var ids := EnemyArchetypes.all().map(func archetype_id(a: EnemyArchetype) -> StringName: return a.id)
-	assert_eq(ids, [&"shieldman", &"spearman", &"thug", &"netter", &"brute", &"scissor", &"laquearius"])
+	assert_eq(ids, [&"shieldman", &"spearman", &"thug", &"netter", &"brute", &"scissor", &"laquearius", &"basher", &"veles"])
 	var weapons := EnemyArchetypes.all().map(func weapon_of(a: EnemyArchetype) -> int: return a.weapon)
 	for weapon in weapons:
 		assert_eq(weapons.count(weapon), 1, "no two fighters share a weapon")

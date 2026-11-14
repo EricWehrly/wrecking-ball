@@ -5,7 +5,7 @@ extends RefCounted
 const MODELS := "res://assets/characters/arena/"
 
 static func all() -> Array[EnemyArchetype]:
-	return [shieldman(), spearman(), thug(), netter(), brute(), scissor(), laquearius()]
+	return [shieldman(), spearman(), thug(), netter(), brute(), scissor(), laquearius(), basher(), veles()]
 
 
 static func by_id(id: StringName) -> EnemyArchetype:
@@ -167,6 +167,62 @@ static func laquearius() -> EnemyArchetype:
 	a.engage_gap = 2.6
 	a.raft_speed = 1.6
 	a.lasso_range = 8.0
+	return a
+
+
+## No blade: a big shield he bashes with, lunging in. His blows only shove (pure sumo), and
+## braced behind the shield he's a wall: a shove from in front barely moves him.
+static func basher() -> EnemyArchetype:
+	var a := EnemyArchetype.new()
+	a.id = &"basher"
+	a.boards = true
+	a.accuracy = 0.85
+	a.aptitude = 0.6
+	a.hold_up = 0.7
+	a.poise = 5.0
+	a.defence_skill = 0.0
+	a.display_name = "Shield-basher"
+	a.model_path = _model("basher", "brute")
+	a.weapon = EnemyArchetype.Weapon.BASH_SHIELD
+	a.mass = 1.6
+	a.walk_speed = 2.6
+	a.reach = 1.6
+	a.windup_seconds = 0.5
+	a.recover_seconds = 0.7
+	a.shove = 9.0
+	a.shove_lift = 0.15
+	a.weapon_mass = 4.0
+	a.engage_gap = 0.3
+	a.raft_speed = 1.5
+	a.wounds = false
+	a.bash_lunge = 3.0
+	a.frontal_brace = 0.35
+	return a
+
+
+## A skirmisher: lobs javelins across the water, mostly at his opponent's ball (chipping it and
+## shaking her), and keeps his distance; close in he only has a jab.
+static func veles() -> EnemyArchetype:
+	var a := EnemyArchetype.new()
+	a.id = &"veles"
+	a.accuracy = 0.75
+	a.aptitude = 0.8
+	a.hold_up = 0.7
+	a.poise = 1.5
+	a.defence_skill = 0.3
+	a.display_name = "Veles"
+	a.model_path = _model("veles", "thug")
+	a.weapon = EnemyArchetype.Weapon.JAVELINS
+	a.mass = 0.8
+	a.walk_speed = 3.8
+	a.reach = 1.5
+	a.windup_seconds = 0.3
+	a.recover_seconds = 0.5
+	a.shove = 2.5
+	a.weapon_mass = 1.0
+	a.engage_gap = 4.0
+	a.raft_speed = 2.0
+	a.javelin_range = 13.0
 	return a
 
 

@@ -49,6 +49,10 @@ const BALL_REACTION_COOLDOWN := 1.0
 const EDGE_TOLERANCE := 0.12
 const NET_SPEED := 13.0
 const LASSO_SPEED := 12.0
+## A javelin reaches its mark in about this many seconds per metre (clamped).
+const JAVELIN_SECONDS_PER_METRE := 0.07
+## Share of javelins aimed at the opponent rather than his ball.
+const JAVELIN_AT_FIGHTER := 0.3
 ## After catching the chain, the scissor can't catch it again for this long.
 const CATCH_COOLDOWN := 2.5
 ## Inside this share of its reach a thrusting weapon only lands this share of its force.
@@ -103,6 +107,7 @@ var _timer := 0.0
 var _strike_hold := 0.0
 var _net_cooldown := 0.0
 var _lasso_cooldown := 0.0
+var _javelin_cooldown := 0.0
 var _catch_cooldown := 0.0
 var _chain_catch: ChainCatch
 var _rope: LassoRope
@@ -179,6 +184,8 @@ func footing_up() -> float:
 func push(velocity_change: Vector3) -> void:
 	if is_out():
 		return
+	if archetype.frontal_brace < 1.0 and is_braced() and velocity_change.dot(facing()) < 0.0:
+		velocity_change *= archetype.frontal_brace
 	super.push(velocity_change)
 	if state == State.WINDUP and velocity_change.length() >= archetype.poise:
 		state = State.RECOVER
@@ -196,6 +203,7 @@ func _physics_process(delta: float) -> void:
 func think(delta: float) -> void:
 	_net_cooldown = maxf(_net_cooldown - delta, 0.0)
 	_lasso_cooldown = maxf(_lasso_cooldown - delta, 0.0)
+	_javelin_cooldown = maxf(_javelin_cooldown - delta, 0.0)
 	_catch_cooldown = maxf(_catch_cooldown - delta, 0.0)
 	defending_roll = false
 	_board_cooldown = maxf(_board_cooldown - delta, 0.0)
@@ -261,6 +269,8 @@ func _advance(delta: float) -> void:
 		_throw_net()
 	if not same_raft and _can_throw_lasso(to_target.length()):
 		_throw_lasso()
+	if not same_raft and _can_throw_javelin(to_target.length()):
+		_throw_javelin()
 	if same_raft:
 		state = State.ADVANCE
 		walk_toward(target.global_position, 1.0, delta)
@@ -409,6 +419,29 @@ func _throw_lasso() -> void:
 	lasso.launch(self, target, LASSO_SPEED)
 
 
+func _can_throw_javelin(distance: float) -> bool:
+	return archetype.javelin_range > 0.0 and _javelin_cooldown <= 0.0 and distance <= archetype.javelin_range and distance > archetype.reach * 1.5
+
+
+## Lobs a javelin: mostly at its opponent's ball, on the side facing it (to chip it and shake him),
+## sometimes at him.
+func _throw_javelin() -> void:
+	_javelin_cooldown = archetype.javelin_cooldown
+	var mark: Vector3
+	if _rng.randf() < JAVELIN_AT_FIGHTER or target.raft == null:
+		mark = target.global_position + target.up() * target.body_height() * 0.6
+	else:
+		var their_raft := target.raft
+		var toward_me := RaftFrame.tangent(global_position - their_raft.center(), Vector3.UP)
+		mark = their_raft.surface_point(their_raft.center() + toward_me * their_raft.radius + Vector3.UP * their_raft.radius * 0.4)
+	var from := global_position + up() * 1.7
+	var flight := clampf(from.distance_to(mark) * JAVELIN_SECONDS_PER_METRE, 0.35, 1.0)
+	var javelin := ThrownJavelin.new()
+	javelin.name = "ThrownJavelin"
+	get_parent().add_child(javelin)
+	javelin.launch(self, from, mark, flight)
+
+
 func _can_throw_net(distance: float) -> bool:
 	return archetype.net_range > 0.0 and _net_cooldown <= 0.0 and distance <= archetype.net_range
 
@@ -459,7 +492,12 @@ func _strike() -> void:
 		var hit_point := aim_point_world + target_up * (_swing_height() + _rng.randf_range(-0.35, 0.35)) + right() * _rng.randf_range(-0.15, 0.3)
 		if is_jogging():
 			change *= JOGGING_STRIKE_SHARE
-		target.take_hit(change, hit_point)
+		if archetype.bash_lunge > 0.0:
+			push(RaftFrame.tangent(to_target, up()) * archetype.bash_lunge)
+		if archetype.wounds:
+			target.take_hit(change, hit_point)
+		else:
+			target.push(change)
 		_recoil(change, target.mass())
 		EventBus.emit(FighterStruck.new(self, target, change))
 		return

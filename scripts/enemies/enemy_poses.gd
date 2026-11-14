@@ -24,7 +24,7 @@ static func swings_for(weapon: EnemyArchetype.Weapon) -> Array[Swing]:
 			return [Swing.SIDE, Swing.OVERHEAD, Swing.THRUST]
 		EnemyArchetype.Weapon.SCISSOR:
 			return [Swing.SIDE, Swing.THRUST]
-		EnemyArchetype.Weapon.LASSO:
+		EnemyArchetype.Weapon.LASSO, EnemyArchetype.Weapon.BASH_SHIELD, EnemyArchetype.Weapon.JAVELINS:
 			return [Swing.THRUST]
 	return [Swing.OVERHEAD, Swing.SIDE]
 
