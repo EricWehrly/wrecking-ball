@@ -64,9 +64,10 @@ const WEAPON_CONTACT_RADIUS := 0.35
 ## The raft cannot hold a rider once its radius falls below this fraction of the built radius.
 @export_range(0.1, 0.9) var minimum_radius_fraction := 0.5
 @export var settle_speed := 2.5
-@export var weed_count := 200
+@export var weed_count := 120
 @export var barnacle_count := 300
-@export var trailing_ends := 2
+## Loose chain ends hanging off the ball into the water: none by default.
+@export var trailing_ends := 0
 
 var radius := 6.0
 var base_radius := 6.0
@@ -499,11 +500,11 @@ static func _weed_mesh() -> ArrayMesh:
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var segments := 5
-	var length := 0.9
+	var length := 0.22
 	for step in segments + 1:
 		var along := float(step) / segments
-		var half_width := lerpf(0.07, 0.015, along)
-		var sway := sin(along * 3.0) * 0.08
+		var half_width := lerpf(0.08, 0.05, along)
+		var sway := sin(along * 3.0) * 0.03
 		surface.set_normal(Vector3(0, 0, 1))
 		surface.set_uv(Vector2(0.0, along))
 		surface.add_vertex(Vector3(-half_width + sway, along * length, 0.0))

@@ -15,10 +15,12 @@ const MAX_FRONTS := 4
 const SWELL: Array[Vector4] = [Vector4(0.8, 0.6, 14.0, 0.07), Vector4(-0.5, 0.86, 9.0, 0.05), Vector4(0.2, -0.98, 6.0, 0.03)]
 const SWELL_SPEED := 2.2
 ## A front's default height (m), half-width of its band (m), speed (m/s), and how long it lasts (s).
-const FRONT_HEIGHT := 0.9
+const FRONT_HEIGHT := 1.2
 const FRONT_WIDTH := 3.5
-const FRONT_SPEED := 6.0
+const FRONT_SPEED := 8.0
 const FRONT_LIFE := 14.0
+## How fast a front dies down (s): slow enough to cross the arena and still matter in the middle.
+const FRONT_FADE_SECONDS := 14.0
 
 ## The live waves (a Node, not typed as this class: a script holding a static of its own type
 ## leaks at exit, see `.github/lessons-learned.md`).
@@ -122,7 +124,7 @@ func _front_height(index: int, at: Vector2) -> float:
 	if along < -b.z:
 		return 0.0
 	var offset := (along - b.w * age) / b.z
-	return b.y * exp(-offset * offset) * exp(-age / (FRONT_LIFE * 0.4))
+	return b.y * exp(-offset * offset) * exp(-age / FRONT_FADE_SECONDS)
 
 
 func _feed_material() -> void:
@@ -138,4 +140,4 @@ func _feed_material() -> void:
 		fronts_b.append(_fronts_b[index] if index < _fronts_b.size() else Vector4(0.0, 0.0, 1.0, 0.0))
 	water_material.set_shader_parameter(&"fronts_a", fronts_a)
 	water_material.set_shader_parameter(&"fronts_b", fronts_b)
-	water_material.set_shader_parameter(&"front_life", FRONT_LIFE)
+	water_material.set_shader_parameter(&"front_fade", FRONT_FADE_SECONDS)

@@ -138,7 +138,15 @@ func test_loose_chain_keeps_link_spacing_while_whipping() -> void:
 		assert_almost_eq(positions[index].distance_to(positions[index + 1]), spacing, spacing * 0.2)
 
 
+func test_a_plain_raft_has_no_chain_ends_hanging_off_it() -> void:
+	assert_eq(get_tree().get_nodes_in_group(LooseChain.GROUP).size(), 0)
+
+
 func test_trailing_ends_hang_in_the_water() -> void:
+	var links := RaftLinks.new()
+	links.trailing_ends = 2
+	_raft.add_child(links)
+	links.build(6.0)
 	var trailing: Array[LooseChain] = []
 	for chain in get_tree().get_nodes_in_group(LooseChain.GROUP):
 		if (chain as LooseChain).pinned:
@@ -166,6 +174,7 @@ func test_trailing_chains_start_on_the_water_not_under_it() -> void:
 	add_child_autofree(raft)
 	raft.float_at(Vector3(3.0, 0.0, 0.0))
 	var links := RaftLinks.new()
+	links.trailing_ends = 2
 	raft.add_child(links)
 	links.build(1.5)
 	var chains := get_tree().get_nodes_in_group(LooseChain.GROUP)

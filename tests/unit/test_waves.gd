@@ -108,3 +108,14 @@ func test_the_wave_machine_is_dormant_until_set_off_then_resets() -> void:
 	var toward_middle := (Vector3.ZERO - machine.global_position)
 	toward_middle.y = 0.0
 	assert_gt(machine.inward().dot(toward_middle.normalized()), 0.9, "it sends the wave into the arena")
+
+
+## The wave machine sits on the wall, 45 m out: its wave must still matter when it reaches the middle.
+func test_a_front_from_the_wall_still_matters_in_the_middle() -> void:
+	var wall := Vector3(-45.0, 0.0, 0.0)
+	_waves.add_front(wall, Vector3.RIGHT)
+	var peak := 0.0
+	for step in int(9.0 / DELTA):
+		_waves.advance(DELTA)
+		peak = maxf(peak, _waves.height_at(Vector3.ZERO))
+	assert_gt(peak, WaterWaves.FRONT_HEIGHT * 0.5, "over half its height when it reaches the middle (%.2f m)" % peak)

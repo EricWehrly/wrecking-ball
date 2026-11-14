@@ -34,7 +34,7 @@ uniform vec4 swell[3];
 uniform float swell_speed = 2.2;
 uniform vec4 fronts_a[4];
 uniform vec4 fronts_b[4];
-uniform float front_life = 14.0;
+uniform float front_fade = 14.0;
 
 varying vec3 v_world_pos;
 varying float v_wave_height;
@@ -61,7 +61,7 @@ float wave_height(vec2 at) {
 			continue;
 		}
 		float offset = (along - b.w * age) / b.z;
-		height += b.y * exp(-offset * offset) * exp(-age / (front_life * 0.4));
+		height += b.y * exp(-offset * offset) * exp(-age / front_fade);
 	}
 	return height;
 }
@@ -109,7 +109,9 @@ void fragment() {
 	float glint = pow(max(dot(reflect(-view_dir, glint_normal), normalize(sun_direction)), 0.0), glint_sharpness);
 	glint *= smoothstep(0.55, 0.85, env_value_noise(v_world_pos.xz * 3.0 + TIME * 0.6));
 
-	float crest_foam = smoothstep(0.35, 0.8, v_wave_height) * (0.5 + 0.5 * breakup);
+	// A raised front reads by its darker body and a broken streak of white along its very top.
+	water = mix(water, deep_color, smoothstep(0.2, 1.0, v_wave_height) * 0.55);
+	float crest_foam = smoothstep(0.6, 1.0, v_wave_height) * smoothstep(0.25, 0.6, breakup);
 	foam = max(foam, crest_foam);
 	ALBEDO = mix(water, foam_color, foam);
 	ROUGHNESS = mix(0.06, 0.6, foam);
