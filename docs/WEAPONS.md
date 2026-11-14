@@ -76,11 +76,18 @@ Left out as duplicates:
   - jogging a ball on the spot reads as jogging;
   - heels locked, the stance widens;
   - in the air the feet tuck.
-
-## Still open
-
-1. Are these enemy weapons only, or can the hero choose one too (the MVP+1 "weapon upgrades")?
-2. Which two or three candidates to build first?
+- **The hero keeps the wrecking ball for now** (2026-11-14). Other weapons for her may come later. The new weapons are enemy weapons.
+- **First two: the scissor and the lasso** (2026-11-14):
+  - **Scissor (catches the chain):**
+    - A ball that would hit him from the front is caught in his arbelas instead (`catch_skill` per archetype).
+    - The ball then hangs from his blade for `catch_seconds` and the hero can't spin it.
+    - Yanking the hand away pulls him toward her, and a hard enough yank (he staggers) frees the chain. It's a counter-play: rip him off his own ball.
+    - He doesn't board. He holds his ground and waits for the swing, and up close cuts with a short blade.
+  - **Laquearius (lasso):**
+    - Throws a loop at range. On a catch, a rope joins his hand to the target.
+    - He hauls in pulses, which draws her toward him and off her footing; he braces against the recoil.
+    - The rope drops when the ball hits him, when he goes in or leaves his feet, or after `lasso_seconds`.
+    - Close in, a dagger thrust.
 
 ---
 **Signature**: P1

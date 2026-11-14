@@ -20,6 +20,10 @@ static func for_weapon(weapon: EnemyArchetype.Weapon) -> Array[Node3D]:
 			return [_prop("trident", _trident), _prop("net", _net)]
 		EnemyArchetype.Weapon.GREAT_AXE:
 			return [_prop("great_axe", _great_axe), null]
+		EnemyArchetype.Weapon.SCISSOR:
+			return [_prop("gladius", _gladius), _prop("arbelas", _arbelas)]
+		EnemyArchetype.Weapon.LASSO:
+			return [_prop("pugio", _pugio), _prop("lasso_coil", _lasso_coil)]
 	return [null, null]
 
 
@@ -85,6 +89,37 @@ static func _trident() -> Node3D:
 	_box(root, Vector3(0.3, 0.03, 0.03), Vector3(0, 1.4, 0), _bronze())
 	for x in [-0.14, 0.0, 0.14]:
 		_cone(root, 0.02, 0.3, Vector3(x, 1.56, 0), _bronze())
+	return root
+
+
+## A steel tube over the forearm ending in a crescent blade: the chain catches in its crook.
+static func _arbelas() -> Node3D:
+	var root := Node3D.new()
+	_cylinder(root, 0.06, 0.4, Vector3(0, -0.1, 0), _steel())
+	var crescent := TorusMesh.new()
+	crescent.inner_radius = 0.16
+	crescent.outer_radius = 0.2
+	crescent.rings = 12
+	crescent.ring_segments = 4
+	var blade := _add(root, crescent, Vector3(0, 0.22, 0), _steel())
+	blade.rotation = Vector3(PI / 2.0, 0.0, 0.0)
+	return root
+
+
+static func _pugio() -> Node3D:
+	var root := Node3D.new()
+	_box(root, Vector3(0.04, 0.26, 0.01), Vector3(0, 0.2, 0), _steel())
+	_cylinder(root, 0.016, 0.1, Vector3(0, 0.0, 0), _leather())
+	return root
+
+
+static func _lasso_coil() -> Node3D:
+	var root := Node3D.new()
+	var coil := TorusMesh.new()
+	coil.inner_radius = 0.14
+	coil.outer_radius = 0.18
+	var ring := _add(root, coil, Vector3.ZERO, _rope())
+	ring.rotation = Vector3(0.0, 0.0, PI / 2.0)
 	return root
 
 

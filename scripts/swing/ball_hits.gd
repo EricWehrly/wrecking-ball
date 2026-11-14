@@ -85,6 +85,8 @@ func _touch_fighter(enemy: RaftEnemy) -> void:
 	var share := BALL_MASS * (1.0 + RESTITUTION) / (BALL_MASS + enemy.mass())
 	var change := normal * closing * share
 	var is_hit := closing >= HIT_SPEED
+	if is_hit and enemy.try_catch_chain(rig, ball):
+		return
 	if is_hit:
 		change += enemy.up() * change.length() * LIFT_SHARE
 	var blocked := is_blocked(enemy, ball)

@@ -23,6 +23,9 @@ extends RefCounted
 
 enum Mode { FLAIL, SPIN, ARMED, FLIGHT, REEL }
 
+## A caught ball hangs this far from the catch (m).
+const BOUND_HANG := 0.45
+
 var flail_length := 1.6
 var spin_radius := 2.0
 var reach_length := 11.0
@@ -73,6 +76,8 @@ var _last_hand_velocity := Vector3.ZERO
 var _hand_turn := 0.0
 var _tangle_left := 0.0
 var _rng := RandomNumberGenerator.new()
+var _bound := false
+var _bound_anchor := Vector3.ZERO
 
 
 func reset(hand: Vector3, rest_position: Vector3) -> void:
@@ -108,6 +113,11 @@ func step(delta: float, hand: Vector3, raft_center: Vector3, forward: Vector3) -
 	_tangle_left = maxf(_tangle_left - delta, 0.0)
 	var up := (hand - raft_center).normalized()
 	_track_hand_turn(delta, hand_velocity, up)
+	if _bound:
+		_press_queued = false
+		_step_bound(delta)
+		ball_velocity = ball_velocity.limit_length(max_ball_speed)
+		return
 	_consume_press(hand, up)
 	match mode:
 		Mode.FLAIL:
@@ -132,6 +142,39 @@ func tangle(seconds: float) -> void:
 
 func is_tangled() -> bool:
 	return _tangle_left > 0.0
+
+
+## Something has caught the chain at `anchor` (a scissor's blade): the ball stalls and hangs from
+## there, and presses do nothing, until `release`. Call each tick with where the catch is now.
+func bind(anchor: Vector3) -> void:
+	if not _bound:
+		mode = Mode.FLAIL
+		spin_rate = 0.0
+		chain_length = flail_length
+	_bound = true
+	_bound_anchor = anchor
+
+
+func release() -> void:
+	_bound = false
+
+
+func is_bound() -> bool:
+	return _bound
+
+
+## How far the hand is past slack from the catch: the chain is pulling on whatever holds it.
+func bound_strain(hand: Vector3) -> float:
+	return maxf(hand.distance_to(_bound_anchor) - flail_length, 0.0) if _bound else 0.0
+
+
+func _step_bound(delta: float) -> void:
+	var offset := ball_position - _bound_anchor
+	var hang := offset.normalized() * BOUND_HANG if offset.length_squared() > 1e-6 else Vector3.DOWN * BOUND_HANG
+	var next_position := ball_position.lerp(_bound_anchor + hang, 1.0 - exp(-10.0 * delta))
+	ball_velocity = (next_position - ball_position) / delta
+	ball_position = next_position
+	chain_taut = true
 
 
 func tilt_sweep(radians: float) -> void:

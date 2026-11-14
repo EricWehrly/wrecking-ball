@@ -48,6 +48,9 @@ const BALL_REACTION_COOLDOWN := 1.0
 ## How close to its held point it stands before it stops stepping (m); the roll keeps nudging it off.
 const EDGE_TOLERANCE := 0.12
 const NET_SPEED := 13.0
+const LASSO_SPEED := 12.0
+## After catching the chain, the scissor can't catch it again for this long.
+const CATCH_COOLDOWN := 2.5
 ## Inside this share of its reach a thrusting weapon only lands this share of its force.
 const INSIDE_GUARD_SHARE := 0.35
 const INSIDE_GUARD_FORCE := 0.3
@@ -99,6 +102,10 @@ var aim_point_world := Vector3.ZERO
 var _timer := 0.0
 var _strike_hold := 0.0
 var _net_cooldown := 0.0
+var _lasso_cooldown := 0.0
+var _catch_cooldown := 0.0
+var _chain_catch: ChainCatch
+var _rope: LassoRope
 var _ball_reaction_cooldown := 0.0
 var _board_cooldown := 0.0
 var _home_boost_left := 0.0
@@ -188,6 +195,8 @@ func _physics_process(delta: float) -> void:
 ## One brain tick (public so tests can step it without the scene's physics).
 func think(delta: float) -> void:
 	_net_cooldown = maxf(_net_cooldown - delta, 0.0)
+	_lasso_cooldown = maxf(_lasso_cooldown - delta, 0.0)
+	_catch_cooldown = maxf(_catch_cooldown - delta, 0.0)
 	defending_roll = false
 	_board_cooldown = maxf(_board_cooldown - delta, 0.0)
 	_home_boost_left = maxf(_home_boost_left - delta, 0.0)
@@ -200,6 +209,10 @@ func think(delta: float) -> void:
 		walk(Vector3.ZERO, delta)
 		return
 	_keep_apart()
+	if is_holding_chain() or is_hauling():
+		walk(Vector3.ZERO, delta)
+		face_toward(target.global_position, delta)
+		return
 	_steer_raft(delta)
 	if up().y < footing_up():
 		step_toward_facing(raft.center() + Vector3.UP * raft.radius, target.global_position, 1.0, delta)
@@ -246,6 +259,8 @@ func _advance(delta: float) -> void:
 	var same_raft := target.raft == raft and not target.airborne
 	if not same_raft and _can_throw_net(to_target.length()):
 		_throw_net()
+	if not same_raft and _can_throw_lasso(to_target.length()):
+		_throw_lasso()
 	if same_raft:
 		state = State.ADVANCE
 		walk_toward(target.global_position, 1.0, delta)
@@ -341,6 +356,57 @@ func _keep_apart() -> void:
 		if raft.up_at(stepped).y < footing_up() and raft.up_at(stepped).y < up().y:
 			continue
 		global_position = stepped
+
+
+## Holding the hero's chain in its blade right now.
+func is_holding_chain() -> bool:
+	return _chain_catch != null and is_instance_valid(_chain_catch) and not _chain_catch.is_queued_for_deletion()
+
+
+## Has a lasso on someone right now.
+func is_hauling() -> bool:
+	return _rope != null and is_instance_valid(_rope) and not _rope.is_queued_for_deletion()
+
+
+## Where its off hand is (the scissor's blade, the lasso's hand).
+func off_hand_position() -> Vector3:
+	if _off_hand != null and _off_hand.is_inside_tree():
+		return _off_hand.global_position
+	return global_position + up() * 1.2 + facing() * 0.4
+
+
+## The scissor's catch: a ball about to hit it from the front may be caught in its blade instead
+## (chance `catch_skill`). True when caught; the hit doesn't land.
+func try_catch_chain(rig: WreckingRig, ball: Vector3) -> bool:
+	if archetype.catch_skill <= 0.0 or airborne or is_out() or is_holding_chain() or _catch_cooldown > 0.0 or rig.sim.is_bound():
+		return false
+	var toward_ball := RaftFrame.tangent(ball - global_position, up())
+	if toward_ball == Vector3.ZERO or facing().dot(toward_ball) < cos(deg_to_rad(archetype.catch_arc_degrees * 0.5)):
+		return false
+	if _rng.randf() >= archetype.catch_skill:
+		return false
+	_catch_cooldown = CATCH_COOLDOWN
+	state = State.HOLD
+	_chain_catch = ChainCatch.start(self, rig)
+	return true
+
+
+## Takes up the rope its lasso caught.
+func hold_rope(rope: LassoRope) -> void:
+	_rope = rope
+	state = State.HOLD
+
+
+func _can_throw_lasso(distance: float) -> bool:
+	return archetype.lasso_range > 0.0 and _lasso_cooldown <= 0.0 and not is_hauling() and distance <= archetype.lasso_range and distance > archetype.reach
+
+
+func _throw_lasso() -> void:
+	_lasso_cooldown = archetype.lasso_cooldown
+	var lasso := ThrownLasso.new()
+	lasso.name = "ThrownLasso"
+	get_parent().add_child(lasso)
+	lasso.launch(self, target, LASSO_SPEED)
 
 
 func _can_throw_net(distance: float) -> bool:

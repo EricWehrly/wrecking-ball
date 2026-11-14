@@ -5,7 +5,7 @@ extends RefCounted
 const MODELS := "res://assets/characters/arena/"
 
 static func all() -> Array[EnemyArchetype]:
-	return [shieldman(), spearman(), thug(), netter(), brute()]
+	return [shieldman(), spearman(), thug(), netter(), brute(), scissor(), laquearius()]
 
 
 static func by_id(id: StringName) -> EnemyArchetype:
@@ -116,6 +116,57 @@ static func netter() -> EnemyArchetype:
 	a.engage_gap = 3.0
 	a.raft_speed = 1.4
 	a.net_range = 9.0
+	return a
+
+
+## Catches the hero's chain in the crescent blade on his left forearm and dares her to yank him
+## off his ball; up close, a short fast cut. He doesn't board: he waits for the swing.
+static func scissor() -> EnemyArchetype:
+	var a := EnemyArchetype.new()
+	a.id = &"scissor"
+	a.accuracy = 0.85
+	a.aptitude = 0.7
+	a.hold_up = 0.68
+	a.poise = 3.0
+	a.defence_skill = 0.0
+	a.display_name = "Scissor"
+	a.model_path = _model("scissor", "thug")
+	a.weapon = EnemyArchetype.Weapon.SCISSOR
+	a.mass = 1.15
+	a.walk_speed = 3.0
+	a.reach = 1.8
+	a.windup_seconds = 0.3
+	a.recover_seconds = 0.45
+	a.shove = 4.0
+	a.weapon_mass = 1.5
+	a.engage_gap = 0.5
+	a.raft_speed = 1.8
+	a.catch_skill = 0.6
+	return a
+
+
+## Throws a lasso from range and hauls his catch toward him, off her footing; close in, a dagger.
+static func laquearius() -> EnemyArchetype:
+	var a := EnemyArchetype.new()
+	a.id = &"laquearius"
+	a.accuracy = 0.8
+	a.aptitude = 0.75
+	a.hold_up = 0.7
+	a.poise = 2.0
+	a.defence_skill = 0.25
+	a.display_name = "Laquearius"
+	a.model_path = _model("laquearius", "netter")
+	a.weapon = EnemyArchetype.Weapon.LASSO
+	a.mass = 0.95
+	a.walk_speed = 3.4
+	a.reach = 1.5
+	a.windup_seconds = 0.25
+	a.recover_seconds = 0.4
+	a.shove = 3.0
+	a.weapon_mass = 0.8
+	a.engage_gap = 2.6
+	a.raft_speed = 1.6
+	a.lasso_range = 8.0
 	return a
 
 

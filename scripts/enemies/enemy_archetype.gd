@@ -3,7 +3,7 @@ extends Resource
 ## What makes one kind of enemy fight differently: body, weapon, timing, reach and appetite for
 ## pressing in. The five are built in `EnemyArchetypes`. Enemies fight from their own raft.
 
-enum Weapon { SWORD_AND_SHIELD, SPEAR, HAND_AXES, NET_AND_TRIDENT, GREAT_AXE }
+enum Weapon { SWORD_AND_SHIELD, SPEAR, HAND_AXES, NET_AND_TRIDENT, GREAT_AXE, SCISSOR, LASSO }
 
 @export var id: StringName
 @export var display_name := ""
@@ -50,6 +50,16 @@ enum Weapon { SWORD_AND_SHIELD, SPEAR, HAND_AXES, NET_AND_TRIDENT, GREAT_AXE }
 @export var net_slow := 0.4
 @export var net_cooldown := 5.0
 @export var raft_density := 0.6
+## Catches the hero's chain in its off-hand blade (the scissor): chance per frontal hit (0 = never),
+## the arc it covers, and how long it holds the chain.
+@export var catch_skill := 0.0
+@export var catch_arc_degrees := 120.0
+@export var catch_seconds := 1.6
+## A thrown lasso: range (0 = none), seconds it holds, seconds between throws, and each haul's pull (m/s).
+@export var lasso_range := 0.0
+@export var lasso_seconds := 3.0
+@export var lasso_cooldown := 6.0
+@export var lasso_haul := 2.2
 
 ## A raft's radius is two thirds of its rider's reach: close enough that every blow counts.
 const RAFT_RADIUS_OF_REACH := 2.0 / 3.0
