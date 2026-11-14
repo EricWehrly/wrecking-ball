@@ -114,7 +114,7 @@ func _physics_process(delta: float) -> void:
 	var hand := hand_position()
 	sim.spin_spool_seconds = SPIN_SPOOL_SECONDS / _arm_factor()
 	sim.aim_wander_degrees = walker.wounds.aim_wander_degrees()
-	sim.step(delta, hand, walker.raft.center(), walker.facing())
+	sim.step(BoardedSlowMotion.hero_delta(delta), hand, walker.raft.center(), walker.facing())
 	_hand_marker.global_position = hand
 	_ball.global_transform = Transform3D(_ball_basis(hand, sim.ball_position), sim.ball_position)
 

@@ -100,6 +100,10 @@ func _ready() -> void:
 	bout.start(walker, enemies)
 	EventBus.subscribe(BoutEnded, _on_bout_ended)
 	EventBus.subscribe(NetTangled, _on_net_tangled)
+	var slow_motion := BoardedSlowMotion.new()
+	slow_motion.name = "BoardedSlowMotion"
+	add_child(slow_motion)
+	slow_motion.watch(walker)
 	var combat_fx := CombatFx.new()
 	combat_fx.name = "CombatFx"
 	add_child(combat_fx)
@@ -153,16 +157,17 @@ func _physics_process(delta: float) -> void:
 	if _wave_at >= 0.0 and _elapsed >= _wave_at:
 		_wave_at = -1.0
 		wave_machine.trigger()
+	var hero_delta := BoardedSlowMotion.hero_delta(delta)
 	if _demo_mode:
-		walker.walk(Vector3.ZERO, delta)
+		walker.walk(Vector3.ZERO, hero_delta)
 		return
 	if InputManager.consume_jump_press():
 		walker.jump()
 	if _dodge_pending:
 		_dodge_pending = false
 		walker.dodge_with_intent(GameplayInputScheme.movement())
-	walker.walk(GameplayInputScheme.movement(), delta)
-	rig.steer_hand(SwingInputScheme.hand_stick(), delta)
+	walker.walk(GameplayInputScheme.movement(), hero_delta)
+	rig.steer_hand(SwingInputScheme.hand_stick(), hero_delta)
 
 
 func _process(_delta: float) -> void:

@@ -397,7 +397,7 @@ The sword's edge against the spear is closing inside its guard: going round left
 Landing on someone's ball is no longer a foul (`RaftFoul` goes). In its place:
 1. **Something to protect on your ball (opt-in):** a flag (CTF), a cosmetic, or something you must clear to unlock. It's a difficulty modifier you choose.
 2. **Home advantage:** a fighter controls his own ball better than invaders do, and is sharpest in the moments around a boarding.
-   - **The hero:** when her ball is boarded, the world slows for a moment while she keeps full speed.
+   - **The hero:** when her ball is boarded, the world slows for a moment while she keeps full speed. Built 2026-11-13 (`BoardedSlowMotion`): the world drops to 35% for 0.8 s, eases back over 0.5 s (real time), at most once every 4 s; her walking, hand and swing run at full speed.
    - **AI fighters:** a short boost (above).
 
 ### Balls as weapons

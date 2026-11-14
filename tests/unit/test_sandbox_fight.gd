@@ -117,3 +117,28 @@ func _on_raft_shaken(event: RaftShaken) -> void:
 	for node: Variant in _demo_enemies:
 		if is_instance_valid(node) and (node as RaftEnemy).raft == event.raft:
 			_hit_names[String((node as Node).name)] = true
+
+
+var _hero_boarded := false
+var _hero_raft: RaftFrame
+
+
+func _on_landed(event: RaftLanded) -> void:
+	if event.boarded and event.raft == _hero_raft and event.walker is RaftEnemy:
+		_hero_boarded = true
+
+
+## A thug boarding the hero's ball slows the world for a moment (her home advantage).
+func test_an_enemy_boarding_the_hero_slows_the_world() -> void:
+	RaftSandbox.args_override = PackedStringArray(["--swing-demo", "--enemies=thug"])
+	EventBus.subscribe(RaftLanded, _on_landed)
+	var scene := _sandbox()
+	_hero_raft = scene.get(&"raft")
+	var slowest := 1.0
+	for frame in 480:
+		await get_tree().physics_frame
+		slowest = minf(slowest, Engine.time_scale)
+	EventBus.unsubscribe(RaftLanded, _on_landed)
+	RaftSandbox.args_override = PackedStringArray()
+	assert_true(_hero_boarded, "the thug boarded her ball")
+	assert_almost_eq(slowest, BoardedSlowMotion.WORLD_SCALE, 0.01, "and the world slowed")
