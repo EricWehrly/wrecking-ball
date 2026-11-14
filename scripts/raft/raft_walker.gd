@@ -489,7 +489,7 @@ func _land_if_touching() -> void:
 
 func _touch_water() -> void:
 	var was_in_water := _in_water
-	_in_water = global_position.y < water_level
+	_in_water = global_position.y < water_level + WaterWaves.height_at_point(global_position)
 	if not _in_water:
 		return
 	if not was_in_water:

@@ -39,7 +39,8 @@ func test_every_raft_floats_half_under() -> void:
 		var raft := node as RaftFrame
 		if not raft.rolls:
 			continue
-		var under := (RaftFrame.WATER_LEVEL - (raft.center().y - raft.radius)) / (raft.radius * 2.0)
+		var resting_center := raft.center().y - raft.wave_lift - raft.bob
+		var under := (RaftFrame.WATER_LEVEL - (resting_center - raft.radius)) / (raft.radius * 2.0)
 		assert_almost_eq(under, RaftFrame.SUBMERGED_SHARE, 0.01, "%s floats half under" % raft.name)
 	var hero_raft := scene.get(&"raft") as RaftFrame
 	assert_almost_eq(hero_raft.center().y, RaftFrame.float_height(hero_raft.radius), 0.01, "the hero's raft too")
@@ -64,10 +65,14 @@ func test_enemies_keep_their_footing_against_an_idle_hero() -> void:
 	assert_gt(lowest_up, RaftFrame.waterline_up(), "and nobody was knocked under the waterline (lowest up.y %.2f; bumps between the converging rafts do shove them about)" % lowest_up)
 
 
+## Enemies only go in when something knocks them: the hero's ball, or a blow on the raft they're
+## standing on (another enemy hacking it shakes everyone aboard).
 func test_the_swing_demo_knocks_enemies_off_only_by_hitting_them() -> void:
 	RaftSandbox.args_override = PackedStringArray(["--swing-demo", "--enemies=thug,shieldman,netter,brute"])
 	EventBus.subscribe(BallHitFighter, _on_ball_hit)
+	EventBus.subscribe(RaftShaken, _on_raft_shaken)
 	var scene := _sandbox()
+	_demo_enemies = scene.get(&"enemies")
 	var enemies: Array = scene.get(&"enemies")
 	for frame in 630:
 		await get_tree().physics_frame
@@ -78,12 +83,13 @@ func test_the_swing_demo_knocks_enemies_off_only_by_hitting_them() -> void:
 			if is_instance_valid(enemy) and not enemy.is_out():
 				_last_state[enemy.name] = "up.y %.2f, raft speed %.2f" % [enemy.up().y, enemy.home_raft.velocity.length()]
 	EventBus.unsubscribe(BallHitFighter, _on_ball_hit)
+	EventBus.unsubscribe(RaftShaken, _on_raft_shaken)
 	RaftSandbox.args_override = PackedStringArray()
 	var unprovoked: Array[String] = []
 	for name in _out_names:
 		if not _hit_names.has(name):
 			unprovoked.append("%s (last: %s)" % [name, _last_state.get(name, "")])
-	assert_eq(unprovoked, [] as Array[String], "went in the water without being hit by the ball")
+	assert_eq(unprovoked, [] as Array[String], "went in the water without being hit by the ball or shaken off a raft")
 
 
 var _hit_names := {}
@@ -93,3 +99,12 @@ var _last_state := {}
 
 func _on_ball_hit(event: BallHitFighter) -> void:
 	_hit_names[(event.enemy as Node).name] = true
+
+
+var _demo_enemies: Array = []
+
+
+func _on_raft_shaken(event: RaftShaken) -> void:
+	for node: Variant in _demo_enemies:
+		if is_instance_valid(node) and (node as RaftEnemy).raft == event.raft:
+			_hit_names[String((node as Node).name)] = true

@@ -27,9 +27,54 @@ uniform float glint_strength = 5.0;
 uniform float glint_tilt = 3.5;
 uniform float glint_sharpness = 260.0;
 
+// Waves: the same function as WaterWaves (scripts/environment/water_waves.gd), fed each physics
+// tick, so the water you see is the water the rafts float on.
+uniform float wave_time = 0.0;
+uniform vec4 swell[3];
+uniform float swell_speed = 2.2;
+uniform vec4 fronts_a[4];
+uniform vec4 fronts_b[4];
+uniform float front_life = 14.0;
+
 varying vec3 v_world_pos;
+varying float v_wave_height;
+
+float wave_height(vec2 at) {
+	float height = 0.0;
+	for (int i = 0; i < 3; i++) {
+		vec4 wave = swell[i];
+		if (wave.z <= 0.0) {
+			continue;
+		}
+		float k = 6.2831853 / wave.z;
+		height += wave.w * sin(k * (dot(wave.xy, at) - swell_speed * wave_time));
+	}
+	for (int i = 0; i < 4; i++) {
+		vec4 a = fronts_a[i];
+		vec4 b = fronts_b[i];
+		float age = wave_time - b.x;
+		if (b.y <= 0.0 || age < 0.0) {
+			continue;
+		}
+		float along = dot(at - a.xy, a.zw);
+		if (along < -b.z) {
+			continue;
+		}
+		float offset = (along - b.w * age) / b.z;
+		height += b.y * exp(-offset * offset) * exp(-age / (front_life * 0.4));
+	}
+	return height;
+}
 
 void vertex() {
+	vec3 world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	float height = wave_height(world.xz);
+	float step = 0.25;
+	float dx = wave_height(world.xz + vec2(step, 0.0)) - wave_height(world.xz - vec2(step, 0.0));
+	float dz = wave_height(world.xz + vec2(0.0, step)) - wave_height(world.xz - vec2(0.0, step));
+	VERTEX.y += height;
+	NORMAL = normalize(vec3(-dx / (2.0 * step), 1.0, -dz / (2.0 * step)));
+	v_wave_height = height;
 	v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
@@ -64,6 +109,8 @@ void fragment() {
 	float glint = pow(max(dot(reflect(-view_dir, glint_normal), normalize(sun_direction)), 0.0), glint_sharpness);
 	glint *= smoothstep(0.55, 0.85, env_value_noise(v_world_pos.xz * 3.0 + TIME * 0.6));
 
+	float crest_foam = smoothstep(0.35, 0.8, v_wave_height) * (0.5 + 0.5 * breakup);
+	foam = max(foam, crest_foam);
 	ALBEDO = mix(water, foam_color, foam);
 	ROUGHNESS = mix(0.06, 0.6, foam);
 	SPECULAR = 0.5;

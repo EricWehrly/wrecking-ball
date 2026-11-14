@@ -19,6 +19,7 @@ enum Kind { OVERLAY, WORLD, ACTION }
 static func entries() -> Dictionary:
 	return {
 		&"help": _entry(HELP_KEY, Kind.OVERLAY, HELP_SCENE, "This key table (overlay)"),
+		&"wave": _entry(KEY_9, Kind.ACTION, "", "Set off the wave machine (sandbox)"),
 	}
 
 

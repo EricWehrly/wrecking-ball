@@ -149,7 +149,7 @@ func _integrate(delta: float) -> void:
 		_previous[index] = position
 		var next := position + velocity + acceleration * delta * delta
 		if _swim:
-			next.y = maxf(next.y, water_level + 0.04)
+			next.y = maxf(next.y, water_level + WaterWaves.height_at_point(next) + 0.04)
 		_positions[index] = next
 
 
@@ -167,7 +167,7 @@ func _satisfy_spacing() -> void:
 			_positions[index + 1] -= correction * 0.5
 	if _swim:
 		for index in _positions.size():
-			_positions[index].y = maxf(_positions[index].y, water_level + 0.04)
+			_positions[index].y = maxf(_positions[index].y, water_level + WaterWaves.height_at_point(_positions[index]) + 0.04)
 
 
 func _should_finish() -> bool:

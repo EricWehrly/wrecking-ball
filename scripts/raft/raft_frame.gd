@@ -47,6 +47,13 @@ const BOB_DAMPING := 6.0
 const LANDING_JOLT := 1.5
 ## Buoyancy grows fast the deeper a ball goes: it never sinks more than this share of its radius.
 const MAX_SINK_SHARE := 0.2
+## Waves: drift gained per unit of water slope per second (rafts slide down a wave's face), and the
+## rise speed (m/s) past which a wave's lift jolts the riders, with the jolt per m/s of rise.
+const WAVE_PUSH := 6.0
+const WAVE_JOLT_FROM := 0.6
+const WAVE_JOLT := 30.0
+## Drift a passing front carries a raft along with, per metre of its height, per second.
+const WAVE_CARRY := 2.5
 ## A hooked blow rolls the raft toward the attacker: spin (rad/s) per unit of impulse over raft mass.
 const HOOK_SPIN_PER_IMPULSE := 1.0
 
@@ -72,6 +79,9 @@ var velocity := Vector3.ZERO
 ## How far it's pushed down from where it floats (m, negative = sunk), and how fast that's changing.
 var bob := 0.0
 var bob_velocity := 0.0
+## The wave height under it last tick (m), and seconds before a wave can jolt its riders again.
+var wave_lift := 0.0
+var _wave_jolt_cooldown := 0.0
 ## Angular velocity, rad/s.
 var spin := Vector3.ZERO
 
@@ -218,10 +228,11 @@ func drift(delta: float) -> void:
 	velocity *= exp(-water_drag * delta)
 	bob_velocity += (-BUOYANCY * bob - BOB_DAMPING * bob_velocity) * delta
 	bob += bob_velocity * delta
+	_ride_waves(before, delta)
 	if bob < -MAX_SINK_SHARE * radius:
 		bob = -MAX_SINK_SHARE * radius
 		bob_velocity = maxf(bob_velocity, 0.0)
-	global_position = Vector3(before.x, rest_height() + bob, before.z) + velocity * delta
+	global_position = Vector3(before.x, rest_height() + bob + wave_lift, before.z) + velocity * delta
 	var moved := global_position - before
 	var roll := Basis.IDENTITY
 	if rolls and spin.length_squared() > 1e-10:
@@ -231,6 +242,21 @@ func drift(delta: float) -> void:
 	if moved.length_squared() > 0.0 or roll != Basis.IDENTITY:
 		_carry_riders(moved, roll)
 	_bump_neighbours()
+
+
+## Floats on the waves: lifted by the height under it, pushed down the water's slope, and a fast
+## rise (a wave front arriving) jolts its riders.
+func _ride_waves(at: Vector3, delta: float) -> void:
+	var lift := WaterWaves.height_at_point(at)
+	var rise := (lift - wave_lift) / delta
+	wave_lift = lift
+	var slope := WaterWaves.slope_at_point(at)
+	var carry := WaterWaves.carry_at_point(at)
+	velocity += (Vector3(-slope.x, 0.0, -slope.y) * WAVE_PUSH + Vector3(carry.x, 0.0, carry.y) * WAVE_CARRY) * delta
+	_wave_jolt_cooldown = maxf(_wave_jolt_cooldown - delta, 0.0)
+	if rise > WAVE_JOLT_FROM and _wave_jolt_cooldown <= 0.0:
+		_wave_jolt_cooldown = 1.0
+		shake(rise * WAVE_JOLT, center() - Vector3(slope.x, 0.0, slope.y).normalized() * radius)
 
 
 ## The water pulls the drift toward the spin's creep (it only adds speed along the creep).

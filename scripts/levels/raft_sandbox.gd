@@ -7,6 +7,7 @@ extends Node3D
 ## LB/RB turn the camera, left stick click toggles footwork. Keyboard/mouse: Shift dodges toward the walk
 ## direction, right click parries, Ctrl toggles footwork (roll the ball where you point, or walk across it).
 ## `-- --swing-demo` replaces the input with the scripted review clip (`SwingDemo`).
+## The wave machine in the outer wall goes off on the 9 dev key, or at `-- --wave-at=<seconds>`.
 ##
 ## Enemies ring the raft, each on its own raft: `-- --enemies=thug,shieldman` picks them
 ## (default `DEFAULT_ENEMIES`; the swing demo has none unless asked). A bout that ends restarts
@@ -20,6 +21,8 @@ const ENEMIES_ARG := "--enemies="
 const DEFAULT_ENEMIES: Array[StringName] = [&"thug", &"shieldman", &"netter"]
 const RESTART_SECONDS := 3.0
 const CRATE_COUNT := 2
+## The wave machine's place on the outer wall (angle round the arena), off to the side of the fight.
+const WAVE_MACHINE_THETA := PI
 ## The hero's reach for raft sizing: the spin's radius plus her arm. Her raft's radius is two thirds of it.
 const HERO_REACH := 2.85
 const RAFT_RADIUS := HERO_REACH * EnemyArchetype.RAFT_RADIUS_OF_REACH
@@ -34,6 +37,9 @@ var enemies: Array[RaftEnemy] = []
 
 var _demo_mode := false
 var _dodge_pending := false
+var wave_machine: WaveMachine
+var _wave_at := -1.0
+var _elapsed := 0.0
 
 ## Tests set this to run the scene as if launched with these user args.
 static var args_override := PackedStringArray()
@@ -79,6 +85,11 @@ func _ready() -> void:
 
 	enemies = EnemyRafts.spawn_ring(self, raft, walker, rig, _enemy_ids())
 	_add_crates()
+	wave_machine = WaveMachine.new()
+	wave_machine.name = "WaveMachine"
+	wave_machine.theta = WAVE_MACHINE_THETA
+	add_child(wave_machine)
+	_wave_at = _arg_float("--wave-at=", -1.0)
 	var ball_hits := BallHits.new()
 	ball_hits.name = "BallHits"
 	add_child(ball_hits)
@@ -138,6 +149,10 @@ func _exit_tree() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_elapsed += delta
+	if _wave_at >= 0.0 and _elapsed >= _wave_at:
+		_wave_at = -1.0
+		wave_machine.trigger()
 	if _demo_mode:
 		walker.walk(Vector3.ZERO, delta)
 		return
@@ -153,6 +168,19 @@ func _physics_process(delta: float) -> void:
 func _process(_delta: float) -> void:
 	if not _demo_mode:
 		rig.move_hand(SwingInputScheme.hand_motion())
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if DebugKeys.matches(event, DebugKeys.key_for(&"wave")):
+		wave_machine.trigger()
+
+
+## `--name=<number>` from the user args, or `fallback`.
+func _arg_float(prefix: String, fallback: float) -> float:
+	for arg in user_args():
+		if arg.begins_with(prefix):
+			return arg.trim_prefix(prefix).to_float()
+	return fallback
 
 
 func _on_swing_pressed() -> void:

@@ -429,7 +429,19 @@ You want the view low and tight, without much else going on in frame. So traps s
   - It never sinks more than a fifth of its radius.
   - Everyone else on the ball is jolted, and a heavier rider rides it out better.
 
-### Waves and the wave machine (proposed, needs your sign-off)
+### Waves and the wave machine (built 2026-11-13)
+
+- **Built:**
+  - `WaterWaves`: the swell plus wave fronts.
+  - Rafts float on the waves, slide down their slopes, are carried along by fronts, and their riders are jolted by a fast rise.
+  - The water line follows the waves, and trailing chains float on them.
+  - The water shader displaces a finely subdivided arena plane with the same function.
+  - `WaveMachine`: a sluice in the outer wall that is dormant until triggered (dev key 9, or `-- --wave-at=<s>`), then drops its gate and sends a front.
+  - Tests in `tests/unit/test_waves.gd`.
+- **Not yet confirmed by eye:** in review clips the front is hard to pick out against the swell from the follow camera. It needs a look (and maybe stronger crest foam or a bigger front).
+- **Found alongside:** once you're knocked into the water, the follow camera flips upside down.
+
+#### Original proposal
 
 - **Waves:** one wave model, used by both the water's look and the rafts.
   - Each raft floats on the wave height under it (on top of its bob), and the wave's slope pushes it along.

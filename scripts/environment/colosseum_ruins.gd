@@ -6,6 +6,9 @@ extends RefCounted
 
 const L = preload("res://scripts/environment/colosseum_layout.gd")
 const STONE_MATERIAL: Material = preload("res://resources/environment/stone_material.tres")
+## Water plane size (m) and subdivisions (half-metre squares, fine enough for a wave front).
+const WATER_SIZE: float = 120.0
+const WATER_SUBDIVISIONS: int = 240
 const WATER_MATERIAL: Material = preload("res://resources/environment/water_material.tres")
 const FLOOR_MATERIAL: Material = preload("res://resources/environment/arena_floor_material.tres")
 
@@ -45,13 +48,22 @@ static func _named(node: Node3D, node_name: String) -> Node3D:
 	return node
 
 
+## The water: one finely divided plane over the arena (it carries the waves; the walls hide its
+## edge), and the `WaterWaves` that drive it and the rafts.
 static func _build_water(container: Node3D) -> void:
 	var water_mesh: PlaneMesh = PlaneMesh.new()
-	water_mesh.size = Vector2(700.0, 700.0)
+	water_mesh.size = Vector2(WATER_SIZE, WATER_SIZE)
+	water_mesh.subdivide_width = WATER_SUBDIVISIONS
+	water_mesh.subdivide_depth = WATER_SUBDIVISIONS
 	var water: MeshInstance3D = ColosseumMeshKit.mesh_instance(water_mesh, WATER_MATERIAL, false)
 	water.name = "Water"
 	water.position.y = L.WATER_Y
+	water.extra_cull_margin = 2.0
 	container.add_child(water)
+	var waves := WaterWaves.new()
+	waves.name = "WaterWaves"
+	waves.water_material = WATER_MATERIAL as ShaderMaterial
+	container.add_child(waves)
 	var floor_mesh: PlaneMesh = PlaneMesh.new()
 	floor_mesh.size = Vector2(700.0, 700.0)
 	var arena_floor: MeshInstance3D = ColosseumMeshKit.mesh_instance(floor_mesh, FLOOR_MATERIAL, false)
