@@ -451,14 +451,14 @@ You want the view low and tight, without much else going on in frame. So traps s
   - It's dormant until triggered (a lever, a ball bumping the wall, a timer in later rooms), and visible as a gate in the wall, which fits the low, quiet camera.
 - **Order:** the wave model and floating on it first (with tests: a raft rides a passing wave up and down and drifts with it), then the shader, then the machine.
 
-### Several climbers on one ball: what exactly
+### Several climbers on one ball: what exactly (built 2026-11-13)
 
 1. **Every rider's footwork counts.** Each grounded rider who is rolling the ball pushes its spin toward where they want it to go, as hard as their drive allows. Two riders rolling opposite ways fight, and the stronger drive wins.
-2. **The owner counts more.** The ball's owner drives it at double strength (home advantage), so on your own ball you usually win the tug-of-war.
-3. **Weight tips the ball.** A rider standing off the top makes the ball roll toward his side, more for heavier riders. A brute boarding near your edge drags your ball over toward him unless you work against it.
+2. **The owner counts more.** The ball's owner drives it at +25% (home advantage), so on your own ball you win an even tug-of-war.
+3. **Weight tips the ball.** A rider standing out on the shoulder (past 40% of the radius from the top) makes the ball roll toward his side, more for heavier riders and lighter balls. On his own ball a rider counter-steps and tips it only a quarter as much, so it's a boarder near your edge who drags your ball over unless you work against it.
 4. **On or off (the Ctrl / left stick click toggle):**
    - **"On" (rolling the ball):** you add to the spin and your footing is steadier. The jogging steadiness is already built.
-   - **"Off" (walking across it):** you add nothing to the spin. Others' rolling carries you further, and blows stagger you more (a balance penalty while off).
+   - **"Off" (walking across it):** you add nothing to the spin. On a ball someone else is also on, the roll carries you twice as far and blows shove you 30% harder.
 5. **The AI already rolls its own ball under a boarder** (built 2026-11-13). With several climbers that becomes a real tug-of-war.
 
 **Tests:**

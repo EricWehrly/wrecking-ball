@@ -30,6 +30,10 @@ const HOME_ADVANTAGE := 1.25
 ## still carries it.
 const JOGGING_ROLL_SHARE := 0.25
 const JOG_MEMORY := 0.2
+## "Off" a shared ball (walking it, not rolling it, with someone else aboard): the others' roll
+## carries you this much further, and blows shove you this much harder.
+const OFF_CARRY := 2.0
+const OFF_SHOVE := 1.3
 ## Up-speed of a hop onto another ball (m/s), unless it has to climb higher.
 const LEAP_HOP_SPEED := 3.0
 ## Feet this close above another ball, and not rising away from it, land on it (m): fast skims
@@ -150,9 +154,7 @@ func heels_locked() -> bool:
 func ride(moved: Vector3, roll: Basis) -> void:
 	var from_center := global_position + moved - raft.center()
 	var rolled := roll * from_center
-	var carried := 1.0 - clampf(balance, 0.0, 1.0)
-	if _jogging_left > 0.0:
-		carried *= JOGGING_ROLL_SHARE
+	var carried := roll_carry_share()
 	var kept := rolled.slerp(from_center, 1.0 - carried)
 	global_position = raft.center() + kept
 	var turn := Basis.IDENTITY
@@ -176,6 +178,26 @@ func drive_raft(direction: Vector3, speed: float, delta: float) -> void:
 	var home := HOME_ADVANTAGE if raft == home_raft else 1.0
 	var rate := DRIVE_ACCELERATION * drive * wounds.walk_factor() * lightness * home
 	raft.drive_spin(target, rate, delta)
+
+
+## How much of the ball's roll under it carries it along (the rest its feet cancel).
+func roll_carry_share() -> float:
+	var carried := 1.0 - clampf(balance, 0.0, 1.0)
+	if _jogging_left > 0.0:
+		carried *= JOGGING_ROLL_SHARE
+	elif is_off_a_shared_ball():
+		carried = minf(carried * OFF_CARRY, 1.0)
+	return carried
+
+
+## Walking (not rolling) a ball someone else is also standing on: easier to carry and shove.
+func is_off_a_shared_ball() -> bool:
+	if raft == null or airborne or _jogging_left > 0.0:
+		return false
+	for other in raft.riders():
+		if other != self:
+			return true
+	return false
 
 
 ## Rolling its ball on purpose right now (jogging): steadier on the ball, but not braced to swing.
@@ -275,14 +297,15 @@ func leap_toward(point: Vector3, speed: float) -> bool:
 ## Hops to land on `point`: a low hop (just enough up-speed to clear any climb) and just enough
 ## speed across to get there in the time it stays up, as if the pull were straight down. A low hop
 ## keeps it that way: a high one gets swung round by the pull of the ball it's falling onto.
-func leap_onto(point: Vector3) -> bool:
+## `drifting` is the landing ball's drift: the hop leads it to where it will be.
+func leap_onto(point: Vector3, drifting: Vector3 = Vector3.ZERO) -> bool:
 	if raft == null or airborne:
 		return false
-	var flat := point - global_position
-	flat.y = 0.0
 	var climb := point.y - global_position.y
 	var up_speed := maxf(LEAP_HOP_SPEED, sqrt(maxf(2.0 * pull_acceleration * climb, 0.0)) * 1.15)
 	var flight := (up_speed + sqrt(maxf(up_speed * up_speed - 2.0 * pull_acceleration * climb, 0.0))) / pull_acceleration
+	var flat := point + Vector3(drifting.x, 0.0, drifting.z) * flight - global_position
+	flat.y = 0.0
 	_take_off(flat * LEAP_AIM_SHARE / maxf(flight, 0.1) + Vector3.UP * up_speed)
 	return true
 
@@ -338,7 +361,7 @@ func take_hit(velocity_change: Vector3, hit_point: Vector3) -> void:
 	var tier := Wounds.tier_for(velocity_change.length())
 	var zone := hit_zone(hit_point)
 	wounds.add(zone, tier)
-	push(velocity_change * wounds.balance_factor())
+	push(velocity_change * wounds.balance_factor() * (OFF_SHOVE if is_off_a_shared_ball() else 1.0))
 	if zone == Wounds.Zone.HEAD:
 		tangle(0.3, 0.4 + 0.4 * float(tier))
 	EventBus.emit(WoundTaken.new(self, zone, tier, hit_point, reports_wounds))

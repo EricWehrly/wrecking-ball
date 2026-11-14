@@ -32,6 +32,14 @@ const WATER_GRIP := 0.8
 const GRIP_RATE := 5.0
 ## A shove sets the ball rolling a little: this share of the spin that would roll it at that speed.
 const PUSH_SPIN_SHARE := 0.5
+## A rider's weight off the top tips the ball toward him: spin gained per second (rad/s^2) per hero
+## mass, at the ball's side (scaled by how far off the top, and by how light the ball is).
+const TIP_RATE := 0.4
+## Standing within this much of the top (horizontal offset over radius) tips nothing: only a rider
+## out on the shoulder drags the ball over.
+const TIP_DEAD_ZONE := 0.4
+## On its own ball a rider counter-steps against its own weight: it tips only this share.
+const HOME_TIP_SHARE := 0.25
 ## Blows on the raft (`take_blow`): radius chipped off per unit of impulse, the shove a rider gets
 ## per unit (capped), and the share of it a braced rider still feels.
 const CHIP_PER_IMPULSE := 0.0015
@@ -84,6 +92,11 @@ var wave_lift := 0.0
 var _wave_jolt_cooldown := 0.0
 ## Angular velocity, rad/s.
 var spin := Vector3.ZERO
+## This tick's footwork from every rider, blended by strength (`drive_spin`); cleared each `drift`.
+var _spin_before_drives := Vector3.ZERO
+var _drive_target_sum := Vector3.ZERO
+var _drive_rate_sum := 0.0
+var _driven := false
 
 
 var _built_radius := 0.0
@@ -187,7 +200,9 @@ func push(velocity_change: Vector3) -> void:
 	var flat := Vector3(velocity_change.x, 0.0, velocity_change.z)
 	velocity = (velocity + flat).limit_length(max_drift_speed)
 	if rolls:
-		spin += Vector3.UP.cross(flat) / radius * PUSH_SPIN_SHARE
+		var kick := Vector3.UP.cross(flat) / radius * PUSH_SPIN_SHARE
+		spin += kick
+		_spin_before_drives += kick
 
 
 ## How fast the top of the ball moves (relative to its centre).
@@ -208,10 +223,20 @@ func spin_for_travel(direction: Vector3, speed: float) -> Vector3:
 	return Vector3.UP.cross(flat.normalized()) * speed / (radius * WATER_GRIP)
 
 
-## Feet turning the ball: moves the spin toward `target` by at most `rate` rad/s^2.
+## Feet turning the ball: moves the spin toward `target` by at most `rate` rad/s^2. Several riders
+## in one tick pull together: the spin heads for their strength-weighted target at their combined
+## rate, so equal drives opposite ways cancel and the stronger wins (in any order).
 func drive_spin(target: Vector3, rate: float, delta: float) -> void:
-	if rolls:
-		spin = spin.move_toward(target, rate * delta)
+	if not rolls or rate <= 0.0:
+		return
+	if not _driven:
+		_driven = true
+		_spin_before_drives = spin
+		_drive_target_sum = Vector3.ZERO
+		_drive_rate_sum = 0.0
+	_drive_target_sum += target * rate
+	_drive_rate_sum += rate
+	spin = _spin_before_drives.move_toward(_drive_target_sum / _drive_rate_sum, _drive_rate_sum * delta)
 
 
 func _physics_process(delta: float) -> void:
@@ -221,7 +246,9 @@ func _physics_process(delta: float) -> void:
 ## One tick on the water (public so tests can step it): spin drag and grip, drift, roll, carry
 ## riders, bump.
 func drift(delta: float) -> void:
+	_driven = false
 	if rolls:
+		_tip_under_riders(delta)
 		spin *= exp(-spin_drag * delta)
 		_grip_water(delta)
 	var before := global_position
@@ -272,13 +299,34 @@ func _grip_water(delta: float) -> void:
 		velocity += direction * minf(short_by * GRIP_RATE * delta, short_by)
 
 
+## Riders' weight off the top rolls the ball toward them, heavier riders more, light balls more.
+func _tip_under_riders(delta: float) -> void:
+	var lightness := clampf(RaftWalker.REFERENCE_RAFT_MASS / mass(), 0.5, 2.0)
+	for walker in riders():
+		var offset := walker.global_position - center()
+		offset.y = 0.0
+		var off_top := (minf(offset.length() / radius, 1.0) - TIP_DEAD_ZONE) / (1.0 - TIP_DEAD_ZONE)
+		if off_top <= 0.0:
+			continue
+		var axis := Vector3.UP.cross(offset.normalized())
+		var home := HOME_TIP_SHARE if walker.home_raft == self else 1.0
+		spin += axis * TIP_RATE * walker.mass() * off_top * lightness * home * delta
+
+
+## Walkers standing on this ball now (not airborne).
+func riders() -> Array[RaftWalker]:
+	var found: Array[RaftWalker] = []
+	for node in get_tree().get_nodes_in_group(RaftWalker.WALKERS_GROUP):
+		var walker := node as RaftWalker
+		if walker != null and walker.raft == self and not walker.airborne:
+			found.append(walker)
+	return found
+
+
 ## Grounded riders go with the raft: carried by its drift and by its roll, as far as their
 ## balance lets the roll take them (`RaftWalker.ride`).
 func _carry_riders(moved: Vector3, roll: Basis) -> void:
-	for node in get_tree().get_nodes_in_group(RaftWalker.WALKERS_GROUP):
-		var walker := node as RaftWalker
-		if walker == null or walker.raft != self or walker.airborne:
-			continue
+	for walker in riders():
 		walker.ride(moved, roll)
 
 

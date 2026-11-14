@@ -449,7 +449,7 @@ func _try_boarding() -> bool:
 	_board_cooldown = BOARD_COOLDOWN
 	var side := -1.0 if _rng.randf() < 0.5 else 1.0
 	var beside := target.global_position + target.right() * side * BOARD_BESIDE
-	return leap_onto(their_raft.surface_point(beside))
+	return leap_onto(their_raft.surface_point(beside), their_raft.velocity)
 
 
 ## Whether it's a good moment for someone at `from` to board this fighter's ball: he's recovering

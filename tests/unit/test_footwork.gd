@@ -46,13 +46,18 @@ func test_a_shove_sets_the_ball_rolling() -> void:
 
 func test_balance_decides_who_gets_rolled() -> void:
 	var raft := _raft()
+	var spectator_raft := _raft()
+	spectator_raft.float_at(Vector3(20.0, 0.0, 0.0))
 	var pro := _rider(raft, 0.9)
-	var spectator := _rider(raft, 0.2)
-	spectator.place_on(raft, Vector3(0.0, 1.0, 0.05), Vector3.FORWARD)
+	var spectator := _rider(spectator_raft, 0.2)
+	spectator.place_on(spectator_raft, Vector3(0.0, 1.0, 0.05), Vector3.FORWARD)
 	raft.spin_drag = 0.0
+	spectator_raft.spin_drag = 0.0
 	for step in int(2.0 / DELTA):
 		raft.spin = Vector3(0.0, 0.0, -1.0)
+		spectator_raft.spin = Vector3(0.0, 0.0, -1.0)
 		raft.drift(DELTA)
+		spectator_raft.drift(DELTA)
 		pro.walk(Vector3.ZERO, DELTA)
 		spectator.walk(Vector3.ZERO, DELTA)
 	assert_gt(pro.up().y, 0.97, "the pro jogs in place on top (up.y %.2f)" % pro.up().y)

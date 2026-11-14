@@ -11,6 +11,7 @@ var _outs: Array[EnemyOut] = []
 func before_each() -> void:
 	_outs.clear()
 	_out_names.clear()
+	_hit_names.clear()
 	EventBus.subscribe(EnemyOut, _on_enemy_out)
 
 
@@ -46,7 +47,10 @@ func test_every_raft_floats_half_under() -> void:
 	assert_almost_eq(hero_raft.center().y, RaftFrame.float_height(hero_raft.radius), 0.01, "the hero's raft too")
 
 
+## Boarders tipping the hero's ball can carry his hanging wrecking ball into someone: that's a hit,
+## not losing their footing.
 func test_enemies_keep_their_footing_against_an_idle_hero() -> void:
+	EventBus.subscribe(BallHitFighter, _on_ball_hit)
 	var scene := _sandbox()
 	var enemies: Array = scene.get(&"enemies")
 	assert_gt(enemies.size(), 0)
@@ -61,7 +65,12 @@ func test_enemies_keep_their_footing_against_an_idle_hero() -> void:
 			var enemy := node as RaftEnemy
 			if is_instance_valid(enemy) and not enemy.is_out() and not enemy.airborne:
 				lowest_up = minf(lowest_up, enemy.up().y)
-	assert_eq(_outs.size(), 0, "nobody walked into the water")
+	EventBus.unsubscribe(BallHitFighter, _on_ball_hit)
+	var unprovoked: Array[String] = []
+	for name in _out_names:
+		if not _hit_names.has(name):
+			unprovoked.append(name)
+	assert_eq(unprovoked, [] as Array[String], "nobody walked into the water")
 	assert_gt(lowest_up, RaftFrame.waterline_up(), "and nobody was knocked under the waterline (lowest up.y %.2f; bumps between the converging rafts do shove them about)" % lowest_up)
 
 
