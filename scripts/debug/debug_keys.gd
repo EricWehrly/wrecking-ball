@@ -20,11 +20,11 @@ static func entries() -> Dictionary:
 	return {
 		&"help": _entry(HELP_KEY, Kind.OVERLAY, HELP_SCENE, "This key table (overlay)"),
 		&"wave": _entry(KEY_9, Kind.ACTION, "", "Set off the wave machine (sandbox)"),
-		&"practice_1": _entry(KEY_1, Kind.ACTION, "", "Practice: a thug (Alt: larger)"),
-		&"practice_2": _entry(KEY_2, Kind.ACTION, "", "Practice: a shieldman (Alt: larger)"),
-		&"practice_3": _entry(KEY_3, Kind.ACTION, "", "Practice: spearman and brute (Alt: larger)"),
-		&"practice_4": _entry(KEY_4, Kind.ACTION, "", "Practice: netter, veles, laquearius (Alt: larger)"),
-		&"practice_5": _entry(KEY_5, Kind.ACTION, "", "Practice: thug, shieldman, scissor, basher (Alt: larger)"),
+		&"practice_1": _entry(KEY_1, Kind.ACTION, "", "Call a thug (Alt: larger; sandbox)"),
+		&"practice_2": _entry(KEY_2, Kind.ACTION, "", "Call a shieldman (Alt: larger; sandbox)"),
+		&"practice_3": _entry(KEY_3, Kind.ACTION, "", "Call spearman and brute (Alt: larger; sandbox)"),
+		&"practice_4": _entry(KEY_4, Kind.ACTION, "", "Call netter, veles, laquearius (Alt: larger; sandbox)"),
+		&"practice_5": _entry(KEY_5, Kind.ACTION, "", "Call thug, shieldman, scissor, basher (Alt: larger; sandbox)"),
 	}
 
 

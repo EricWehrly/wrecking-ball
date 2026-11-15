@@ -1,17 +1,22 @@
 extends GutTest
-## The practice arena: empty until a number key calls a set, each set replaces the last, Alt calls
-## larger fighters, and a finished bout doesn't restart the scene.
+## Practice in the sandbox: `--practice` starts it empty, a number key calls a set in place of the
+## last, Alt calls larger fighters, and once a set is called a finished bout doesn't restart it.
 
-const SCENE := "res://scenes/levels/practice.tscn"
+const SCENE := "res://scenes/levels/raft_sandbox.tscn"
 
-var _arena: PracticeArena
+var _arena: RaftSandbox
 
 
 func before_each() -> void:
-	RaftSandbox.args_override = PackedStringArray(["--swing-demo"])
-	_arena = (load(SCENE) as PackedScene).instantiate() as PracticeArena
-	add_child_autofree(_arena)
+	_arena = _sandbox(["--swing-demo", "--practice"])
+
+
+func _sandbox(args: Array[String]) -> RaftSandbox:
+	RaftSandbox.args_override = PackedStringArray(args)
+	var sandbox := (load(SCENE) as PackedScene).instantiate() as RaftSandbox
+	add_child_autofree(sandbox)
 	RaftSandbox.args_override = PackedStringArray()
+	return sandbox
 
 
 func _key(keycode: Key, alt: bool) -> InputEventKey:
@@ -26,9 +31,10 @@ func _fighters_in_tree() -> int:
 	return get_tree().get_nodes_in_group(RaftEnemy.GROUP).size()
 
 
-func test_it_starts_empty() -> void:
+func test_practice_starts_empty() -> void:
 	assert_eq(_arena.enemies.size(), 0)
 	assert_eq(_fighters_in_tree(), 0)
+	assert_true(_arena.practising)
 
 
 func test_a_number_key_spawns_its_set_and_the_next_replaces_it() -> void:
@@ -42,7 +48,7 @@ func test_a_number_key_spawns_its_set_and_the_next_replaces_it() -> void:
 
 
 func test_alt_calls_larger_fighters_on_larger_balls() -> void:
-	var normal := _arena.spawn_set(1, false)[0]
+	var normal := _arena.call_practice_set(1, false)[0]
 	var normal_radius := normal.home_raft.radius
 	var normal_mass := normal.mass()
 	_arena._unhandled_input(_key(KEY_2, true))
@@ -53,11 +59,12 @@ func test_alt_calls_larger_fighters_on_larger_balls() -> void:
 	assert_gt(large.body_height(), EnemyArchetypes.shieldman().body_height, "a taller one")
 
 
-func test_a_finished_bout_does_not_restart_the_scene() -> void:
-	_arena.spawn_set(0, false)
-	EventBus.emit(BoutEnded.new(true))
-	await wait_physics_frames(2)
-	assert_true(is_instance_valid(_arena) and _arena.is_inside_tree(), "still the same arena")
+func test_calling_a_set_in_a_normal_bout_replaces_it_and_stops_the_restart() -> void:
+	var sandbox := _sandbox(["--swing-demo", "--enemies=thug,netter"])
+	assert_false(sandbox.practising)
+	sandbox.call_practice_set(1, false)
+	assert_true(sandbox.practising, "a finished bout won't restart the scene now")
+	assert_eq(sandbox.enemies.map(_id), [&"shieldman"])
 
 
 func _id(enemy: RaftEnemy) -> StringName:

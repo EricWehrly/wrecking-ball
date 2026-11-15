@@ -19,7 +19,7 @@ static func spawn_ring(parent: Node3D, hero_raft: RaftFrame, hero: RaftWalker, r
 	return spawn_ring_of(parent, hero_raft, hero, rig, archetypes, armed)
 
 
-## `spawn_ring` for archetypes already built (a practice arena's enlarged ones, say).
+## `spawn_ring` for archetypes already built (the sandbox's enlarged practice sets, say).
 static func spawn_ring_of(parent: Node3D, hero_raft: RaftFrame, hero: RaftWalker, rig: WreckingRig, archetypes: Array[EnemyArchetype], armed: bool = false) -> Array[RaftEnemy]:
 	var enemies: Array[RaftEnemy] = []
 	var count := archetypes.size()

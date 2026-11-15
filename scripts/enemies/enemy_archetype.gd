@@ -104,7 +104,7 @@ func reach_band() -> ReachBand:
 ## Capsule the ball tests against: radius and height above the feet (m).
 @export var body_radius := 0.35
 @export var body_height := 1.75
-## Body scale over the model's own (the practice arena's larger fighters).
+## Body scale over the model's own (the larger practice fighters).
 @export var size := 1.0
 
 ## Larger variants grow by this much (`enlarged`).
