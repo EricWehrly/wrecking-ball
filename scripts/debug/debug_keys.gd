@@ -20,11 +20,12 @@ static func entries() -> Dictionary:
 	return {
 		&"help": _entry(HELP_KEY, Kind.OVERLAY, HELP_SCENE, "This key table (overlay)"),
 		&"wave": _entry(KEY_9, Kind.ACTION, "", "Set off the wave machine (sandbox)"),
-		&"practice_1": _entry(KEY_1, Kind.ACTION, "", "Call a thug (Alt: larger; sandbox)"),
-		&"practice_2": _entry(KEY_2, Kind.ACTION, "", "Call a shieldman (Alt: larger; sandbox)"),
-		&"practice_3": _entry(KEY_3, Kind.ACTION, "", "Call spearman and brute (Alt: larger; sandbox)"),
-		&"practice_4": _entry(KEY_4, Kind.ACTION, "", "Call netter, veles, laquearius (Alt: larger; sandbox)"),
-		&"practice_5": _entry(KEY_5, Kind.ACTION, "", "Call thug, shieldman, scissor, basher (Alt: larger; sandbox)"),
+		&"spawn_1": _entry(KEY_1, Kind.ACTION, "", "Spawn a thug (Alt: larger; sandbox)"),
+		&"spawn_2": _entry(KEY_2, Kind.ACTION, "", "Spawn a shieldman (Alt: larger; sandbox)"),
+		&"spawn_3": _entry(KEY_3, Kind.ACTION, "", "Spawn spearman and brute (Alt: larger; sandbox)"),
+		&"spawn_4": _entry(KEY_4, Kind.ACTION, "", "Spawn netter, veles, laquearius (Alt: larger; sandbox)"),
+		&"spawn_5": _entry(KEY_5, Kind.ACTION, "", "Spawn thug, shieldman, scissor, basher (Alt: larger; sandbox)"),
+		&"spawn_clear": _entry(KEY_6, Kind.ACTION, "", "Clear the water of fighters (sandbox)"),
 	}
 
 

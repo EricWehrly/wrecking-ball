@@ -9,14 +9,11 @@ extends Node3D
 ## `-- --swing-demo` replaces the input with the scripted review clip (`SwingDemo`).
 ## The wave machine in the outer wall goes off on the 9 dev key, or at `-- --wave-at=<seconds>`.
 ##
-## Enemies ring the raft, each on its own raft: `-- --enemies=thug,shieldman` picks them
-## (default `DEFAULT_ENEMIES`; the swing demo has none unless asked). A bout that ends restarts
-## the scene (room flow comes later).
-##
-## Practice: 1-5 call a set of fighters (`PRACTICE_SETS`) in place of whoever is fighting, Alt+number
-## larger ones (`EnemyArchetype.enlarged`; Shift and Ctrl are dodge and footwork). Once a set has
-## been called a finished bout no longer restarts the scene: call the next. `-- --practice` starts
-## empty; `-- --practice-set=3` (`=3L` larger) starts with a set in, for review clips.
+## An empty arena to practise in: no bout, nothing to win or lose. The water throws you back up,
+## enemies who go in just sink. 1-5 spawn a set of fighters (`SPAWN_SETS`) round your ball in
+## place of whoever is there, Alt+number larger ones (`EnemyArchetype.enlarged`; Shift and Ctrl are
+## dodge and footwork), 6 clears the water.
+## Tests and review clips start with fighters through `-- --enemies=thug,shieldman`.
 
 const CAMERA_RIG_SCENE := preload("res://scenes/camera/player_camera_rig.tscn")
 const HUD_SCENE := preload("res://scenes/ui/hud.tscn")
@@ -25,18 +22,14 @@ const DEMO_ARG := "--swing-demo"
 const ENEMIES_ARG := "--enemies="
 ## Enemies ride armed (spiked) balls; later the difficulty director decides this.
 const ARMED_ARG := "--armed-balls"
-const DEFAULT_ENEMIES: Array[StringName] = [&"thug", &"shieldman", &"netter"]
-const RESTART_SECONDS := 3.0
-const PRACTICE_ARG := "--practice"
-const PRACTICE_SET_ARG := "--practice-set="
-const PRACTICE_SETS: Array[Array] = [
+const SPAWN_SETS: Array[Array] = [
 	[&"thug"],
 	[&"shieldman"],
 	[&"spearman", &"brute"],
 	[&"netter", &"veles", &"laquearius"],
 	[&"thug", &"shieldman", &"scissor", &"basher"],
 ]
-const PRACTICE_KEYS: Array[StringName] = [&"practice_1", &"practice_2", &"practice_3", &"practice_4", &"practice_5"]
+const SPAWN_KEYS: Array[StringName] = [&"spawn_1", &"spawn_2", &"spawn_3", &"spawn_4", &"spawn_5"]
 const CRATE_COUNT := 2
 ## The wave machine's place on the outer wall (angle round the arena), off to the side of the fight.
 const WAVE_MACHINE_THETA := PI
@@ -49,12 +42,9 @@ var links: RaftLinks
 var walker: RaftWalker
 var rig: WreckingRig
 var camera_rig: PlayerCameraRig
-var bout: Bout
 var enemies: Array[RaftEnemy] = []
 
 var _demo_mode := false
-## Practising: a set was called (or `--practice`), so a finished bout doesn't restart the scene.
-var practising := false
 var _squad: Node3D
 var _dodge_pending := false
 var wave_machine: WaveMachine
@@ -103,7 +93,6 @@ func _ready() -> void:
 	add_child(strikes)
 	strikes.watch(rig, raft, links)
 
-	practising = user_args().has(PRACTICE_ARG)
 	_squad = _new_squad()
 	enemies = EnemyRafts.spawn_ring(_squad, raft, walker, rig, _enemy_ids(), user_args().has(ARMED_ARG))
 	_add_crates()
@@ -116,11 +105,6 @@ func _ready() -> void:
 	ball_hits.name = "BallHits"
 	add_child(ball_hits)
 	ball_hits.watch(rig, walker, raft)
-	bout = Bout.new()
-	bout.name = "Bout"
-	add_child(bout)
-	bout.start(walker, enemies)
-	EventBus.subscribe(BoutEnded, _on_bout_ended)
 	EventBus.subscribe(NetTangled, _on_net_tangled)
 	var slow_motion := BoardedSlowMotion.new()
 	slow_motion.name = "BoardedSlowMotion"
@@ -146,10 +130,6 @@ func _ready() -> void:
 	_apply_camera_args()
 	camera_rig.set_target(walker)
 
-	for arg in user_args():
-		if arg.begins_with(PRACTICE_SET_ARG):
-			var choice := arg.trim_prefix(PRACTICE_SET_ARG)
-			call_practice_set(clampi(choice.to_int() - 1, 0, PRACTICE_SETS.size() - 1), choice.ends_with("L"))
 	if _demo_mode:
 		var demo := SwingDemo.new()
 		demo.name = "SwingDemo"
@@ -164,7 +144,6 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	EventBus.unsubscribe(BoutEnded, _on_bout_ended)
 	EventBus.unsubscribe(NetTangled, _on_net_tangled)
 	if not _demo_mode and SwingInputScheme.swing_action != null:
 		if SwingInputScheme.swing_action.just_triggered.is_connected(_on_swing_pressed):
@@ -204,27 +183,35 @@ func _process(_delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if DebugKeys.matches(event, DebugKeys.key_for(&"wave")):
 		wave_machine.trigger()
-	for index in PRACTICE_KEYS.size():
-		if DebugKeys.matches(event, DebugKeys.key_for(PRACTICE_KEYS[index])):
-			call_practice_set(index, (event as InputEventKey).alt_pressed)
+	if DebugKeys.matches(event, DebugKeys.key_for(&"spawn_clear")):
+		clear_enemies()
+		get_viewport().set_input_as_handled()
+		return
+	for index in SPAWN_KEYS.size():
+		if DebugKeys.matches(event, DebugKeys.key_for(SPAWN_KEYS[index])):
+			spawn_set(index, (event as InputEventKey).alt_pressed)
 			get_viewport().set_input_as_handled()
 			return
 
 
-## Replaces whoever is fighting with practice set `index` (0-based), larger when `large`.
-func call_practice_set(index: int, large: bool) -> Array[RaftEnemy]:
-	practising = true
-	remove_child(_squad)
-	_squad.queue_free()
-	_squad = _new_squad()
+## Replaces whoever is on the water with set `index` (0-based), larger when `large`.
+func spawn_set(index: int, large: bool) -> Array[RaftEnemy]:
+	clear_enemies()
 	var archetypes: Array[EnemyArchetype] = []
-	for id: StringName in PRACTICE_SETS[index]:
+	for id: StringName in SPAWN_SETS[index]:
 		var archetype := EnemyArchetypes.by_id(id)
 		archetypes.append(archetype.enlarged() if large else archetype)
 	enemies = EnemyRafts.spawn_ring_of(_squad, raft, walker, rig, archetypes, user_args().has(ARMED_ARG))
-	bout.start(walker, enemies)
-	print("Practice: %s" % ", ".join(archetypes.map(_archetype_name)))
+	print("Spawned: %s" % ", ".join(archetypes.map(_archetype_name)))
 	return enemies
+
+
+## Takes every fighter off the water, with their rafts and whatever they've thrown.
+func clear_enemies() -> void:
+	remove_child(_squad)
+	_squad.queue_free()
+	_squad = _new_squad()
+	enemies = []
 
 
 func _archetype_name(archetype: EnemyArchetype) -> String:
@@ -288,26 +275,12 @@ func _apply_camera_args() -> void:
 
 func _enemy_ids() -> Array[StringName]:
 	var ids: Array[StringName] = []
-	if not _demo_mode and not user_args().has(PRACTICE_ARG):
-		ids.assign(DEFAULT_ENEMIES)
 	for arg in user_args():
 		if arg.begins_with(ENEMIES_ARG):
 			ids.clear()
 			for id in arg.trim_prefix(ENEMIES_ARG).split(",", false):
 				ids.append(StringName(id))
 	return ids
-
-
-func _on_bout_ended(event: BoutEnded) -> void:
-	print("Bout %s" % ("won" if event.won else "lost"))
-	if _demo_mode or practising:
-		return
-	get_tree().create_timer(RESTART_SECONDS).timeout.connect(_restart)
-
-
-func _restart() -> void:
-	if get_tree().current_scene == self:
-		get_tree().reload_current_scene()
 
 
 func _on_net_tangled(event: NetTangled) -> void:

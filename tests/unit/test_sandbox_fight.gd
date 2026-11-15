@@ -24,9 +24,12 @@ func _on_enemy_out(event: EnemyOut) -> void:
 	_out_names.append(String((event.enemy as Node).name))
 
 
+## The sandbox starts empty: these fights bring the three it used to start with.
 func _sandbox() -> Node3D:
+	RaftSandbox.args_override = PackedStringArray(["--enemies=thug,shieldman,netter"])
 	var scene := (load(SCENE) as PackedScene).instantiate() as Node3D
 	add_child_autofree(scene)
+	RaftSandbox.args_override = PackedStringArray()
 	return scene
 
 
