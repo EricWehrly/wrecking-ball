@@ -104,3 +104,26 @@ func reach_band() -> ReachBand:
 ## Capsule the ball tests against: radius and height above the feet (m).
 @export var body_radius := 0.35
 @export var body_height := 1.75
+## Body scale over the model's own (the practice arena's larger fighters).
+@export var size := 1.0
+
+## Larger variants grow by this much (`enlarged`).
+const LARGE_SIZE := 1.3
+
+
+## A bigger copy: body and reach (so its ball) scale with `factor`, mass with its square, the blow
+## with it; it walks and rolls a little slower.
+func enlarged(factor: float = LARGE_SIZE) -> EnemyArchetype:
+	var big := duplicate() as EnemyArchetype
+	big.id = StringName("%s_large" % id)
+	big.display_name = "Large %s" % display_name.to_lower()
+	big.size = size * factor
+	big.body_radius = body_radius * factor
+	big.body_height = body_height * factor
+	big.reach = reach * factor
+	big.mass = mass * factor * factor
+	big.shove = shove * factor
+	big.weapon_mass = weapon_mass * factor
+	big.walk_speed = walk_speed / sqrt(factor)
+	big.raft_speed = raft_speed / sqrt(factor)
+	return big

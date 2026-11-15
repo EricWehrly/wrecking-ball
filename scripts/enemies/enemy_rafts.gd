@@ -9,13 +9,22 @@ const FIRST_ANGLE_DEGREES := 0.0
 ## One enemy per archetype id, spaced evenly around `hero_raft` starting straight ahead (-Z).
 ## `armed`: their balls carry a spiked section (the difficulty decides; the sandbox has a flag).
 static func spawn_ring(parent: Node3D, hero_raft: RaftFrame, hero: RaftWalker, rig: WreckingRig, ids: Array[StringName], armed: bool = false) -> Array[RaftEnemy]:
-	var enemies: Array[RaftEnemy] = []
-	var count := ids.size()
-	for index in count:
-		var archetype := EnemyArchetypes.by_id(ids[index])
+	var archetypes: Array[EnemyArchetype] = []
+	for id in ids:
+		var archetype := EnemyArchetypes.by_id(id)
 		if archetype == null:
-			push_warning("EnemyRafts: no archetype '%s'" % ids[index])
+			push_warning("EnemyRafts: no archetype '%s'" % id)
 			continue
+		archetypes.append(archetype)
+	return spawn_ring_of(parent, hero_raft, hero, rig, archetypes, armed)
+
+
+## `spawn_ring` for archetypes already built (a practice arena's enlarged ones, say).
+static func spawn_ring_of(parent: Node3D, hero_raft: RaftFrame, hero: RaftWalker, rig: WreckingRig, archetypes: Array[EnemyArchetype], armed: bool = false) -> Array[RaftEnemy]:
+	var enemies: Array[RaftEnemy] = []
+	var count := archetypes.size()
+	for index in count:
+		var archetype := archetypes[index]
 		var angle := deg_to_rad(FIRST_ANGLE_DEGREES) + TAU * float(index) / float(count)
 		var direction := Vector3.FORWARD.rotated(Vector3.UP, angle)
 		var center := hero_raft.center() + direction * (hero_raft.radius + GAP + archetype.raft_radius())
