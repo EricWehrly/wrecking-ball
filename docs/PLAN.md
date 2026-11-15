@@ -510,6 +510,32 @@ Measured (`tests/unit/test_duel_pacing.gd`, 6 pairings x 2 seeds, 20 s each):
 
 Not solved: bouts are only a little longer. The thug still loses every pairing in 5-8 s, mostly by boarding a bigger ball and being beaten there by home advantage, or launched by a great-axe blow; that's reach and archetype balance, not pacing. `test_duels.gd`'s "two closers fight close" now compares against the two spears' gap (closers under 60% of it) instead of an absolute 0.5 m, since the ring and the bigger balls widen every gap.
 
+## Main scene and sandbox (from you 2026-11-14; plan proposed, needs your sign-off)
+
+From you: a main scene that does the tutorial and leads you through fights to introduce them, and a sandbox that's an empty arena you spawn into, with unlimited movement and no conditions. Choices are made in the scene, not through launch parameters.
+
+**Sandbox: done** (`5241f9b`). Empty at start, no bout or restart, the water throws you back. 1-5 spawn a set in place of whoever is there, Alt+number larger ones, 6 clears the water. It stays the project's main scene until the new one exists.
+
+**Main scene (`scenes/main.tscn`, becomes the project's main scene):** one continuous run on the hero's ball, a list of stages played in order. No scene reloads: a stage that's failed resets in place.
+
+1. **Tutorial steps** (the 2026-11-11 proposal above, with what's been built since): walk, turn the camera, move the hand, spin and spin back, launch and tip the sweep, jump and plant, **footwork** (Ctrl: roll the ball), **dodge** (Shift), **parry** (right click). Each step is a prompt (keycap captions from surfer, the toolkit's prompt engine) and a "did they do it" event.
+2. **Introductory fights**, each opened by one line saying what's new about this enemy, won by putting them all in the water. Falling in replays that fight. Proposed ladder:
+   1. Thug (he boards: the shove, and the water).
+   2. Shieldman (go round or over the shield).
+   3. Spearman (outreached: close in or board him).
+   4. Netter (range and the net).
+   5. Brute (slow, huge blows: dodge and parry).
+   6. Thug + shieldman (two at once).
+   7. Graduation bout: three of them; winning returns you to a menu (sandbox / play again) until rooms and the gate ride exist.
+3. **Getting between the two:** Pause menu gains "Sandbox" and "Main" buttons (UI raises a scene-change event; nothing in the UI calls a scene).
+4. **Skip:** each tutorial step can be skipped by holding the pause key; a "Hints" setting (`SettingDef`) and saved progress come with the prompts, as proposed.
+
+**Order of work (suggested):**
+- **A. Fight ladder first** (main scene shell, stage list, the fights, retry, the intro lines on a backed panel, pause-menu switching). Playable within a session and uses only what's built.
+- **B. Tutorial prompts** (copy surfer's `KeycapCaption` and prompt builder, the step checks). Larger: needs new prompt cases (WASD as one value, mouse buttons, both sticks).
+
+Not in this: rooms, gates and the raft ride between arenas, score.
+
 ## Organisation
 
 ### Phase 1: "The swing feels good"
