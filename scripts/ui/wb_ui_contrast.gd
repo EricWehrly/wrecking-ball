@@ -1,4 +1,4 @@
-class_name UiContrast
+class_name WbUiContrast
 extends RefCounted
 ## WCAG 2.x contrast math. `ratio()` of a translucent colour is taken after compositing it over
 ## `backdrop`, so a panel is judged against the worst thing that can sit behind it.

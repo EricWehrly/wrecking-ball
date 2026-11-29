@@ -3,12 +3,13 @@ extends RefCounted
 ## One GUIDEInput <-> a JSON-safe Dictionary, the form the `input_bindings`
 ## document stores. Described by value (`{"type": "key", "key": 69}`), never by
 ## resource path, so a rename or a GUIDE upgrade can't strand a saved binding.
-## Only the four kinds a rebind can produce are encoded; anything else is `{}`.
+## Only the five kinds a rebind can produce are encoded; anything else is `{}`.
 ##
 ## Payload integers come back as floats after a JSON round trip: every numeric
 ## field is coerced with `int()` on decode and validated as integral.
 
 const TYPE_KEY := "key"
+const TYPE_MOUSE_BUTTON := "mouse_button"
 const TYPE_JOY_BUTTON := "joy_button"
 const TYPE_JOY_AXIS := "joy_axis_1d"
 const TYPE_JOY_DIRECTION := "joy_direction"
@@ -27,6 +28,8 @@ static func encode(input: GUIDEInput) -> Dictionary:
 		if not key.allow_additional_modifiers:
 			out["allow_additional_modifiers"] = false
 		return out
+	if input is GUIDEInputMouseButton:
+		return {"type": TYPE_MOUSE_BUTTON, "button": int((input as GUIDEInputMouseButton).button)}
 	if input is GUIDEInputJoyButton:
 		var button := input as GUIDEInputJoyButton
 		return {"type": TYPE_JOY_BUTTON, "button": int(button.button), "joy_index": button.joy_index}
@@ -53,6 +56,10 @@ static func decode(data: Variant) -> GUIDEInput:
 				key.set(field, bool(d.get(field, false)))
 			key.allow_additional_modifiers = bool(d.get("allow_additional_modifiers", true))
 			return key
+		TYPE_MOUSE_BUTTON:
+			var mouse_button := GUIDEInputMouseButton.new()
+			mouse_button.button = int(d.button) as MouseButton
+			return mouse_button
 		TYPE_JOY_BUTTON:
 			var button := GUIDEInputJoyButton.new()
 			button.button = int(d.button) as JoyButton
@@ -85,6 +92,8 @@ static func validate(data: Variant) -> String:
 				if d.has(field) and not d[field] is bool:
 					return "%s is not true/false" % field
 			return ""
+		TYPE_MOUSE_BUTTON:
+			return _check_int(d, "button", MOUSE_BUTTON_LEFT, MOUSE_BUTTON_XBUTTON2)
 		TYPE_JOY_BUTTON:
 			var button_error := _check_int(d, "button", 0, JOY_BUTTON_MAX - 1)
 			return button_error if not button_error.is_empty() else _check_joy_index(d)

@@ -12,7 +12,7 @@ const OUTLINE_SCALE := 4
 
 func _ready() -> void:
 	font = UiFonts.body()
-	font_size = UiFonts.body_size() * FONT_SCALE
+	font_size = UiActiveTheme.get_active().default_font_size * FONT_SCALE
 	outline_size = OUTLINE_SCALE * FONT_SCALE / 2
 	apply_roles()
 

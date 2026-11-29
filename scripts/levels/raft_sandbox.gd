@@ -15,6 +15,8 @@ extends Node3D
 
 const CAMERA_RIG_SCENE := preload("res://scenes/camera/player_camera_rig.tscn")
 const HUD_SCENE := preload("res://scenes/ui/hud.tscn")
+const PAUSE_MENU_SCENE := preload("res://scenes/ui/pause_menu.tscn")
+const SETTINGS_PANEL_SCENE := preload("res://scenes/ui/settings_panel.tscn")
 const ARENA_SCENE_PATH := "res://scenes/environment/drowned_colosseum.tscn"
 const DEMO_ARG := "--swing-demo"
 const ENEMIES_ARG := "--enemies="
@@ -113,6 +115,7 @@ func _ready() -> void:
 	hud_layer.name = "HudLayer"
 	add_child(hud_layer)
 	hud_layer.add_child(HUD_SCENE.instantiate())
+	_add_menus()
 
 	camera_rig = CAMERA_RIG_SCENE.instantiate() as PlayerCameraRig
 	camera_rig.capture_mouse_on_ready = not _demo_mode
@@ -208,6 +211,18 @@ func _on_footwork_pressed() -> void:
 
 
 ## A neutral bridge laid across the gap toward each of the first two enemies (never a foul to cross).
+func _add_menus() -> void:
+	var menu_layer := CanvasLayer.new()
+	menu_layer.name = "MenuLayer"
+	menu_layer.layer = 10
+	add_child(menu_layer)
+	var pause_menu := PAUSE_MENU_SCENE.instantiate()
+	var settings_panel := SETTINGS_PANEL_SCENE.instantiate()
+	menu_layer.add_child(pause_menu)
+	menu_layer.add_child(settings_panel)
+	pause_menu.settings_requested.connect(settings_panel.show)
+
+
 func _add_crates() -> void:
 	for index in mini(enemies.size(), CRATE_COUNT):
 		var crate := FloatingCrate.new()

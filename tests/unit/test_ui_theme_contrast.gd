@@ -48,7 +48,7 @@ func test_the_project_uses_a_generated_theme() -> void:
 
 func test_the_old_light_sky_blue_fails_the_guard() -> void:
 	var old_clear_colour := Color(0.529, 0.808, 0.922)
-	assert_lt(UiContrast.ratio(Color.WHITE, old_clear_colour), UiContrast.MIN_TEXT_RATIO)
+	assert_lt(WbUiContrast.ratio(Color.WHITE, old_clear_colour), WbUiContrast.MIN_TEXT_RATIO)
 
 
 func test_every_text_colour_reads_on_every_panel_surface() -> void:
@@ -73,7 +73,7 @@ func test_every_control_state_reads() -> void:
 				fail_test("%s/%s is not a StyleBoxFlat" % [pair[0], pair[1]])
 				continue
 			assert_true(theme.has_color(pair[2], pair[0]), "%s declares %s" % [pair[0], pair[2]])
-			var ratio := UiContrast.ratio(theme.get_color(pair[2], pair[0]), box.bg_color)
+			var ratio := WbUiContrast.ratio(theme.get_color(pair[2], pair[0]), box.bg_color)
 			assert_gte(ratio, float(pair[3]), "%s %s on its %s box is %.2f" % [pair[0], pair[2], pair[1], ratio])
 
 
@@ -90,9 +90,9 @@ func test_every_label_variation_reads_on_panels_and_sky() -> void:
 			checked += 1
 			var colour := theme.get_color(&"font_color", variation)
 			for panel in panels:
-				var ratio := UiContrast.ratio(colour, panel.bg_color)
-				assert_gte(ratio, UiContrast.MIN_TEXT_RATIO, "%s on a %s panel is %.2f" % [variation, panel.bg_color, ratio])
-			assert_gte(UiContrast.ratio(colour, clear), UiContrast.MIN_TEXT_RATIO, "%s on the clear colour" % variation)
+				var ratio := WbUiContrast.ratio(colour, panel.bg_color)
+				assert_gte(ratio, WbUiContrast.MIN_TEXT_RATIO, "%s on a %s panel is %.2f" % [variation, panel.bg_color, ratio])
+			assert_gte(WbUiContrast.ratio(colour, clear), WbUiContrast.MIN_TEXT_RATIO, "%s on the clear colour" % variation)
 		assert_gt(checked, 0, "the theme declares Label variations")
 
 
@@ -108,11 +108,11 @@ func _themes() -> Array[Theme]:
 func _assert_ratio(theme: Theme, text_role: StringName, surface_role: StringName) -> void:
 	var text := theme.get_color(text_role, &"Palette")
 	var surface := theme.get_color(surface_role, &"Palette")
-	var ratio := UiContrast.ratio(text, surface)
-	assert_gte(ratio, UiContrast.MIN_TEXT_RATIO, "%s on %s is %.2f" % [text_role, surface_role, ratio])
+	var ratio := WbUiContrast.ratio(text, surface)
+	assert_gte(ratio, WbUiContrast.MIN_TEXT_RATIO, "%s on %s is %.2f" % [text_role, surface_role, ratio])
 
 
 func _assert_text_over(theme: Theme, backdrop: Color, source: String) -> void:
 	for text_role in TEXT_ROLES:
-		var ratio := UiContrast.ratio(theme.get_color(text_role, &"Palette"), backdrop)
-		assert_gte(ratio, UiContrast.MIN_TEXT_RATIO, "%s over %s (%s) is %.2f" % [text_role, source, backdrop, ratio])
+		var ratio := WbUiContrast.ratio(theme.get_color(text_role, &"Palette"), backdrop)
+		assert_gte(ratio, WbUiContrast.MIN_TEXT_RATIO, "%s over %s (%s) is %.2f" % [text_role, source, backdrop, ratio])

@@ -7,8 +7,13 @@ const EXTRA_SCENES: Array[String] = ["res://scenes/levels/raft_sandbox.tscn"]
 const TEXT_TYPES: Array[String] = [
 	"Label", "RichTextLabel", "Button", "LineEdit", "TextEdit", "ItemList", "Tree", "TabContainer",
 ]
-## Scenes that are bases or contain no text on their own.
-const SKIP: Array[String] = ["res://scenes/ui/ui_panel.tscn", "res://scenes/ui/ui_overlay.tscn"]
+## Scenes that are bases or contain no text on their own, or are fragments only ever instanced
+## inside a scanned scene (the controls tab sits in settings_panel.tscn, whose scan reaches it).
+const SKIP: Array[String] = [
+	"res://scenes/ui/ui_panel.tscn",
+	"res://scenes/ui/ui_overlay.tscn",
+	"res://scenes/ui/controls_tab.tscn",
+]
 
 
 func test_every_text_control_is_inside_a_ui_panel() -> void:
