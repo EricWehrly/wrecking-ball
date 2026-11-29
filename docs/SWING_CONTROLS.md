@@ -20,9 +20,9 @@ Presses shorter than 0.12 s are ignored as bumps. Lock happens on release, not a
 
 ## What changes in the code
 
-- **`SwingSim`** keeps its modes (FLAIL, SPIN, ARMED, FLIGHT, REEL). SPIN stops auto-spooling to `spin_rate_max`: `spin_rate` follows a `target`, raised by Accelerate, frozen by Lock, lowered by Brake. `spin_radius` becomes the player's chain length, clamped to `[flail_length, reach_length]`. Unlocked and not accelerating: open question 2.
+- **`SwingSim`** keeps its modes (FLAIL, SPIN, ARMED, FLIGHT, REEL). SPIN stops auto-spooling to `spin_rate_max`: `spin_rate` follows a `target`, raised by Accelerate, frozen by Lock, lowered by Brake, and falling by itself when unlocked and not accelerating, with the chain reeling in as it falls until the ball rests. `spin_radius` becomes the player's chain length, clamped to `[flail_length, reach_length]`.
 - **`SwingInputScheme`** gains accelerate, lock/brake, chain-length and (pad) retract/extend actions; `hand`, `hand_stick` and the single `swing` action go. A small `PressDuration` reader (pure, unit-tested with fake clocks) turns one button into `tap` / `brake held`, so keys and pad share it.
-- **`WreckingRig`**: hand placement (`move_hand`, `steer_hand`, `hand_offset`) goes if the owner confirms the chain length replaces it (open question 1). The sandbox's `mouse_degrees_per_pixel = 0.0` then no longer needs to be zero.
+- **`WreckingRig`**: hand placement (`move_hand`, `steer_hand`, `hand_offset`) stays on mouse XY. Whether the pad keeps it is open question 1; the pad's right stick turning the camera in the table above assumes it does not.
 - **Parry** becomes a timing window on the attack input: an `AttackImminent` query on enemies (their wind-up) lets the same press parry instead of accelerating. Needs a look at what enemies already expose before it is sized.
 - **Controls tab** needs nothing: new actions appear from the registered context. Wheel inputs are not rebindable until the codec learns them (the mouse-button type landed with this branch; wheel and mouse axes did not).
 
@@ -32,17 +32,23 @@ Presses shorter than 0.12 s are ignored as bumps. Lock happens on release, not a
 2. Sim: spin speed driven by accelerate / lock / brake, no launch change.
 3. Chain length (wheel and LB/RB) with limits.
 4. Launch from lock; the `release_launches` experiment.
-5. Remove hand placement; camera on right stick X (and mouse look if confirmed).
+5. Pad: camera on right stick X, with a scheme option for the alternative (open question 1).
 6. Parry on attack timing.
+
+## Decisions (owner, 2026-11-28)
+
+- **Hand placement:** chain length replaces it only if it has to. The owner's mental model is the mouse XY moving the hand, which leaves the pad without a way to place it once the right stick turns the camera. So hand placement stays on mouse XY for now, and the scheme gets options to try variants (see open question 1).
+- **Unlocked, not accelerating:** the spin decelerates.
+- **Deceleration reels the ball in:** the chain shortens as speed falls. Below a speed where the ball is no use even as a block it comes to rest (FLAIL).
+- **First spin direction:** as before (`SwingSim._start_spin`: carried momentum, overridden by the hand's recent turn).
+- **Pad X:** unassigned.
+- **Chain length limits:** the maximum is the existing `reach_length` (11.0); the minimum is the resting length (`flail_length`, 1.45) that the reel-in settles at.
 
 ## Open questions
 
-1. Does chain length fully replace mouse hand placement? (The owner thinks so and wants to be sure.) If so, should the mouse turn the camera?
-2. Spinning, not accelerating, not locked: hold speed, decay slowly, or drop to flail?
-3. Spin direction on the first accelerate with no hand motion to read: last direction, or a fixed one?
-4. After a brake brings speed to zero, does the ball reel back to flail?
-5. Pad X was parry; once parry moves to attack timing, what takes X?
-6. Chain length limits: the existing `flail_length` (1.45) to `reach_length` (11.0), or tighter for the spin?
+1. Pad hand placement vs camera on the right stick. Options to put behind scheme settings and try: right stick places the hand and the camera turns elsewhere (Q/E equivalents on the pad, D-pad); or no hand placement on pad. Which first?
+2. The speed below which a decelerating spin gives up and rests, and how fast it reels in (tuning values, set in slice 2).
+3. Should the wheel / LB / RB keep working while the ball is at rest, so a player can pre-set the chain length before accelerating?
 
 ---
 **Signature**: P1
