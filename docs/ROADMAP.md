@@ -28,7 +28,9 @@ Status as of 2026-11-08. Order is priority; first incomplete item is next. Detai
 - 🔮 Ball damage and knockback; kill or knock-off into ragdoll
 
 ### Milestone 1.4: Rooms
-- 🔮 Curtain-gated rooms, raft travel, room-clear and health rules
+- ✅ Opening run: empty arrival, camera tilt, mace at the first gateway, one enemy per room, then pairs and crowds ([PLAN.md](PLAN.md#the-run-opens-gently-built-2026-12-08-from-you))
+- 🔮 Mace thrown to the hero instead of picked up (talk it through)
+- 🔮 Raft travel on a track between rooms, adaptive difficulty director, the two exit gates, health rules
 
 ### Milestone 1.5: Loot and score
 - 🔮 Floaters and the bag (money, heal, 1-up, mass refill)
