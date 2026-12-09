@@ -11,6 +11,7 @@ static var _virtual_pad := 0
 static var _held_keys: Array[Key] = []
 static var _held_axes: Array[JoyAxis] = []
 static var _held_buttons: Array[JoyButton] = []
+static var _held_mouse_buttons: Array[MouseButton] = []
 
 
 static func key(code: Key, pressed: bool) -> void:
@@ -54,7 +55,18 @@ static func mouse_motion(relative: Vector2) -> void:
 	GUIDE.inject_input(event)
 
 
+static func mouse_button(button_id: MouseButton, pressed: bool) -> void:
+	var event := InputEventMouseButton.new()
+	event.button_index = button_id
+	event.pressed = pressed
+	event.position = Vector2(100, 100)
+	GUIDE.inject_input(event)
+	_remember(_held_mouse_buttons, button_id, pressed)
+
+
 static func release_all() -> void:
+	for button_id in _held_mouse_buttons.duplicate():
+		mouse_button(button_id, false)
 	for code in _held_keys.duplicate():
 		key(code, false)
 	for axis_id in _held_axes.duplicate():

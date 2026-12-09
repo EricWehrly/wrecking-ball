@@ -16,10 +16,12 @@ const ACTION_NAMES := {
 	&"look_rate": "Turn camera",
 	&"jump": "Jump",
 	&"dodge": "Dodge",
-	&"parry": "Parry",
 	&"footwork": "Footwork toggle",
 	&"reset": "Reset",
-	&"swing": "Swing",
+	&"accelerate": "Spin faster",
+	&"lock": "Lock / brake",
+	&"chain_extend": "Extend chain",
+	&"chain_retract": "Retract chain",
 }
 
 const MOUSE_BUTTON_NAMES := {
@@ -76,8 +78,11 @@ static func rows() -> Array[Dictionary]:
 
 
 static func is_listed(context_id: StringName, mapping: GUIDEActionMapping, slot: int) -> bool:
+	var input := mapping.input_mappings[slot].input
+	var analog_axis_of_a_non_bool_action := input is GUIDEInputJoyAxis1D \
+			and mapping.action.action_value_type != GUIDEAction.GUIDEActionValueType.BOOL
 	return InputContexts.is_slot_remappable(context_id, mapping.action.name, slot) \
-			and _is_press_style(mapping.input_mappings[slot].input)
+			and _is_press_style(input) and not analog_axis_of_a_non_bool_action
 
 
 static func context_title(context_id: StringName) -> String:

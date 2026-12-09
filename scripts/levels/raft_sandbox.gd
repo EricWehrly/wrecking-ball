@@ -1,11 +1,13 @@
 class_name RaftSandbox
 extends Node3D
 ## The raft sandbox: the chain-link raft in the arena, the player walking its shell (WASD,
-## camera-relative; Q/E turn the camera) and the wrecking ball on the mouse hand (move the mouse
-## to move the hand; left click spins, left click again launches; Space jumps). Pad: left stick
-## walks (analogue), right stick places the hand, RT swings, A jumps, B dodges, X parries,
-## LB/RB turn the camera, left stick click toggles footwork. Keyboard/mouse: Shift dodges toward the walk
-## direction, right click parries, Ctrl toggles footwork (roll the ball where you point, or walk across it).
+## camera-relative; Q/E turn the camera) and the wrecking ball on the mouse hand (move the mouse to
+## move the hand). Swing (docs/SWING_CONTROLS.md): hold left click to spin the ball up, tap right
+## click to lock the speed, hold right click past 1.5 s to brake, left click again once locked to
+## launch, the wheel pays the chain out and in. Space jumps, Shift dodges toward the walk direction,
+## Ctrl toggles footwork. Pad: left stick walks, right stick X turns the camera, RT accelerate, LT
+## lock / brake, RB / LB extend / retract the chain, A jumps, B dodges, left stick click toggles
+## footwork.
 ## `-- --swing-demo` replaces the input with the scripted review clip (`SwingDemo`).
 ## The wave machine in the outer wall goes off on the 9 dev key, or at `-- --wave-at=<seconds>`.
 ##
@@ -37,6 +39,7 @@ var walker: RaftWalker
 var rig: WreckingRig
 var camera_rig: PlayerCameraRig
 var bout: Bout
+var swing_controls := SwingControls.new()
 var enemies: Array[RaftEnemy] = []
 
 var _demo_mode := false
@@ -136,22 +139,22 @@ func _ready() -> void:
 		demo.drive(rig)
 	else:
 		SwingInputScheme.enable()
-		SwingInputScheme.swing_action.just_triggered.connect(_on_swing_pressed)
+		SwingInputScheme.chain_extend_action.just_triggered.connect(_on_chain_extend_pressed)
+		SwingInputScheme.chain_retract_action.just_triggered.connect(_on_chain_retract_pressed)
 		GameplayInputScheme.dodge_action.just_triggered.connect(_on_dodge_pressed)
-		GameplayInputScheme.parry_action.just_triggered.connect(_on_parry_pressed)
 		GameplayInputScheme.footwork_action.just_triggered.connect(_on_footwork_pressed)
 
 
 func _exit_tree() -> void:
 	EventBus.unsubscribe(BoutEnded, _on_bout_ended)
 	EventBus.unsubscribe(NetTangled, _on_net_tangled)
-	if not _demo_mode and SwingInputScheme.swing_action != null:
-		if SwingInputScheme.swing_action.just_triggered.is_connected(_on_swing_pressed):
-			SwingInputScheme.swing_action.just_triggered.disconnect(_on_swing_pressed)
+	if not _demo_mode and SwingInputScheme.chain_extend_action != null:
+		if SwingInputScheme.chain_extend_action.just_triggered.is_connected(_on_chain_extend_pressed):
+			SwingInputScheme.chain_extend_action.just_triggered.disconnect(_on_chain_extend_pressed)
+		if SwingInputScheme.chain_retract_action.just_triggered.is_connected(_on_chain_retract_pressed):
+			SwingInputScheme.chain_retract_action.just_triggered.disconnect(_on_chain_retract_pressed)
 		if GameplayInputScheme.dodge_action.just_triggered.is_connected(_on_dodge_pressed):
 			GameplayInputScheme.dodge_action.just_triggered.disconnect(_on_dodge_pressed)
-		if GameplayInputScheme.parry_action.just_triggered.is_connected(_on_parry_pressed):
-			GameplayInputScheme.parry_action.just_triggered.disconnect(_on_parry_pressed)
 		if GameplayInputScheme.footwork_action.just_triggered.is_connected(_on_footwork_pressed):
 			GameplayInputScheme.footwork_action.just_triggered.disconnect(_on_footwork_pressed)
 		SwingInputScheme.disable()
@@ -172,7 +175,7 @@ func _physics_process(delta: float) -> void:
 		_dodge_pending = false
 		walker.dodge_with_intent(GameplayInputScheme.movement())
 	walker.walk(GameplayInputScheme.movement(), hero_delta)
-	rig.steer_hand(SwingInputScheme.hand_stick(), hero_delta)
+	swing_controls.step(rig.sim, hero_delta, SwingInputScheme.accelerate_held(), SwingInputScheme.lock_held())
 
 
 func _process(_delta: float) -> void:
@@ -193,16 +196,16 @@ func _arg_float(prefix: String, fallback: float) -> float:
 	return fallback
 
 
-func _on_swing_pressed() -> void:
-	rig.press_swing()
+func _on_chain_extend_pressed() -> void:
+	rig.sim.adjust_spin_radius(SwingControls.CHAIN_STEP_METERS)
+
+
+func _on_chain_retract_pressed() -> void:
+	rig.sim.adjust_spin_radius(-SwingControls.CHAIN_STEP_METERS)
 
 
 func _on_dodge_pressed() -> void:
 	_dodge_pending = true
-
-
-func _on_parry_pressed() -> void:
-	(walker.guard as HeroGuard).parry()
 
 
 func _on_footwork_pressed() -> void:
@@ -210,7 +213,6 @@ func _on_footwork_pressed() -> void:
 	EventBus.emit(FootworkModeChanged.new(walker.jog_mode))
 
 
-## A neutral bridge laid across the gap toward each of the first two enemies (never a foul to cross).
 func _add_menus() -> void:
 	var menu_layer := CanvasLayer.new()
 	menu_layer.name = "MenuLayer"
@@ -223,6 +225,7 @@ func _add_menus() -> void:
 	pause_menu.settings_requested.connect(settings_panel.show)
 
 
+## A neutral bridge laid across the gap toward each of the first two enemies (never a foul to cross).
 func _add_crates() -> void:
 	for index in mini(enemies.size(), CRATE_COUNT):
 		var crate := FloatingCrate.new()

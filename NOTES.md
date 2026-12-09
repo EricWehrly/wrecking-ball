@@ -7,6 +7,7 @@ Godot 4.7. Plan: [docs/PLAN.md](docs/PLAN.md). Roadmap: [docs/ROADMAP.md](docs/R
 ```bash
 git submodule update --init
 bash lib/edub-toolkit/addons/edub_toolkit/sh/link-addons.sh   # links addons/edub_toolkit and addons/gut
+bash addons/edub_toolkit/sh/install-hooks.sh                 # pre-commit runs verify + tests (core.hooksPath, repo-wide: once per clone)
 source .envrc                                                 # finds the Godot 4.7 console binary
 etk godot --headless --path . --import                        # run until no script-class parse errors
 ```

@@ -58,17 +58,6 @@ func move_hand(pixels: Vector2) -> void:
 	set_hand_offset(hand_offset + Vector2(pixels.x, -pixels.y) * hand_meters_per_pixel * _arm_factor())
 
 
-## Right-stick deflection (y toward the player): places the hand inside arm reach, or tips the
-## sweep at a rate during a launch. A centred stick leaves the hand where it is.
-func steer_hand(stick: Vector2, delta: float) -> void:
-	if stick == Vector2.ZERO:
-		return
-	if sim.mode == SwingSim.Mode.FLIGHT:
-		sim.tilt_sweep(-stick.y * tilt_radians_per_second * delta)
-		return
-	set_hand_offset(Vector2(stick.x, -stick.y).limit_length(1.0) * arm_reach * _arm_factor())
-
-
 func set_hand_offset(offset: Vector2) -> void:
 	hand_offset = offset.limit_length(arm_reach * _arm_factor())
 

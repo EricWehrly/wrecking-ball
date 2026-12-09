@@ -3,7 +3,6 @@ extends GutTest
 
 var _pause_requests := 0
 var _device_changes: Array[ActiveInputDeviceChanged] = []
-var _swing_presses := 0
 
 
 func after_each() -> void:
@@ -80,45 +79,34 @@ func test_shape_movement_rescales_the_live_range() -> void:
 	assert_almost_eq(GameplayInputScheme.shape_movement(Vector2(3.0, 4.0)).length(), 1.0, 0.001)
 
 
-func test_shift_and_b_dodge_x_parries() -> void:
+func test_shift_and_b_dodge() -> void:
 	_dodges = 0
-	_parries = 0
 	GameplayInputScheme.dodge_action.just_triggered.connect(_on_dodge)
-	GameplayInputScheme.parry_action.just_triggered.connect(_on_parry)
 	TestInputDriver.key(KEY_SHIFT, true)
 	await _frames(2)
 	TestInputDriver.key(KEY_SHIFT, false)
 	TestInputDriver.button(JOY_BUTTON_B, true)
 	await _frames(2)
-	TestInputDriver.button(JOY_BUTTON_X, true)
-	await _frames(2)
 	GameplayInputScheme.dodge_action.just_triggered.disconnect(_on_dodge)
-	GameplayInputScheme.parry_action.just_triggered.disconnect(_on_parry)
 	assert_eq(_dodges, 2, "Shift and B")
-	assert_eq(_parries, 1, "X")
 
 
 var _dodges := 0
-var _parries := 0
 
 
 func _on_dodge() -> void:
 	_dodges += 1
 
 
-func _on_parry() -> void:
-	_parries += 1
-
-
-func test_shoulders_and_q_e_turn_the_camera_at_a_rate() -> void:
-	TestInputDriver.button(JOY_BUTTON_RIGHT_SHOULDER, true)
-	await _frames(2)
-	assert_gt(GameplayInputScheme.look_rate().x, 0.9, "RB looks right")
-	TestInputDriver.button(JOY_BUTTON_RIGHT_SHOULDER, false)
+func test_right_stick_x_and_q_e_turn_the_camera_at_a_rate() -> void:
 	TestInputDriver.axis(JOY_AXIS_RIGHT_X, 1.0)
 	await _frames(2)
-	assert_eq(GameplayInputScheme.look_rate(), Vector2.ZERO, "the right stick is the chain hand's")
+	assert_gt(GameplayInputScheme.look_rate().x, 0.9, "the right stick looks right")
 	TestInputDriver.axis(JOY_AXIS_RIGHT_X, 0.0)
+	TestInputDriver.button(JOY_BUTTON_RIGHT_SHOULDER, true)
+	await _frames(2)
+	assert_eq(GameplayInputScheme.look_rate(), Vector2.ZERO, "the shoulders are the chain's")
+	TestInputDriver.button(JOY_BUTTON_RIGHT_SHOULDER, false)
 	TestInputDriver.key(KEY_Q, true)
 	await _frames(2)
 	assert_lt(GameplayInputScheme.look_rate().x, -0.9, "Q looks left")
@@ -184,19 +172,47 @@ func _record_device_change(event: ActiveInputDeviceChanged) -> void:
 	_device_changes.append(event)
 
 
-func test_the_right_stick_places_the_chain_hand_and_rt_swings() -> void:
+func test_left_click_and_rt_accelerate_right_click_and_lt_lock() -> void:
 	SwingInputScheme.enable()
-	_swing_presses = 0
-	SwingInputScheme.swing_action.just_triggered.connect(_on_swing_pressed)
-	TestInputDriver.axis(JOY_AXIS_RIGHT_X, 0.8)
+	TestInputDriver.mouse_button(MOUSE_BUTTON_LEFT, true)
 	await _frames(2)
-	assert_almost_eq(SwingInputScheme.hand_stick().x, 0.8, 0.1)
+	assert_true(SwingInputScheme.accelerate_held(), "left click held")
+	TestInputDriver.mouse_button(MOUSE_BUTTON_LEFT, false)
 	TestInputDriver.axis(JOY_AXIS_TRIGGER_RIGHT, 1.0)
 	await _frames(2)
-	assert_eq(_swing_presses, 1, "RT is the swing button")
-	SwingInputScheme.swing_action.just_triggered.disconnect(_on_swing_pressed)
+	assert_true(SwingInputScheme.accelerate_held(), "RT held")
+	TestInputDriver.axis(JOY_AXIS_TRIGGER_RIGHT, 0.0)
+	TestInputDriver.mouse_button(MOUSE_BUTTON_RIGHT, true)
+	await _frames(2)
+	assert_true(SwingInputScheme.lock_held(), "right click held")
+	TestInputDriver.mouse_button(MOUSE_BUTTON_RIGHT, false)
+	TestInputDriver.axis(JOY_AXIS_TRIGGER_LEFT, 1.0)
+	await _frames(2)
+	assert_true(SwingInputScheme.lock_held(), "LT held")
 	SwingInputScheme.disable()
 
 
-func _on_swing_pressed() -> void:
-	_swing_presses += 1
+func test_the_wheel_and_bumpers_move_the_chain() -> void:
+	SwingInputScheme.enable()
+	_chain_steps = 0
+	SwingInputScheme.chain_extend_action.just_triggered.connect(_on_chain_step)
+	SwingInputScheme.chain_retract_action.just_triggered.connect(_on_chain_step)
+	TestInputDriver.mouse_button(MOUSE_BUTTON_WHEEL_UP, true)
+	TestInputDriver.mouse_button(MOUSE_BUTTON_WHEEL_UP, false)
+	await _frames(2)
+	assert_eq(_chain_steps, 1, "one wheel notch is one step")
+	TestInputDriver.button(JOY_BUTTON_LEFT_SHOULDER, true)
+	await _frames(2)
+	assert_eq(_chain_steps, 2, "LB steps on press")
+	await _frames(45)
+	assert_gt(_chain_steps, 3, "a held bumper repeats")
+	SwingInputScheme.chain_extend_action.just_triggered.disconnect(_on_chain_step)
+	SwingInputScheme.chain_retract_action.just_triggered.disconnect(_on_chain_step)
+	SwingInputScheme.disable()
+
+
+var _chain_steps := 0
+
+
+func _on_chain_step() -> void:
+	_chain_steps += 1

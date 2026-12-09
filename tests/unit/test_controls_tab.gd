@@ -13,12 +13,23 @@ func before_each() -> void:
 
 
 func after_each() -> void:
+	await _settle_detector()
 	EventBus.emit(InputRebindResetAllRequested.new())
 	await _frames(2)
 	InputBindings.unmount()
 	await InputBindings.service().delete_document(InputBindings.document_ref())
 	InputBindings.mount()
 	await _frames(2)
+
+
+## A started capture disables every mapping context until the detector finishes; a test that fakes
+## the result would otherwise leave input dead for the next script.
+func _settle_detector() -> void:
+	for attempt in 8:
+		if not _tab._detector.is_detecting:
+			return
+		_tab._detector.abort_detection()
+		await _frames(2)
 
 
 func _frames(count: int) -> void:
@@ -39,9 +50,10 @@ func _binding_button(action: StringName, slot: int) -> Button:
 
 func test_the_catalog_lists_press_style_slots_and_skips_motion_and_sticks() -> void:
 	assert_false(_row(&"jump", 0).is_empty())
-	assert_false(_row(&"swing", 0).is_empty(), "left click is listed")
+	assert_false(_row(&"accelerate", 0).is_empty(), "left click is listed")
+	assert_false(_row(&"lock", 1).is_empty(), "LT is listed")
+	assert_true(_row(&"look_rate", 0).is_empty(), "the camera stick is analog, not a press")
 	assert_true(_row(&"look_mouse", 0).is_empty(), "mouse motion is not rebindable")
-	assert_true(_row(&"hand_stick", 0).is_empty(), "a stick axis is not rebindable")
 	assert_true(_row(&"move", 4).is_empty(), "the walk stick is not rebindable")
 
 

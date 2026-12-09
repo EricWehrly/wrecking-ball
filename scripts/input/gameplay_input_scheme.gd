@@ -1,18 +1,19 @@
 class_name GameplayInputScheme
 extends RefCounted
-## The GUIDE context for walking the raft: move, camera look, jump, dodge (Shift / B), parry (right mouse / X), the footwork toggle (Ctrl / left stick click: roll
+## The GUIDE context for walking the raft: move, camera look, jump, dodge (Shift / B), the footwork toggle (Ctrl / left stick click: roll
 ## the ball or walk across it) and reset (placeholder). Built once (`setup()` is idempotent), registered under
 ## `WbInputContexts.GAMEPLAY`, enabled by `WbInput`. The readers below are the only way the rest
 ## of the game asks "what is the player doing".
 ##
-## The right stick belongs to the chain hand (`SwingInputScheme`); the pad turns the camera with
-## the shoulder buttons.
+## The pad turns the camera with the right stick (X); the shoulder buttons belong to the chain
+## (`SwingInputScheme`). Parry has no input until it moves onto attack timing (docs/SWING_CONTROLS.md).
 ##
 ## Look is two actions because the two sources mean different things: the mouse reports a distance
 ## moved this frame (degrees per pixel), a stick or Q/E reports a rate (degrees per second).
 
 const CATEGORY := "Gameplay"
 const MOVE_DEADZONE := 0.2
+const CAMERA_STICK_DEADZONE := 0.15
 ## Stick deflection past the deadzone is raised to this power: small deflections walk slowly.
 const MOVE_RESPONSE_EXPONENT := 1.8
 
@@ -21,7 +22,6 @@ static var look_mouse_action: GUIDEAction
 static var look_rate_action: GUIDEAction
 static var jump_action: GUIDEAction
 static var dodge_action: GUIDEAction
-static var parry_action: GUIDEAction
 static var footwork_action: GUIDEAction
 static var reset_action: GUIDEAction
 
@@ -38,7 +38,6 @@ static func setup() -> GUIDEMappingContext:
 	look_rate_action = _make("look_rate", GUIDEAction.GUIDEActionValueType.AXIS_2D)
 	jump_action = _make("jump", GUIDEAction.GUIDEActionValueType.BOOL)
 	dodge_action = _make("dodge", GUIDEAction.GUIDEActionValueType.BOOL)
-	parry_action = _make("parry", GUIDEAction.GUIDEActionValueType.BOOL)
 	footwork_action = _make("footwork", GUIDEAction.GUIDEActionValueType.BOOL)
 	reset_action = _make("reset", GUIDEAction.GUIDEActionValueType.BOOL)
 
@@ -50,7 +49,6 @@ static func setup() -> GUIDEMappingContext:
 		InputMappingBuilder.mapping(look_rate_action, _look_rate_inputs()),
 		InputMappingBuilder.mapping(jump_action, _pressed_pair(KEY_SPACE, JOY_BUTTON_A)),
 		InputMappingBuilder.mapping(dodge_action, _pressed_pair(KEY_SHIFT, JOY_BUTTON_B)),
-		InputMappingBuilder.mapping(parry_action, _parry_inputs()),
 		InputMappingBuilder.mapping(footwork_action, _pressed_pair(KEY_CTRL, JOY_BUTTON_LEFT_STICK)),
 		InputMappingBuilder.mapping(reset_action, _pressed_pair(KEY_R, JOY_BUTTON_BACK)),
 	] as Array[GUIDEActionMapping]
@@ -118,19 +116,9 @@ static func _move_inputs() -> Array[GUIDEInputMapping]:
 
 static func _look_rate_inputs() -> Array[GUIDEInputMapping]:
 	return [
-		InputMappingBuilder.button_direction(JOY_BUTTON_LEFT_SHOULDER, Vector2i(-1, 0)),
-		InputMappingBuilder.button_direction(JOY_BUTTON_RIGHT_SHOULDER, Vector2i(1, 0)),
+		InputMappingBuilder.continuous(InputMappingBuilder.pad_axis(JOY_AXIS_RIGHT_X), [InputMappingBuilder.deadzone(CAMERA_STICK_DEADZONE)] as Array[GUIDEModifier]),
 		InputMappingBuilder.key_direction(KEY_Q, Vector2i(-1, 0)),
 		InputMappingBuilder.key_direction(KEY_E, Vector2i(1, 0)),
-	]
-
-
-static func _parry_inputs() -> Array[GUIDEInputMapping]:
-	var right_button := GUIDEInputMouseButton.new()
-	right_button.button = MOUSE_BUTTON_RIGHT
-	return [
-		InputMappingBuilder.pressed(right_button),
-		InputMappingBuilder.pressed(InputMappingBuilder.pad_button(JOY_BUTTON_X)),
 	]
 
 
