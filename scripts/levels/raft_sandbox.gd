@@ -36,6 +36,8 @@ var rig: WreckingRig
 var camera_rig: PlayerCameraRig
 var bout: Bout
 var enemies: Array[RaftEnemy] = []
+var arena: Node3D
+var hud: Hud
 
 var _demo_mode := false
 var _dodge_pending := false
@@ -112,17 +114,13 @@ func _ready() -> void:
 	var hud_layer := CanvasLayer.new()
 	hud_layer.name = "HudLayer"
 	add_child(hud_layer)
-	hud_layer.add_child(HUD_SCENE.instantiate())
+	hud = HUD_SCENE.instantiate() as Hud
+	hud_layer.add_child(hud)
 
 	camera_rig = CAMERA_RIG_SCENE.instantiate() as PlayerCameraRig
 	camera_rig.capture_mouse_on_ready = not _demo_mode
 	add_child(camera_rig)
-	camera_rig.orbit.mouse_degrees_per_pixel = 0.0
-	camera_rig.orbit.follow_distance = 9.0
-	camera_rig.orbit.orbit_height = 2.2
-	camera_rig.orbit.pitch = deg_to_rad(24.0)
-	if _demo_mode:
-		camera_rig.orbit.yaw = deg_to_rad(50.0)
+	_configure_camera()
 	_apply_camera_args()
 	camera_rig.set_target(walker)
 
@@ -137,6 +135,27 @@ func _ready() -> void:
 		GameplayInputScheme.dodge_action.just_triggered.connect(_on_dodge_pressed)
 		GameplayInputScheme.parry_action.just_triggered.connect(_on_parry_pressed)
 		GameplayInputScheme.footwork_action.just_triggered.connect(_on_footwork_pressed)
+	_after_ready()
+
+
+## Subclass hook: the scene is built and the camera is set; shape the run from here.
+func _after_ready() -> void:
+	pass
+
+
+## Subclass hook: the camera's resting orbit (`camera_rig` exists, the target isn't set yet).
+func _configure_camera() -> void:
+	camera_rig.orbit.mouse_degrees_per_pixel = 0.0
+	camera_rig.orbit.follow_distance = 9.0
+	camera_rig.orbit.orbit_height = 2.2
+	camera_rig.orbit.pitch = deg_to_rad(24.0)
+	if _demo_mode:
+		camera_rig.orbit.yaw = deg_to_rad(50.0)
+
+
+## Subclass hook: build the colosseum's walls a frame at a time after its water.
+func _staged_arena() -> bool:
+	return false
 
 
 func _exit_tree() -> void:
@@ -260,8 +279,11 @@ func _on_net_tangled(event: NetTangled) -> void:
 
 func _add_environment() -> void:
 	if ResourceLoader.exists(ARENA_SCENE_PATH):
-		var arena := (load(ARENA_SCENE_PATH) as PackedScene).instantiate()
+		arena = (load(ARENA_SCENE_PATH) as PackedScene).instantiate()
 		arena.name = "Arena"
+		if arena is DrownedColosseum:
+			(arena as DrownedColosseum).staged_build = _staged_arena()
 		add_child(arena)
 		return
-	add_child(FallbackArena.build())
+	arena = FallbackArena.build()
+	add_child(arena)
