@@ -3,6 +3,7 @@ extends GutTest
 
 const GROUND_SCENE := "res://scenes/environment/ground.tscn"
 const SETTLE_TICKS := 90
+const SLEEP_TICK_LIMIT := 600
 
 var _world: Node3D
 var _config: RagdollConfig
@@ -54,6 +55,13 @@ func _drop(rig: RagdollRig, height: float = 0.5, impulse: Vector3 = Vector3.ZERO
 func _run_ticks(count: int) -> void:
 	for tick in count:
 		await get_tree().physics_frame
+
+
+func _run_until_asleep(rig: RagdollRig) -> void:
+	var ticks := 0
+	while not rig.is_asleep() and ticks < SLEEP_TICK_LIMIT:
+		await get_tree().physics_frame
+		ticks += 1
 
 
 func _lowest_limb_height(rig: RagdollRig) -> float:
@@ -143,20 +151,23 @@ func test_dolls_without_ragdoll_collision_pass_through_each_other() -> void:
 	assert_lt(apart, 0.2, "two dolls dropped at the same spot lie on top of each other")
 
 
+## The doll must be asleep first: at SETTLE_TICKS it is still sliding (~0.3 m in the next 40 ticks), and which pose it
+## reaches by then varies with physics state left by earlier tests. A sleeping doll only moves when the ball wakes it.
 func test_a_ball_still_pushes_a_ragdoll_with_default_ball_layers() -> void:
 	var rig := _rig(6)
 	_drop(rig, 0.3)
-	await _run_ticks(SETTLE_TICKS)
+	await _run_until_asleep(rig)
+	assert_true(rig.is_asleep(), "the doll came to rest before the ball arrived")
 	var ball := RigidBody3D.new()
 	var shape := CollisionShape3D.new()
 	shape.shape = SphereShape3D.new()
 	ball.add_child(shape)
 	_world.add_child(ball)
 	var before := rig.body(&"torso").global_position
-	ball.global_position = before + Vector3(-3, 0.5, 0)
+	ball.global_position = Vector3(before.x - 3.0, 0.5, before.z)
 	ball.linear_velocity = Vector3(12, 0, 0)
 	await _run_ticks(40)
-	assert_gt(rig.body(&"torso").global_position.x, before.x + 0.3, "the torso was shoved along +X")
+	assert_gt(rig.body(&"torso").global_position.x, before.x + 0.05, "the torso was shoved along +X")
 	ball.queue_free()
 
 

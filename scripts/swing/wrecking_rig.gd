@@ -13,6 +13,12 @@ const CHAIN_LINK_PITCH := 0.19
 const MAX_CHAIN_LINKS := 80
 const SPIKE_COUNT := 18
 const SPIN_SPOOL_SECONDS := 0.9
+## Without the mace the chain hand hangs relaxed at the hip, mirroring the off hand's rest.
+const UNARMED_HAND_HEIGHT := 0.9
+const UNARMED_HAND_SIDE := 0.32
+const UNARMED_HAND_FORWARD := 0.06
+## Seconds for the hand to come up from the hip when the mace is taken up.
+const RAISE_SECONDS := 0.45
 
 @export var arm_reach := 0.85
 @export var hand_meters_per_pixel := 0.005
@@ -26,7 +32,10 @@ var walker: RaftWalker
 var sim := SwingSim.new()
 ## Metres: x toward the walker's right, y toward its facing.
 var hand_offset := Vector2(0.0, 0.2)
+## False until the mace is picked up: no ball or chain, no swing, no hits, a relaxed hand.
+var equipped := true
 
+var _raise := 1.0
 var _ball: MeshInstance3D
 var _hand_marker: Node3D
 var _chain: MultiMeshInstance3D
@@ -68,7 +77,27 @@ func _arm_factor() -> float:
 
 
 func press_swing() -> void:
-	sim.press()
+	if equipped:
+		sim.press()
+
+
+## Takes the mace up (or puts it away): the ball and chain show, the hand rises from the hip and
+## the ball hangs from it fresh. `instantly` skips the rise.
+func set_equipped(on: bool, instantly: bool = false) -> void:
+	equipped = on
+	_raise = 1.0 if on and instantly else 0.0
+	if _ball == null:
+		return
+	_ball.visible = on
+	_chain.visible = on
+	if walker == null:
+		return
+	var hand := hand_position()
+	sim.reset(hand, hand + walker.facing() * 0.6 - walker.up() * 1.3)
+	_hand_marker.global_position = hand
+	_ball.global_position = sim.ball_position
+	_hand_marker.reset_physics_interpolation()
+	_ball.reset_physics_interpolation()
 
 
 ## What the ball touches with: the ball plus most of a spike.
@@ -106,12 +135,17 @@ func shoulder_position() -> Vector3:
 
 
 func hand_position() -> Vector3:
-	return shoulder_position() + walker.up() * HAND_RAISE + walker.right() * hand_offset.x + walker.facing() * hand_offset.y
+	var raised := shoulder_position() + walker.up() * HAND_RAISE + walker.right() * hand_offset.x + walker.facing() * hand_offset.y
+	if _raise >= 1.0:
+		return raised
+	var at_hip := walker.global_position + walker.up() * UNARMED_HAND_HEIGHT + walker.right() * UNARMED_HAND_SIDE + walker.facing() * UNARMED_HAND_FORWARD
+	return at_hip.lerp(raised, smoothstep(0.0, 1.0, _raise))
 
 
 func _physics_process(delta: float) -> void:
 	if walker == null or walker.raft == null:
 		return
+	_raise = move_toward(_raise, 1.0 if equipped else 0.0, delta / RAISE_SECONDS)
 	var hand := hand_position()
 	sim.spin_spool_seconds = SPIN_SPOOL_SECONDS / _arm_factor()
 	sim.aim_wander_degrees = walker.wounds.aim_wander_degrees()

@@ -35,7 +35,7 @@ func watch(p_rig: WreckingRig, p_hero: RaftWalker, p_home_raft: RaftFrame) -> vo
 
 
 func _physics_process(delta: float) -> void:
-	if rig == null:
+	if rig == null or not rig.equipped:
 		return
 	check(delta)
 
