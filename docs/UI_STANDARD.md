@@ -37,7 +37,7 @@ Swap the palette: add an entry to `PALETTES`, regenerate, point `gui/theme/custo
 
 None designed yet; the game's screens follow from [PLAN.md](PLAN.md). Pause and settings exist (restyled from the copy), and the HUD shows only FPS. Build shared widgets (meter, toast, labeled row, confirm dialog) when the first screen needs one.
 
-**Settings, Controls tab** (`scenes/ui/controls_tab.tscn`): one row per rebindable slot, built from the registered GUIDE contexts by `ControlsCatalog` (`scripts/input/`), so a new action in the Gameplay or Swing scheme appears with no UI change; add a readable name to `ControlsCatalog.ACTION_NAMES` when the derived one is poor. It raises `InputRebindRequested` / `InputRebindRestoreRequested` / `InputRebindResetAllRequested` and `InputBindings` does the rest. Same design as surfer's `InputSettingsTab` (the toolkit has the menu shell and settings framework but no rebind tab). Stick, mouse-motion and wheel-axis slots are not listed.
+**Settings, Controls tab** (the toolkit's `res://addons/edub_toolkit/ui/controls_tab.tscn`, instanced in `settings_panel.tscn`): one row per rebindable slot, built from the registered GUIDE contexts by the toolkit's `ControlsCatalog`, so a new action in the Gameplay or Swing scheme appears with no UI change. The game only supplies `WbInputContexts.controls_catalog()` (shown contexts, readable action names; add a name there when the derived one is poor), which `settings_panel.gd` hands to `ControlsTab.configure`. Section titles use `HeaderLabel` through the tab's `header_variation`. Rebinding itself (`InputBindings`, the three `InputRebind*` events) is the toolkit's; see its `docs/input_rebinding.md`. Stick, mouse-motion and wheel-axis slots are not listed.
 
 ## Promote to `edub-toolkit` later
 

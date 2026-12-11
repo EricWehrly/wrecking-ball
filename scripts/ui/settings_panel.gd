@@ -6,6 +6,7 @@ signal closed
 @onready var close_button: Button = %CloseButton
 @onready var environment_shadow_check: CheckBox = %EnvironmentShadowCheck
 @onready var scene_option_button: OptionButton = %SceneOptionButton
+@onready var controls_tab: ControlsTab = %Controls
 
 var scenes := {
 	"Raft Sandbox": "res://scenes/levels/raft_sandbox.tscn",
@@ -14,6 +15,7 @@ var scenes := {
 
 func _ready() -> void:
 	visibility_changed.connect(_on_visibility_changed)
+	controls_tab.configure(WbInputContexts.controls_catalog())
 	hide()
 	close_button.pressed.connect(_on_close_pressed)
 	environment_shadow_check.toggled.connect(_on_environment_shadow_toggled)
