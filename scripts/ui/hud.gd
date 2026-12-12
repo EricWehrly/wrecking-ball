@@ -1,3 +1,4 @@
+class_name Hud
 extends Control
 ## HUD readouts: frame rate, the hero's wounds (a body tinted zone by zone), and a short combat
 ## line at the bottom: the hero's hits taken, parries and whirl deflections, and the bout result.
@@ -10,12 +11,18 @@ const TIER_NAMES: Array[String] = ["Light", "Medium", "Heavy"]
 @onready var fps_label: HudReadout = %FPSReadout
 @onready var wound_figure: WoundFigure = $Margin/TopBar/LeftInfo/WoundReadout/Rows/Figure
 @onready var combat_toast: HudReadout = %CombatToast
+@onready var hint_readout: HudReadout = %Hint
+@onready var wound_readout: Control = $Margin/TopBar/LeftInfo/WoundReadout
 
 var _toast_left := 0.0
+var _hint_left := 0.0
 
 
 func _ready() -> void:
 	combat_toast.visible = false
+	hint_readout.visible = false
+	EventBus.subscribe(HintChanged, _on_hint_changed)
+	EventBus.subscribe(MaceEquipped, _on_mace_equipped)
 	EventBus.subscribe(HeroWoundsChanged, _on_hero_wounds_changed)
 	EventBus.subscribe(WoundTaken, _on_wound_taken)
 	EventBus.subscribe(StrikeDeflected, _on_strike_deflected)
@@ -24,6 +31,8 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	EventBus.unsubscribe(HintChanged, _on_hint_changed)
+	EventBus.unsubscribe(MaceEquipped, _on_mace_equipped)
 	EventBus.unsubscribe(HeroWoundsChanged, _on_hero_wounds_changed)
 	EventBus.unsubscribe(WoundTaken, _on_wound_taken)
 	EventBus.unsubscribe(StrikeDeflected, _on_strike_deflected)
@@ -36,12 +45,31 @@ func _process(delta: float) -> void:
 	if _toast_left > 0.0:
 		_toast_left -= delta
 		combat_toast.visible = _toast_left > 0.0
+	if _hint_left > 0.0:
+		_hint_left -= delta
+		if _hint_left <= 0.0:
+			hint_readout.visible = false
+
+
+func show_wounds(shown: bool) -> void:
+	wound_readout.visible = shown
 
 
 func toast(message: String) -> void:
 	combat_toast.text = message
 	combat_toast.visible = true
 	_toast_left = TOAST_SECONDS
+
+
+func _on_hint_changed(event: HintChanged) -> void:
+	hint_readout.text = event.text
+	hint_readout.visible = not event.text.is_empty()
+	_hint_left = event.seconds
+
+
+func _on_mace_equipped(_event: MaceEquipped) -> void:
+	show_wounds(true)
+	toast("Mace in hand")
 
 
 func _on_hero_wounds_changed(event: HeroWoundsChanged) -> void:

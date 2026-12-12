@@ -19,6 +19,11 @@ Format: Context, Issue, Solution, Scope. Sections after "Wrecking ball" were inh
   **Solution:** run the scene headless with `--quit-after` first; it prints the parse error in seconds. Only then record. A scripted clip must quit itself.
   **Scope:** any Movie Maker or screenshot run of a scene with new scripts.
 
+- **Context:** `test_ragdoll_rig::test_a_ball_still_pushes_a_ragdoll_with_default_ball_layers` failed on the first attempt about half the time (FLAKY in `etk test`), alone and sharded.
+  **Issue:** the test measured a push against a doll that was still sliding: awake at 90 ticks, drifting 0.33 m back in the next 40 with no ball at all. The pose it reached by then was one of two, chosen by physics state left behind by earlier tests in the file, so the +0.3 m threshold sat between the push the ball gave (+0.25 m or +1.1 m). A run with the same preceding tests repeated its result exactly; the variation was between processes.
+  **Solution:** wait until the doll sleeps (about 205 ticks, same resting pose every time) and assert it did, then the baseline movement is exactly 0 and a 0.05 m threshold only fires if the ball woke and moved it. Aim the ball at ground level at the doll, not at a height relative to a pose that was still moving.
+  **Scope:** any physics test that measures a displacement from a fixed tick count after spawning bodies; a fixed tick count is not "settled". Check with a control run (collision off) that the baseline really is zero.
+
 - **Context:** the long-reach launch of the wrecking ball.
   **Issue:** releasing the ball straight forward and letting a taut chain catch it at full length stops it dead: almost all of its velocity points away from the hand, and the constraint removes exactly that.
   **Solution:** make the launch a kinematic sweep. The chain pays out toward full reach while the ball keeps its boosted speed along the orbit, so it arcs across the front (`SwingSim._step_sweep`).

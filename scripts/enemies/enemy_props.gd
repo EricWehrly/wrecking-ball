@@ -28,6 +28,10 @@ static func for_weapon(weapon: EnemyArchetype.Weapon) -> Array[Node3D]:
 			return [_prop("bash_shield", _bash_shield), null]
 		EnemyArchetype.Weapon.JAVELINS:
 			return [_prop("javelin", _javelin), _prop("javelin_bundle", _javelin_bundle)]
+		EnemyArchetype.Weapon.POLE_HOOK:
+			return [_prop("pole_hook", _pole_hook), null]
+		EnemyArchetype.Weapon.CAESTUS:
+			return [_prop("caestus", _caestus), _prop("caestus", _caestus)]
 	return [null, null]
 
 
@@ -146,6 +150,22 @@ static func _javelin_bundle() -> Node3D:
 	var root := Node3D.new()
 	for x in [-0.03, 0.0, 0.03]:
 		_cylinder(root, 0.013, 1.2, Vector3(x, 0.2, 0), _wood())
+	return root
+
+
+static func _pole_hook() -> Node3D:
+	var root := Node3D.new()
+	_cylinder(root, 0.022, 2.6, Vector3(0, 0.7, 0), _wood())
+	_box(root, Vector3(0.03, 0.22, 0.03), Vector3(0, 2.05, 0), _steel())
+	_box(root, Vector3(0.03, 0.03, 0.16), Vector3(0, 2.15, -0.07), _steel())
+	return root
+
+
+## Leather-bound fist with an iron knuckle plate.
+static func _caestus() -> Node3D:
+	var root := Node3D.new()
+	_box(root, Vector3(0.1, 0.12, 0.11), Vector3(0, 0.03, 0), _leather())
+	_box(root, Vector3(0.11, 0.04, 0.05), Vector3(0, 0.08, -0.04), _steel())
 	return root
 
 

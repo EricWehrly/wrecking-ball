@@ -122,6 +122,10 @@ var _strike_hold := 0.0
 var _net_cooldown := 0.0
 var _lasso_cooldown := 0.0
 var _javelin_cooldown := 0.0
+var _hook_cooldown := 0.0
+var _grab_cooldown := 0.0
+var _hook: PoleHook
+var _hold: GrappleHold
 var _catch_cooldown := 0.0
 var _chain_catch: ChainCatch
 var _rope: LassoRope
@@ -220,6 +224,8 @@ func think(delta: float) -> void:
 	_net_cooldown = maxf(_net_cooldown - delta, 0.0)
 	_lasso_cooldown = maxf(_lasso_cooldown - delta, 0.0)
 	_javelin_cooldown = maxf(_javelin_cooldown - delta, 0.0)
+	_hook_cooldown = maxf(_hook_cooldown - delta, 0.0)
+	_grab_cooldown = maxf(_grab_cooldown - delta, 0.0)
 	_catch_cooldown = maxf(_catch_cooldown - delta, 0.0)
 	defending_roll = false
 	_board_cooldown = maxf(_board_cooldown - delta, 0.0)
@@ -234,13 +240,15 @@ func think(delta: float) -> void:
 		walk(Vector3.ZERO, delta)
 		return
 	_keep_apart()
-	if is_holding_chain() or is_hauling():
-		walk(Vector3.ZERO, delta)
-		face_toward(target.global_position, delta)
-		return
-	_steer_raft(delta)
+	var holding_on := is_holding_chain() or is_hauling() or is_hooking() or is_grappling()
+	if not holding_on:
+		_steer_raft(delta)
 	if up().y < footing_up():
 		step_toward_facing(raft.center() + Vector3.UP * raft.radius, target.global_position, 1.0, delta)
+		return
+	if holding_on:
+		walk(Vector3.ZERO, delta)
+		face_toward(target.global_position, delta)
 		return
 	match state:
 		State.HOLD, State.ADVANCE:
@@ -273,6 +281,8 @@ func _advance(delta: float) -> void:
 		state = State.ADVANCE
 		var away := global_position - RaftFrame.tangent(to_target, up()) * 1.0
 		step_toward_facing(away, target.global_position, 1.0, delta)
+		return
+	if _try_grab(to_target.length()) or _try_hook():
 		return
 	var in_reach := to_target.length() <= archetype.reach and not target.airborne
 	if in_reach and _ready_to_commit(delta):
@@ -446,6 +456,50 @@ func _throw_lasso() -> void:
 	lasso.name = "ThrownLasso"
 	get_parent().add_child(lasso)
 	lasso.launch(self, target, LASSO_SPEED)
+
+
+func is_hooking() -> bool:
+	return _hook != null and is_instance_valid(_hook) and not _hook.is_queued_for_deletion()
+
+
+func is_grappling() -> bool:
+	return _hold != null and is_instance_valid(_hold) and not _hold.is_queued_for_deletion()
+
+
+## The pole-hook: sets the hook in its opponent's ball when that ball's near side is within reach
+## of its hands. True when it hooked.
+func _try_hook() -> bool:
+	if not can_hook():
+		return false
+	var their_raft := target.raft
+	var toward_me := RaftFrame.tangent(global_position - their_raft.center(), Vector3.UP)
+	var point := their_raft.surface_point(their_raft.center() + toward_me * their_raft.radius + Vector3.UP * their_raft.radius * 0.3)
+	_hook_cooldown = archetype.hook_cooldown
+	_hook = PoleHook.set_in(self, their_raft, point)
+	state = State.HOLD
+	return true
+
+
+func can_hook() -> bool:
+	if archetype.hook_reach <= 0.0 or _hook_cooldown > 0.0 or is_hooking() or target.raft == null or target.raft == raft or not target.raft.rolls:
+		return false
+	var offset := target.raft.center() - global_position
+	offset.y = 0.0
+	return offset.length() - target.raft.radius <= archetype.hook_reach
+
+
+## The boxer: grabs its opponent when they share a ball and it's within `grab_range`. True when it grabbed.
+func _try_grab(distance: float) -> bool:
+	if not can_grab(distance):
+		return false
+	_grab_cooldown = archetype.grab_cooldown
+	_hold = GrappleHold.grab(self, target)
+	state = State.HOLD
+	return true
+
+
+func can_grab(distance: float) -> bool:
+	return archetype.grab_range > 0.0 and _grab_cooldown <= 0.0 and not is_grappling() and target.raft == raft and not target.airborne and distance <= archetype.grab_range
 
 
 func _can_throw_javelin(distance: float) -> bool:

@@ -24,7 +24,7 @@ static func swings_for(weapon: EnemyArchetype.Weapon) -> Array[Swing]:
 			return [Swing.SIDE, Swing.OVERHEAD, Swing.THRUST]
 		EnemyArchetype.Weapon.SCISSOR:
 			return [Swing.SIDE, Swing.THRUST]
-		EnemyArchetype.Weapon.LASSO, EnemyArchetype.Weapon.BASH_SHIELD, EnemyArchetype.Weapon.JAVELINS:
+		EnemyArchetype.Weapon.LASSO, EnemyArchetype.Weapon.BASH_SHIELD, EnemyArchetype.Weapon.JAVELINS, EnemyArchetype.Weapon.POLE_HOOK, EnemyArchetype.Weapon.CAESTUS:
 			return [Swing.THRUST]
 	return [Swing.OVERHEAD, Swing.SIDE]
 
@@ -95,6 +95,10 @@ static func off_hand(weapon: EnemyArchetype.Weapon, grip_transform: Transform3D)
 			return Transform3D(Basis.IDENTITY, Vector3(-0.3, 0.95, -0.2))
 		EnemyArchetype.Weapon.SCISSOR:
 			return Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-80.0)), Vector3(-0.26, 1.2, -0.45))
+		EnemyArchetype.Weapon.POLE_HOOK:
+			return Transform3D(grip_transform.basis, grip_transform.origin + grip_transform.basis.y * 0.6)
+		EnemyArchetype.Weapon.CAESTUS:
+			return Transform3D(Basis.IDENTITY, Vector3(-0.22, 1.3, -0.35))
 		EnemyArchetype.Weapon.LASSO:
 			return Transform3D(Basis.IDENTITY, Vector3(-0.3, 1.0, -0.15))
 	return Transform3D(Basis.IDENTITY, Vector3(-0.32, 0.9, -0.06))

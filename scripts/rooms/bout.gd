@@ -15,6 +15,11 @@ func start(p_hero: RaftWalker, p_enemies: Array[RaftEnemy]) -> void:
 	ended = false
 
 
+## No bout under way (a room with nobody to fight): water and wins end nothing.
+func stand_down() -> void:
+	ended = true
+
+
 func _enter_tree() -> void:
 	EventBus.subscribe(WaterTouched, _on_water_touched)
 	EventBus.subscribe(EnemyOut, _on_enemy_out)

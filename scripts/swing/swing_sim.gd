@@ -23,6 +23,11 @@ extends RefCounted
 
 enum Mode { FLAIL, SPIN, ARMED, FLIGHT, REEL }
 
+## What the player is doing to the spin. AUTO is the scripted behaviour (`press()`: spool to full
+## rate); the rest are set each tick by `SwingControls`: ACCELERATE spools up, HOLD keeps the
+## rate, BRAKE and DECAY slow it, and the chain reels in as it slows until the ball rests.
+enum Drive { AUTO, ACCELERATE, HOLD, BRAKE, DECAY }
+
 ## A caught ball hangs this far from the catch (m).
 const BOUND_HANG := 0.45
 
@@ -54,7 +59,13 @@ var hand_turn_threshold := 0.6
 var hand_turn_memory := 0.35
 ## Share of full spin rate a tangled chain (a netter's catch) can reach.
 var tangled_spin_share := 0.3
+## Radians per second squared the spin loses under BRAKE and under DECAY (nothing held, not locked).
+var brake_rate := 16.0
+var decay_rate := 2.5
+## Below this spin rate (rad/s) a braking or decaying ball is no use even as a block: it comes to rest.
+var rest_rate := 1.5
 
+var drive := Drive.AUTO
 var mode := Mode.FLAIL
 var ball_position := Vector3.ZERO
 var ball_velocity := Vector3.ZERO
@@ -66,6 +77,8 @@ var flight_time := 0.0
 var launches := 0
 
 var _press_queued := false
+var _spin_queued := false
+var _launch_queued := false
 var _last_hand := Vector3.ZERO
 var _has_last_hand := false
 var _sweep_speed := 0.0
@@ -86,13 +99,31 @@ func reset(hand: Vector3, rest_position: Vector3) -> void:
 	ball_velocity = Vector3.ZERO
 	chain_length = flail_length
 	spin_rate = 0.0
+	drive = Drive.AUTO
 	_press_queued = false
+	_spin_queued = false
+	_launch_queued = false
 	_last_hand = hand
 	_has_last_hand = true
 
 
 func press() -> void:
 	_press_queued = true
+
+
+## Starts the spin from FLAIL or REEL (ignored otherwise).
+func request_spin() -> void:
+	_spin_queued = true
+
+
+## Arms a launch from SPIN (ignored otherwise): the ball goes when the sweep faces forward.
+func request_launch() -> void:
+	_launch_queued = true
+
+
+## The player's chain length: how far out the ball spins, from the resting chain to full reach.
+func adjust_spin_radius(meters: float) -> void:
+	spin_radius = clampf(spin_radius + meters, flail_length, reach_length)
 
 
 func is_spinning() -> bool:
@@ -115,6 +146,8 @@ func step(delta: float, hand: Vector3, raft_center: Vector3, forward: Vector3) -
 	_track_hand_turn(delta, hand_velocity, up)
 	if _bound:
 		_press_queued = false
+		_spin_queued = false
+		_launch_queued = false
 		_step_bound(delta)
 		ball_velocity = ball_velocity.limit_length(max_ball_speed)
 		return
@@ -203,6 +236,14 @@ func _track_hand_turn(delta: float, hand_velocity: Vector3, up: Vector3) -> void
 
 
 func _consume_press(hand: Vector3, up: Vector3) -> void:
+	if _spin_queued:
+		_spin_queued = false
+		if mode == Mode.FLAIL or mode == Mode.REEL:
+			_start_spin(hand, up)
+	if _launch_queued:
+		_launch_queued = false
+		if mode == Mode.SPIN:
+			mode = Mode.ARMED
 	if not _press_queued:
 		return
 	_press_queued = false
@@ -233,17 +274,49 @@ func _step_spin(delta: float, hand: Vector3, up: Vector3, forward: Vector3) -> v
 	var direction := planar.normalized() if planar.length_squared() > 1e-6 else RaftFrame.tangent(forward, up).cross(up)
 	var spin_sign := signf(spin_rate) if spin_rate != 0.0 else 1.0
 	var top_rate := spin_rate_max * (tangled_spin_share if is_tangled() else 1.0)
-	spin_rate = move_toward(spin_rate, spin_sign * top_rate, spin_rate_max / spin_spool_seconds * delta)
+	_apply_drive(delta, spin_sign, top_rate)
+	if _has_come_to_rest():
+		spin_rate = 0.0
+		mode = Mode.REEL
+		return
 	direction = direction.rotated(up, spin_rate * delta)
 	var capture := 1.0 - exp(-spin_capture_rate * delta)
-	var radius := lerpf(planar.length(), spin_radius, capture)
+	var radius := lerpf(planar.length(), _orbit_radius(), capture)
 	var height := lerpf(vertical, 0.0, capture)
 	var next_position := hand + direction * radius + up * height
 	ball_velocity = (next_position - ball_position) / delta
 	ball_position = next_position
+	chain_length = radius
 	chain_taut = true
 	if mode == Mode.ARMED and _faces_forward(direction, up, forward, spin_sign):
 		_launch(up.cross(direction) * spin_sign)
+
+
+## An armed ball holds its rate so the launch speed is the one the player set.
+func _apply_drive(delta: float, spin_sign: float, top_rate: float) -> void:
+	var active := Drive.HOLD if mode == Mode.ARMED and drive != Drive.AUTO else drive
+	match active:
+		Drive.AUTO, Drive.ACCELERATE:
+			spin_rate = move_toward(spin_rate, spin_sign * top_rate, spin_rate_max / spin_spool_seconds * delta)
+		Drive.BRAKE:
+			spin_rate = move_toward(spin_rate, 0.0, brake_rate * delta)
+		Drive.DECAY:
+			spin_rate = move_toward(spin_rate, 0.0, decay_rate * delta)
+
+
+func _is_slowing() -> bool:
+	return mode == Mode.SPIN and (drive == Drive.BRAKE or drive == Drive.DECAY)
+
+
+func _has_come_to_rest() -> bool:
+	return _is_slowing() and absf(spin_rate) < rest_rate
+
+
+## The chain reels in as the spin slows, so a slow ball hangs close to the hand.
+func _orbit_radius() -> float:
+	if not _is_slowing():
+		return spin_radius
+	return lerpf(flail_length, spin_radius, clampf(absf(spin_rate) / spin_rate_max, 0.0, 1.0))
 
 
 func _faces_forward(direction: Vector3, up: Vector3, forward: Vector3, spin_sign: float) -> bool:

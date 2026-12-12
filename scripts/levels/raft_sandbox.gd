@@ -1,22 +1,26 @@
 class_name RaftSandbox
 extends Node3D
 ## The raft sandbox: the chain-link raft in the arena, the player walking its shell (WASD,
-## camera-relative; Q/E turn the camera) and the wrecking ball on the mouse hand (move the mouse
-## to move the hand; left click spins, left click again launches; Space jumps). Pad: left stick
-## walks (analogue), right stick places the hand, RT swings, A jumps, B dodges, X parries,
-## LB/RB turn the camera, left stick click toggles footwork. Keyboard/mouse: Shift dodges toward the walk
-## direction, right click parries, Ctrl toggles footwork (roll the ball where you point, or walk across it).
+## camera-relative; Q/E turn the camera) and the wrecking ball on the mouse hand (move the mouse to
+## move the hand). Swing (docs/SWING_CONTROLS.md): hold left click to spin the ball up, tap right
+## click to lock the speed, hold right click past 1.5 s to brake, left click again once locked to
+## launch, the wheel pays the chain out and in. Space jumps, Shift dodges toward the walk direction,
+## Ctrl toggles footwork. Pad: left stick walks, right stick X turns the camera, RT accelerate, LT
+## lock / brake, RB / LB extend / retract the chain, A jumps, B dodges, left stick click toggles
+## footwork.
 ## `-- --swing-demo` replaces the input with the scripted review clip (`SwingDemo`).
 ## The wave machine in the outer wall goes off on the 9 dev key, or at `-- --wave-at=<seconds>`.
 ##
-## An empty arena to practise in: no bout, nothing to win or lose. The water throws you back up,
-## enemies who go in just sink. 1-5 spawn a set of fighters (`SPAWN_SETS`) round your ball in
+## An empty arena to practise in: its `bout` stands down, so nothing is won or lost (a run, `ArenaRun`,
+## starts it per room). The water throws you back up, enemies who go in just sink. 1-5 spawn a set of fighters (`SPAWN_SETS`) round your ball in
 ## place of whoever is there, Alt+number larger ones (`EnemyArchetype.enlarged`; Shift and Ctrl are
 ## dodge and footwork), 6 clears the water.
 ## Tests and review clips start with fighters through `-- --enemies=thug,shieldman`.
 
 const CAMERA_RIG_SCENE := preload("res://scenes/camera/player_camera_rig.tscn")
 const HUD_SCENE := preload("res://scenes/ui/hud.tscn")
+const PAUSE_MENU_SCENE := preload("res://scenes/ui/pause_menu.tscn")
+const SETTINGS_PANEL_SCENE := preload("res://scenes/ui/settings_panel.tscn")
 const ARENA_SCENE_PATH := "res://scenes/environment/drowned_colosseum.tscn"
 const DEMO_ARG := "--swing-demo"
 const ENEMIES_ARG := "--enemies="
@@ -42,7 +46,11 @@ var links: RaftLinks
 var walker: RaftWalker
 var rig: WreckingRig
 var camera_rig: PlayerCameraRig
+var bout: Bout
+var swing_controls := SwingControls.new()
 var enemies: Array[RaftEnemy] = []
+var arena: Node3D
+var hud: Hud
 
 var _demo_mode := false
 var _squad: Node3D
@@ -96,6 +104,10 @@ func _ready() -> void:
 	_squad = _new_squad()
 	enemies = EnemyRafts.spawn_ring(_squad, raft, walker, rig, _enemy_ids(), user_args().has(ARMED_ARG))
 	_add_crates()
+	bout = Bout.new()
+	bout.name = "Bout"
+	bout.stand_down()
+	add_child(bout)
 	wave_machine = WaveMachine.new()
 	wave_machine.name = "WaveMachine"
 	wave_machine.theta = WAVE_MACHINE_THETA
@@ -116,17 +128,14 @@ func _ready() -> void:
 	var hud_layer := CanvasLayer.new()
 	hud_layer.name = "HudLayer"
 	add_child(hud_layer)
-	hud_layer.add_child(HUD_SCENE.instantiate())
+	hud = HUD_SCENE.instantiate() as Hud
+	hud_layer.add_child(hud)
+	_add_menus()
 
 	camera_rig = CAMERA_RIG_SCENE.instantiate() as PlayerCameraRig
 	camera_rig.capture_mouse_on_ready = not _demo_mode
 	add_child(camera_rig)
-	camera_rig.orbit.mouse_degrees_per_pixel = 0.0
-	camera_rig.orbit.follow_distance = 9.0
-	camera_rig.orbit.orbit_height = 2.2
-	camera_rig.orbit.pitch = deg_to_rad(24.0)
-	if _demo_mode:
-		camera_rig.orbit.yaw = deg_to_rad(50.0)
+	_configure_camera()
 	_apply_camera_args()
 	camera_rig.set_target(walker)
 
@@ -137,21 +146,42 @@ func _ready() -> void:
 		demo.drive(rig)
 	else:
 		SwingInputScheme.enable()
-		SwingInputScheme.swing_action.just_triggered.connect(_on_swing_pressed)
+		SwingInputScheme.chain_extend_action.just_triggered.connect(_on_chain_extend_pressed)
+		SwingInputScheme.chain_retract_action.just_triggered.connect(_on_chain_retract_pressed)
 		GameplayInputScheme.dodge_action.just_triggered.connect(_on_dodge_pressed)
-		GameplayInputScheme.parry_action.just_triggered.connect(_on_parry_pressed)
 		GameplayInputScheme.footwork_action.just_triggered.connect(_on_footwork_pressed)
+	_after_ready()
+
+
+## Subclass hook: the scene is built and the camera is set; shape the run from here.
+func _after_ready() -> void:
+	pass
+
+
+## Subclass hook: the camera's resting orbit (`camera_rig` exists, the target isn't set yet).
+func _configure_camera() -> void:
+	camera_rig.orbit.mouse_degrees_per_pixel = 0.0
+	camera_rig.orbit.follow_distance = 9.0
+	camera_rig.orbit.orbit_height = 2.2
+	camera_rig.orbit.pitch = deg_to_rad(24.0)
+	if _demo_mode:
+		camera_rig.orbit.yaw = deg_to_rad(50.0)
+
+
+## Subclass hook: build the colosseum's walls a frame at a time after its water.
+func _staged_arena() -> bool:
+	return false
 
 
 func _exit_tree() -> void:
 	EventBus.unsubscribe(NetTangled, _on_net_tangled)
-	if not _demo_mode and SwingInputScheme.swing_action != null:
-		if SwingInputScheme.swing_action.just_triggered.is_connected(_on_swing_pressed):
-			SwingInputScheme.swing_action.just_triggered.disconnect(_on_swing_pressed)
+	if not _demo_mode and SwingInputScheme.chain_extend_action != null:
+		if SwingInputScheme.chain_extend_action.just_triggered.is_connected(_on_chain_extend_pressed):
+			SwingInputScheme.chain_extend_action.just_triggered.disconnect(_on_chain_extend_pressed)
+		if SwingInputScheme.chain_retract_action.just_triggered.is_connected(_on_chain_retract_pressed):
+			SwingInputScheme.chain_retract_action.just_triggered.disconnect(_on_chain_retract_pressed)
 		if GameplayInputScheme.dodge_action.just_triggered.is_connected(_on_dodge_pressed):
 			GameplayInputScheme.dodge_action.just_triggered.disconnect(_on_dodge_pressed)
-		if GameplayInputScheme.parry_action.just_triggered.is_connected(_on_parry_pressed):
-			GameplayInputScheme.parry_action.just_triggered.disconnect(_on_parry_pressed)
 		if GameplayInputScheme.footwork_action.just_triggered.is_connected(_on_footwork_pressed):
 			GameplayInputScheme.footwork_action.just_triggered.disconnect(_on_footwork_pressed)
 		SwingInputScheme.disable()
@@ -172,7 +202,7 @@ func _physics_process(delta: float) -> void:
 		_dodge_pending = false
 		walker.dodge_with_intent(GameplayInputScheme.movement())
 	walker.walk(GameplayInputScheme.movement(), hero_delta)
-	rig.steer_hand(SwingInputScheme.hand_stick(), hero_delta)
+	swing_controls.step(rig.sim, hero_delta, SwingInputScheme.accelerate_held(), SwingInputScheme.lock_held())
 
 
 func _process(_delta: float) -> void:
@@ -234,21 +264,33 @@ func _arg_float(prefix: String, fallback: float) -> float:
 	return fallback
 
 
-func _on_swing_pressed() -> void:
-	rig.press_swing()
+func _on_chain_extend_pressed() -> void:
+	rig.sim.adjust_spin_radius(SwingControls.CHAIN_STEP_METERS)
+
+
+func _on_chain_retract_pressed() -> void:
+	rig.sim.adjust_spin_radius(-SwingControls.CHAIN_STEP_METERS)
 
 
 func _on_dodge_pressed() -> void:
 	_dodge_pending = true
 
 
-func _on_parry_pressed() -> void:
-	(walker.guard as HeroGuard).parry()
-
-
 func _on_footwork_pressed() -> void:
 	walker.jog_mode = not walker.jog_mode
 	EventBus.emit(FootworkModeChanged.new(walker.jog_mode))
+
+
+func _add_menus() -> void:
+	var menu_layer := CanvasLayer.new()
+	menu_layer.name = "MenuLayer"
+	menu_layer.layer = 10
+	add_child(menu_layer)
+	var pause_menu := PAUSE_MENU_SCENE.instantiate()
+	var settings_panel := SETTINGS_PANEL_SCENE.instantiate()
+	menu_layer.add_child(pause_menu)
+	menu_layer.add_child(settings_panel)
+	pause_menu.settings_requested.connect(settings_panel.show)
 
 
 ## A neutral bridge laid across the gap toward each of the first two enemies (never a foul to cross).
@@ -290,8 +332,11 @@ func _on_net_tangled(event: NetTangled) -> void:
 
 func _add_environment() -> void:
 	if ResourceLoader.exists(ARENA_SCENE_PATH):
-		var arena := (load(ARENA_SCENE_PATH) as PackedScene).instantiate()
+		arena = (load(ARENA_SCENE_PATH) as PackedScene).instantiate()
 		arena.name = "Arena"
+		if arena is DrownedColosseum:
+			(arena as DrownedColosseum).staged_build = _staged_arena()
 		add_child(arena)
 		return
-	add_child(FallbackArena.build())
+	arena = FallbackArena.build()
+	add_child(arena)

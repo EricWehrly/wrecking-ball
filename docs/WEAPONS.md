@@ -96,7 +96,15 @@ Left out as duplicates:
   - **Veles:**
     - Lobs javelins on a real arc from up to 13 m: 70% at his opponent's ball on the side facing him (it chips and shakes it), 30% at her (a wound).
     - Hangs back at a 4 m gap, and only jabs up close.
-- **Still to build:** the pole-hook and the boxer (who needs a two-body hold).
+- **Last two: the pole-hook and the boxer** (2026-11-14):
+  - **Pole-hook:**
+    - Within 3 m of his opponent's ball he sets a hook (`PoleHook`) and holds the ball at the pole's length: a close is pushed off, a retreat dragged back, and his own ball takes the reaction by mass.
+    - He twists the ball to roll its top away from him, so the rider has to jog against it.
+    - He lets go when the ball hits him, when it's wrenched out past 4.4 m, or after 3 s.
+  - **Boxer:**
+    - Fast, short punches.
+    - He boards, and on the same ball he grabs (`GrappleHold`): he holds her pinned in front of him for 0.7 s, then throws her up and off, away from him.
+    - Striking him with the ball, or staggering him, breaks the hold.
 
 ---
 **Signature**: P1

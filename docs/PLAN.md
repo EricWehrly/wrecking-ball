@@ -231,6 +231,20 @@ Items 3 and 6, and the weapon props for 4, don't touch each other's files and ca
 - Enemies fight from their own rafts. Each steers its raft to a gap that suits it: the brute rams, the thug presses in, the spearman keeps reach, the netter stands off.
 - The spiked wrecking ball pushes whatever it touches, at any speed, and shoves enemy rafts away. A blow that lands on a raft shoves the raft.
 
+### The run opens gently (built 2026-12-08, from you)
+
+Starting the game used to drop the hero among three armed enemies. Now the main scene is `scenes/levels/arena_run.tscn` (`ArenaRun`, a `RaftSandbox` subclass; the sandbox itself is unchanged for dev and tests), directed by `RoomDirector` over `RoomSequence`:
+
+1. **Arrival (room 0): the hero, her ball, the water.** Nothing else is on screen or on the water: no mace, no wound figure. The camera starts looking down at the water and tilts up over about seven seconds to bring the colosseum into view while its walls build in a frame at a time behind it (`DrownedColosseum.build_staged`). WASD rolls the ball from the start (footwork mode on). Then the curtains draw back.
+2. **Through the gateway she takes up her mace.** Crossing the curtains turns the ball and chain on (`WreckingRig.set_equipped`, `MaceEquipped`). Placeholder: later it should be thrown to her (open, talk it through).
+3. **One enemy, then a closed gate.** Rooms 1 to 4: thug, shieldman, spearman, netter, one at a time, gate shut until they are out. Then two pairs, then the old trio, then generated rooms (every other one introduces a kind not yet met, alone; the rest mix what she has met, a few more each time, spiked balls from step 6). Each room brings a short hint.
+4. **Falling in is a free retry** of the same room. Wounds are healed and she is put back at the start each room; her ball keeps its damage for now.
+5. **The arena has walls now:** `ArenaBounds` holds every raft inside the ellipse, makes the gate's facade solid and lets the open curtains through into the passage. Riding 10 m down the passage fades to black and the next room fades in (the same arena; a real track ride comes with Rounds).
+
+Dev: `-- --room=<n>` starts at room n with the mace; `-- --intro-seconds=<s>` sets the opening tilt (0 skips it).
+
+Not built: the control-prompt steps of the proposed tutorial above (those would replace the plain hint text), the adaptive difficulty director, and the two exit gates.
+
 ### Two exit gates (from you; to plan once rooms exist)
 
 At the end of a room, two curtains:

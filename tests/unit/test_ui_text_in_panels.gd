@@ -8,7 +8,10 @@ const TEXT_TYPES: Array[String] = [
 	"Label", "RichTextLabel", "Button", "LineEdit", "TextEdit", "ItemList", "Tree", "TabContainer",
 ]
 ## Scenes that are bases or contain no text on their own.
-const SKIP: Array[String] = ["res://scenes/ui/ui_panel.tscn", "res://scenes/ui/ui_overlay.tscn"]
+const SKIP: Array[String] = [
+	"res://scenes/ui/ui_panel.tscn",
+	"res://scenes/ui/ui_overlay.tscn",
+]
 
 
 func test_every_text_control_is_inside_a_ui_panel() -> void:

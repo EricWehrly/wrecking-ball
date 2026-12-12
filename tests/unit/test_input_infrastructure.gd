@@ -1,8 +1,7 @@
 extends GutTest
-## The game-agnostic input pieces (`scripts/input/`): action factory, codec, context registry.
+## Game-side input guards over the toolkit's factory and context registry (`scripts/input/`).
 
 const SCRIPTS_ROOT := "res://scripts"
-const FACTORY_PATH := "res://scripts/input/input_action_factory.gd"
 
 
 func test_factory_actions_never_block_lower_priority_actions() -> void:
@@ -29,8 +28,6 @@ func test_every_gameplay_action_goes_through_the_factory() -> void:
 func test_no_script_constructs_a_guide_action_directly() -> void:
 	var offenders: Array[String] = []
 	for path in _gd_files(SCRIPTS_ROOT):
-		if path == FACTORY_PATH:
-			continue
 		if FileAccess.get_file_as_string(path).contains("GUIDEAction.new()"):
 			offenders.append(path)
 	assert_eq(offenders, [], "build actions with InputActionFactory.make")
@@ -52,39 +49,6 @@ func test_no_script_reaches_into_the_toolkit_submodule_path() -> void:
 		if FileAccess.get_file_as_string(path).contains("res://lib/"):
 			offenders.append(path)
 	assert_eq(offenders, [], "use res://addons/edub_toolkit/...")
-
-
-func test_codec_round_trips_every_kind_a_rebind_can_produce() -> void:
-	var key := GUIDEInputKey.new()
-	key.key = KEY_E
-	key.shift = true
-	var button := GUIDEInputJoyButton.new()
-	button.button = JOY_BUTTON_X
-	var axis := GUIDEInputJoyAxis1D.new()
-	axis.axis = JOY_AXIS_TRIGGER_RIGHT
-	var direction := GUIDEInputJoyDirection.new()
-	direction.axis = JOY_AXIS_RIGHT_X
-	direction.direction = GUIDEInputJoyDirection.Direction.NEGATIVE
-	for input: GUIDEInput in [key, button, axis, direction]:
-		var through_json: Variant = JSON.parse_string(JSON.stringify(InputBindingCodec.encode(input)))
-		var decoded := InputBindingCodec.decode(through_json)
-		assert_not_null(decoded, str(input))
-		assert_true(decoded.is_same_as(input), "%s survives a JSON round trip" % input)
-
-
-func test_codec_refuses_malformed_input() -> void:
-	assert_ne(InputBindingCodec.validate({"type": "key", "key": 0}), "")
-	assert_ne(InputBindingCodec.validate({"type": "teleport"}), "")
-	assert_ne(InputBindingCodec.validate("E"), "")
-	assert_null(InputBindingCodec.decode({"type": "joy_button", "button": 9999}))
-
-
-func test_slot_remappability() -> void:
-	assert_true(InputContexts.is_slot_remappable(WbInputContexts.GAMEPLAY, &"jump", 0))
-	assert_false(InputContexts.is_slot_remappable(WbInputContexts.GAMEPLAY, &"jump", 7), "no such slot")
-	assert_false(InputContexts.is_slot_remappable(WbInputContexts.GAMEPLAY, &"look_mouse", 0), "mouse look is not rebindable")
-	assert_false(InputContexts.is_slot_remappable(&"nowhere", &"jump", 0))
-	assert_true(InputContexts.default_input(WbInputContexts.GAMEPLAY, &"jump", 0) is GUIDEInputKey)
 
 
 func test_game_keys_do_not_collide_within_a_context() -> void:

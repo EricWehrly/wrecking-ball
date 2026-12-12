@@ -50,6 +50,19 @@ size_flags_horizontal = 8
 [node name="Text" parent="Margin/TopBar/RightInfo/FPSReadout" index="0"]
 text = "FPS: 60"
 
+[node name="HintBar" type="HBoxContainer" parent="Margin"]
+layout_mode = 2
+mouse_filter = 2
+size_flags_vertical = 0
+alignment = 1
+
+[node name="Hint" parent="Margin/HintBar" instance=ExtResource("2_readout")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Text" parent="Margin/HintBar/Hint" index="0"]
+text = "Hint"
+
 [node name="BottomBar" type="HBoxContainer" parent="Margin"]
 layout_mode = 2
 mouse_filter = 2

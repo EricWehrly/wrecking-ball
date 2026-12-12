@@ -26,10 +26,10 @@ func _fighters_in_tree() -> int:
 	return get_tree().get_nodes_in_group(RaftEnemy.GROUP).size()
 
 
-func test_it_starts_empty_with_no_bout() -> void:
+func test_it_starts_empty_with_its_bout_stood_down() -> void:
 	assert_eq(_arena.enemies.size(), 0)
 	assert_eq(_fighters_in_tree(), 0)
-	assert_eq(_arena.find_children("*", "Bout", true, false).size(), 0, "nothing to win or lose")
+	assert_true(_arena.bout.ended, "nothing to win or lose")
 
 
 func test_a_number_key_spawns_its_set_and_the_next_replaces_it() -> void:

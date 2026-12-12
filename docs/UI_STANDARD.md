@@ -7,7 +7,7 @@ Declare in the theme, read from the theme. No exemptions: dev scenes, debug over
 1. Pick the base scene; inherit it (`New Inherited Scene`), never a bare `Control`/`Label`.
 2. Put text only inside a `UiPanel`. Use a theme type variation for a look: `HeaderLabel` 22, `TitleLabel` 32, `SmallLabel` 14, `DimLabel`, `AccentLabel`, `WarningLabel`, `DangerLabel`, `DevLabel` (mono). Body is 16; 14 is the minimum.
 3. No `theme_override_*`, `add_theme_*_override`, `font_size =` or `Color(...)` on UI text. Spacing (margins, separations) comes from the theme too.
-4. Outside a Control tree (Label3D, materials): `UiColors.role()`/`.accent()`, `UiFonts.body()`/`.size_of()`, or the `WorldLabel` node.
+4. Outside a Control tree (Label3D, materials): `UiColors.role()`/`.accent()`, the toolkit's `UiFonts.body()`/`.heading()` and `UiActiveTheme.get_active()` (sizes), or the `WorldLabel` node.
 5. Raise an event of intent; UI never calls domain classes.
 
 | Base scene | For |
@@ -37,9 +37,13 @@ Swap the palette: add an entry to `PALETTES`, regenerate, point `gui/theme/custo
 
 None designed yet; the game's screens follow from [PLAN.md](PLAN.md). Pause and settings exist (restyled from the copy), and the HUD shows only FPS. Build shared widgets (meter, toast, labeled row, confirm dialog) when the first screen needs one.
 
+**Settings, Controls tab** (the toolkit's `res://addons/edub_toolkit/ui/controls_tab.tscn`, instanced in `settings_panel.tscn`): one row per rebindable slot, built from the registered GUIDE contexts by the toolkit's `ControlsCatalog`, so a new action in the Gameplay or Swing scheme appears with no UI change. The game only supplies `WbInputContexts.controls_catalog()` (shown contexts, readable action names; add a name there when the derived one is poor), which `settings_panel.gd` hands to `ControlsTab.configure`. Section titles use `HeaderLabel` through the tab's `header_variation`. Rebinding itself (`InputBindings`, the three `InputRebind*` events) is the toolkit's; see its `docs/input_rebinding.md`. Stick, mouse-motion and wheel-axis slots are not listed.
+
 ## Promote to `edub-toolkit` later
 
-Base default theme generator with a dark palette, `UiContrast` + the three guards as a template test, `UiPanel`/`DevReadout`/`UiOverlay`, `UiColors`/`UiFonts`/`WorldLabel`; so a new project is legible by default. Needs a `migration.md` entry there. Toolkit hand-drawn controls already read the theme (toolkit `CLAUDE.md`, "UI theming").
+Base default theme generator with a dark palette, `WbUiContrast` + the three guards as a template test, `UiPanel`/`DevReadout`/`UiOverlay`, `UiColors`/`WorldLabel`; so a new project is legible by default. Needs a `migration.md` entry there. Toolkit hand-drawn controls already read the theme (toolkit `CLAUDE.md`, "UI theming").
+
+The toolkit already ships reduced `UiContrast` (no alpha compositing, one ratio), `UiFonts` (`body`, `heading`) and `UiActiveTheme` (honours a live root-theme swap); wrecking-ball uses those and keeps its richer contrast math as `WbUiContrast` (the guards judge translucent panels over the worst backdrop). Promoting that into the toolkit's `UiContrast` is the way to drop the `Wb` copy.
 
 ---
 **Signature**: O2 L1

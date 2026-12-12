@@ -37,6 +37,23 @@ static func pressed(input: GUIDEInput) -> GUIDEInputMapping:
 	return input_mapping
 
 
+static func mouse_button(button: MouseButton) -> GUIDEInputMouseButton:
+	var input := GUIDEInputMouseButton.new()
+	input.button = button
+	return input
+
+
+## Fires once on press, then again every `interval` seconds after `initial_delay` while held.
+static func pulsed(input: GUIDEInput, initial_delay: float = 0.3, interval: float = 0.1) -> GUIDEInputMapping:
+	var pulse := GUIDETriggerPulse.new()
+	pulse.initial_delay = initial_delay
+	pulse.pulse_interval = interval
+	var input_mapping := GUIDEInputMapping.new()
+	input_mapping.input = input
+	input_mapping.triggers = [pulse] as Array[GUIDETrigger]
+	return input_mapping
+
+
 ## Continuously-valued input with optional modifiers (no trigger: GUIDE's implicit Down).
 static func continuous(input: GUIDEInput, modifiers: Array[GUIDEModifier] = []) -> GUIDEInputMapping:
 	var input_mapping := GUIDEInputMapping.new()
