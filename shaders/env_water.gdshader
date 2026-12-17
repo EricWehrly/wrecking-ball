@@ -88,7 +88,12 @@ void fragment() {
 	NORMAL_MAP_DEPTH = ripple_strength;
 
 	float scene_depth_raw = texture(depth_texture, SCREEN_UV).r;
-	vec4 scene_view = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, scene_depth_raw, 1.0);
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	vec3 scene_ndc = vec3(SCREEN_UV, scene_depth_raw) * 2.0 - 1.0;
+#else
+	vec3 scene_ndc = vec3(SCREEN_UV * 2.0 - 1.0, scene_depth_raw);
+#endif
+	vec4 scene_view = INV_PROJECTION_MATRIX * vec4(scene_ndc, 1.0);
 	scene_view.xyz /= scene_view.w;
 	vec3 scene_world = (INV_VIEW_MATRIX * vec4(scene_view.xyz, 1.0)).xyz;
 	float vertical_depth = max(v_world_pos.y - scene_world.y, 0.0);

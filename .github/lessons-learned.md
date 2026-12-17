@@ -236,3 +236,8 @@ Verdict: both fit. Nothing needed working around; the items below are surprises,
   **Issue:** exit-time leaks came back (MultiMeshes and about 130 objects) once rafts had links. Inner `RefCounted` classes formed a loop: each `Strand` held its `Layer`, and each `Layer` held its strands. RefCounted never frees a loop, so every layer and its MultiMesh outlived the scene.
   **Solution:** break the loop when the node leaves the tree (`RaftLinks._break_reference_cycles`), or keep the back-pointer as a `weakref`. Check headless with `--quit-after` after merging anything that adds RefCounted graphs.
   **Scope:** GDScript inner classes that point at each other.
+
+- **Context:** previewing the game in the Compatibility renderer, which a web build uses.
+  **Issue:** all the water drew white: the shader rebuilt scene depth with the Vulkan clip range, so every pixel read as shallow foam.
+  **Solution:** branch on `CURRENT_RENDERER == RENDERER_COMPATIBILITY` (depth is -1..1 there). Check a change to a depth or screen shader with `--rendering-method gl_compatibility` too.
+  **Scope:** any spatial shader reading `hint_depth_texture`.
