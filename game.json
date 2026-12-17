@@ -5,5 +5,28 @@
   "description": "A chain-link raft brawler. You stand on a floating ball made of chain links and swing a wrecking ball on a chain wherever the mouse sends it. Enemies come at you room after room; every hit that lands on the raft sprays links off and costs it mass on the side that was struck. Knock enemies off, survive the room, and push for a high score.",
   "status": "in development",
   "engine": "godot",
-  "tags": ["godot", "action", "brawler", "3d"]
+  "tags": ["godot", "action", "brawler", "3d"],
+  "cover": "media/cover.webp",
+  "media": [
+    {
+      "type": "image",
+      "file": "media/raft.webp",
+      "caption": "Enemies close in, each on their own raft"
+    },
+    {
+      "type": "image",
+      "file": "media/swing.webp",
+      "caption": "The ball coming around overhead"
+    },
+    {
+      "type": "image",
+      "file": "media/sweep.webp",
+      "caption": "A long sweep low over the water"
+    },
+    {
+      "type": "image",
+      "file": "media/run.webp",
+      "caption": "A run: the next enemy waits by the gate"
+    }
+  ]
 }
