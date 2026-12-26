@@ -20,6 +20,9 @@ const OUT_SECONDS := 2.5
 const STRIKE_HOLD_SECONDS := 0.15
 const STRIKE_FRONT_DEGREES := 60.0
 const STRIKE_SPEED := 9.0
+## How long before a blow lands the attack button parries instead of spinning. Longer than the
+## parry window, so pressing at the first sign of it is too early.
+const STRIKE_IMMINENT_SECONDS := 0.35
 ## The wrecking ball is coming at it from `ball`: once per approach, a `defence_skill` chance to
 ## dodge away from it, never downhill toward the water. True when it dodged.
 func react_to_ball(ball: Vector3) -> bool:
@@ -548,10 +551,9 @@ func _strike() -> void:
 		_hack()
 		return
 	var to_target := target.global_position - global_position
-	var in_front := facing().angle_to(RaftFrame.tangent(to_target, up())) <= deg_to_rad(STRIKE_FRONT_DEGREES)
 	var accuracy := archetype.accuracy * (HOME_ADVANTAGE if is_defending_home() else 1.0)
 	var lands := _rng.randf() < accuracy
-	if lands and to_target.length() <= archetype.reach * 1.2 and in_front and not target.airborne:
+	if lands and _strike_can_reach_target():
 		var target_up := target.up()
 		var away := RaftFrame.tangent(to_target, target_up)
 		if away == Vector3.ZERO:
@@ -591,6 +593,12 @@ func _strike() -> void:
 		var impulse := STRIKE_SPEED * archetype.weapon_mass
 		struck.take_blow(impulse, struck.surface_point(tip))
 		EventBus.emit(WeaponHitRaft.new(struck, struck.surface_point(tip), impulse))
+
+
+func _strike_can_reach_target() -> bool:
+	var to_target := target.global_position - global_position
+	var in_front := facing().angle_to(RaftFrame.tangent(to_target, up())) <= deg_to_rad(STRIKE_FRONT_DEGREES)
+	return in_front and to_target.length() <= archetype.reach * 1.2 and not target.airborne
 
 
 ## Where on the body a swing tends to land, relative to the chest it was aimed at: a chop comes
@@ -683,6 +691,11 @@ func is_defending_home() -> bool:
 ## Seconds before the current wind-up lands (0 when not winding up).
 func windup_left() -> float:
 	return _timer if state == State.WINDUP else 0.0
+
+
+## A blow at `walker` that could reach him is about to come. A feint reads the same.
+func is_strike_imminent(walker: RaftWalker) -> bool:
+	return state == State.WINDUP and not hacking_raft and target == walker and _timer <= STRIKE_IMMINENT_SECONDS and _strike_can_reach_target()
 
 
 func windup_seconds() -> float:

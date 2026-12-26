@@ -1,6 +1,6 @@
 # Swing controls: spin speed, lock, brake, chain length
 
-Status: 🔮 proposal, awaiting sign-off. Replaces the click-to-spin / click-to-arm / mouse-placed-hand scheme in `SwingInputScheme`, `WreckingRig` and `SwingSim`. Written 2026-11-28 from the owner's description and answers.
+Status: ✅ built: slices 1 to 4 and the pad (2026-12-09), parry on attack timing (2026-12-26). Not built: the pad hand-placement scheme option in slice 5. Replaces the click-to-spin / click-to-arm / mouse-placed-hand scheme. Written 2026-11-28 from the owner's description and answers.
 
 ## The scheme (owner's words, restated)
 
@@ -23,7 +23,7 @@ Presses shorter than 0.12 s are ignored as bumps. Lock happens on release, not a
 - **`SwingSim`** keeps its modes (FLAIL, SPIN, ARMED, FLIGHT, REEL). SPIN stops auto-spooling to `spin_rate_max`: `spin_rate` follows a `target`, raised by Accelerate, frozen by Lock, lowered by Brake, and falling by itself when unlocked and not accelerating, with the chain reeling in as it falls until the ball rests. `spin_radius` becomes the player's chain length, clamped to `[flail_length, reach_length]`.
 - **`SwingInputScheme`** gains accelerate, lock/brake, chain-length and (pad) retract/extend actions; `hand`, `hand_stick` and the single `swing` action go. A small `PressDuration` reader (pure, unit-tested with fake clocks) turns one button into `tap` / `brake held`, so keys and pad share it.
 - **`WreckingRig`**: hand placement (`move_hand`, `steer_hand`, `hand_offset`) stays on mouse XY. Whether the pad keeps it is open question 1; the pad's right stick turning the camera in the table above assumes it does not.
-- **Parry** becomes a timing window on the attack input: an `AttackImminent` query on enemies (their wind-up) lets the same press parry instead of accelerating. Needs a look at what enemies already expose before it is sized.
+- **Parry** is a timing window on the attack input. An accelerate press within 0.35 s of a blow that could reach you (`RaftEnemy.is_strike_imminent`) is a parry instead: it catches the blow if the press is in the last 0.22 s (less with an off-arm wound), and is too early otherwise. Feints read as real. A button already held is not a parry, so parrying mid-spin means letting go and pressing again, which launches the ball while `release_launches` is on.
 - **Controls tab** needs nothing: new actions appear from the registered context. Wheel inputs are not rebindable until the codec learns them (the mouse-button type landed with this branch; wheel and mouse axes did not).
 
 ## Slices (each shippable, tests first)

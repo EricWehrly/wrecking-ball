@@ -239,3 +239,28 @@ func test_basic_enemies_rarely_dodge_but_skilled_ones_do() -> void:
 	assert_false(clumsy.react_to_ball(clumsy.global_position + Vector3(-2.0, 1.0, 0.0)))
 	for archetype in EnemyArchetypes.all():
 		assert_lt(archetype.defence_skill, 0.35, "%s is a basic fighter" % archetype.id)
+
+
+func _enemy_winding_up() -> RaftEnemy:
+	var enemy := _enemy(&"shieldman", Vector3(0.0, 1.0, -0.2))
+	while enemy.state != RaftEnemy.State.WINDUP:
+		enemy.think(DELTA)
+	return enemy
+
+
+func test_an_attack_is_imminent_only_near_the_end_of_the_wind_up() -> void:
+	var enemy := _enemy_winding_up()
+	assert_false(enemy.is_strike_imminent(_hero), "just started")
+	while enemy.windup_left() > RaftEnemy.STRIKE_IMMINENT_SECONDS:
+		enemy.think(DELTA)
+	assert_true(enemy.is_strike_imminent(_hero))
+	enemy.hacking_raft = true
+	assert_false(enemy.is_strike_imminent(_hero), "aimed at the raft, nothing to parry")
+
+
+func test_an_attack_that_cannot_reach_is_not_imminent() -> void:
+	var enemy := _enemy_winding_up()
+	while enemy.windup_left() > RaftEnemy.STRIKE_IMMINENT_SECONDS:
+		enemy.think(DELTA)
+	enemy.global_position += (enemy.global_position - _hero.global_position).normalized() * enemy.archetype.reach * 2.0
+	assert_false(enemy.is_strike_imminent(_hero))

@@ -29,7 +29,7 @@ static func controls_catalog() -> ControlsCatalog:
 				&"dodge": "Dodge",
 				&"footwork": "Footwork toggle",
 				&"reset": "Reset",
-				&"accelerate": "Spin faster",
+				&"accelerate": "Spin faster / parry",
 				&"lock": "Lock / brake",
 				&"chain_extend": "Extend chain",
 				&"chain_retract": "Retract chain",

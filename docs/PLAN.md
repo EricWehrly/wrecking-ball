@@ -61,7 +61,7 @@ The pipeline works on this machine ([NOTES.md](../NOTES.md#characters-makehuman)
 - **Win or lose, you go through the gates into the next room.** The game adapts: lose and the next room goes a little easier, win and it goes a little harder. The dials are enemy count, variety, intelligence/competence, and coordination/tactics.
 - **The hero wears heels that lock into the chain links when she lands.** Landing plants her: momentum stops dead, so she can change direction. Blows unlock her feet, so a hit still shoves her normally. Built: `RaftWalker.locks_heels`, `heels_locked()`.
 - **Your raft can lose you.** You fall off before it reaches zero mass: below a minimum size there isn't enough shell to stand on.
-- **Touching an enemy's raft while they are alive** is something to avoid. The cost is undecided: fewer points, disqualification, or only losing the chance at a "flourish" win.
+- **Hitting an enemy's raft is a legitimate strategy,** just much less effective than landing a flesh hit (you, 2026-12-26). Standing on it is not a foul either ([Round 5](#round-5-fighting-the-fighter-or-his-ball-from-you-2026-11-13)).
 - **Leaping onto an enemy and hitting them before touching their raft** is celebrated (a flourish), and often suicidal.
 - **Any weapon that hits a raft damages it in proportion to the force,** the player's included.
 - **Room flow:** once every enemy in the room is beaten, the curtain opens and the player's raft rides a track into the next room. The player moves freely on it during the ride. The audience cheers.
@@ -278,7 +278,7 @@ We borrow its ideas (zones as lenses, effects that ease in, nothing that switche
 
 - **The overhead whirl is a shield.** While the ball spins above you at more than about 60% rate, an enemy strike whose weapon crosses the orbit is knocked aside: no hit, and the attacker is staggered. Moving the hand moves the shield. It costs you: you can't launch from a parry, and a shield (shieldman) or a net stalls the spin.
 - **Dodge:** a quick, low, directional hop off the shell, built on the jump. It's fast along the surface and barely leaves the shell, and the heels lock on landing, so a dodge ends planted and ready to turn. No invulnerability: it works by being out of reach when the blow lands. Proposed keys: `Shift` + direction / `B` (brake moves off `Shift`; brake isn't used yet).
-- **Parry:** a timed press (right mouse / `X`) catches the strike on the taut chain between your hands. In the last ~0.2 s of an enemy's wind-up it deflects the blow and staggers the attacker hard (an opening). Early or late, you take the hit. An off-arm wound shrinks the window.
+- **Parry:** the attack press (left click / `RT`), timed to the end of an enemy's wind-up, catches the strike on the taut chain and staggers the attacker hard (an opening). Early or late, you take the hit. An off-arm wound shrinks the window. Detail: [SWING_CONTROLS.md](SWING_CONTROLS.md).
 - **Enemy defence:** each archetype gets a `defence_skill` (0 to 1): the chance to dodge or block your ball when it's coming. Low for the basic fighters, so technique beats them. The shieldman's shield is his defence.
 - **Build order:** whirl shield → dodge → parry → enemy defence → wounds (zones, tiers, effects) → tutorial steps for each.
 - ✅ Built 2026-11-12, all but the tutorial steps:
@@ -556,11 +556,11 @@ Shop and weapon upgrades, more enemy types, procedural animation polish, arena l
 
 ## Open questions
 
+Answered 2026-12-26: hitting an enemy's raft is a legitimate strategy, much weaker than a flesh hit. Touching the water stays instant disqualification, so there is no route under the raft; just before the tipping point the fighter feels it, digs their heels in and panics a bit, pushing back a little.
+
 Answered 2026-11-11: water loses the bout; win or lose you go on, and the next room adapts (harder after a win, easier after a loss); no health (sumo: hits push and stagger), UI text on backed panels (the scene-sky contrast check is dropped; `test_ui_text_in_panels` keeps every label on a panel), raft at zero mass (you fall off first), raft travel (a track after a cleared room), raft mass (shrink: speed, bump mass, room), raft damage (any weapon, by force), sweep plane (mouse after release tilts it), spin direction (from the hand's motion), archetypes (sword and shield, spear, hand axes, plus a netter and an axe brute), protagonist look (hair motion: surfer's approach, not spring bones).
 
-1. **Enemy-raft contact cost:** fewer points, disqualification, or only no flourish? (Suggestion: no flourish plus a point penalty; disqualification seems harsh for an accidental bump.)
-2. **Walking under the raft** (left open, 2026-11-11): the radial frame holds you to the shell anywhere, so nothing stops you walking down the side below the waterline and round the bottom. Keep that (a risky underwater route), or cap the walkable area at the waterline?
-3. **What second chances (1-ups) and letters of encouragement do now,** with no health and the water ending the bout? Suggestion: a second chance saves you from one dunk (thrown back onto your raft instead of losing the bout); a letter of encouragement steadies you (less stagger for a while).
+1. **What second chances (1-ups) and letters of encouragement do now,** with no health and the water ending the bout? Suggestion: a second chance saves you from one dunk (thrown back onto your raft instead of losing the bout); a letter of encouragement steadies you (less stagger for a while).
 
 ---
 **Signature**: P1 O2

@@ -139,3 +139,37 @@ func test_a_longer_chain_orbits_wider() -> void:
 	_spin_up(3.0)
 	var offset := _sim.ball_position - _hand
 	assert_almost_eq(Vector2(offset.x, offset.z).length(), _sim.spin_radius, 0.1)
+
+
+func _press_into_an_attack() -> bool:
+	return _controls.step(_sim, DELTA, true, false, true)
+
+
+func test_a_press_while_an_attack_is_imminent_parries_instead_of_spinning() -> void:
+	assert_true(_press_into_an_attack())
+	assert_false(_sim.is_spinning())
+
+
+func test_a_parry_press_stays_spent_until_released() -> void:
+	_press_into_an_attack()
+	_tick(0.5, true, false)
+	assert_false(_sim.is_spinning(), "still the same press")
+	_tick(DELTA * 2.0, false, false)
+	_spin_up(0.3)
+	assert_true(_sim.is_spinning(), "a fresh press spins up")
+
+
+func test_a_parry_press_while_locked_does_not_launch() -> void:
+	_spin_up(2.0)
+	_tick(DELTA * 2.0, false, false)
+	_tap_lock()
+	assert_true(_press_into_an_attack())
+	_tick(2.0, true, false)
+	assert_eq(_sim.mode, SwingSim.Mode.SPIN)
+	assert_true(_controls.is_locked)
+
+
+func test_a_button_already_held_when_the_attack_comes_is_not_a_parry() -> void:
+	_spin_up(0.3)
+	assert_false(_press_into_an_attack())
+	assert_true(_sim.is_spinning())

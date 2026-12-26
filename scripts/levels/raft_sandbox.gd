@@ -202,7 +202,15 @@ func _physics_process(delta: float) -> void:
 		_dodge_pending = false
 		walker.dodge_with_intent(GameplayInputScheme.movement())
 	walker.walk(GameplayInputScheme.movement(), hero_delta)
-	swing_controls.step(rig.sim, hero_delta, SwingInputScheme.accelerate_held(), SwingInputScheme.lock_held())
+	if swing_controls.step(rig.sim, hero_delta, SwingInputScheme.accelerate_held(), SwingInputScheme.lock_held(), _attack_imminent()):
+		(walker.guard as HeroGuard).parry()
+
+
+func _attack_imminent() -> bool:
+	for node in get_tree().get_nodes_in_group(RaftEnemy.GROUP):
+		if (node as RaftEnemy).is_strike_imminent(walker):
+			return true
+	return false
 
 
 func _process(_delta: float) -> void:

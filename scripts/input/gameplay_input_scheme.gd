@@ -6,7 +6,7 @@ extends RefCounted
 ## of the game asks "what is the player doing".
 ##
 ## The pad turns the camera with the right stick (X); the shoulder buttons belong to the chain
-## (`SwingInputScheme`). Parry has no input until it moves onto attack timing (docs/SWING_CONTROLS.md).
+## (`SwingInputScheme`), and parry is the accelerate press timed to an attack (`SwingControls`).
 ##
 ## Look is two actions because the two sources mean different things: the mouse reports a distance
 ## moved this frame (degrees per pixel), a stick or Q/E reports a rate (degrees per second).
