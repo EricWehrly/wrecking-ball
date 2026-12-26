@@ -18,6 +18,9 @@ extends Node3D
 ## from how hard). Wounds slow walking, spoil balance (bigger shoves), slow recovery and weaken the
 ## heel lock. `dodge` is a quick low hop along the surface. A `guard` answers strikes (the hero's
 ## whirl and parry).
+##
+## Just above the waterline a fighter digs their heels in (`edge_panic`): a creep back uphill, a
+## slower walk down and a harder-braked slide. A firm step or a big hit still puts them in.
 
 const WALKERS_GROUP := &"raft_walkers"
 ## Spin change per second at drive 1 on a raft of `REFERENCE_RAFT_MASS`; lighter rafts turn faster,
@@ -37,6 +40,17 @@ const CAMERA_UP_RATE := 6.0
 ## carries you this much further, and blows shove you this much harder.
 const OFF_CARRY := 2.0
 const OFF_SHOVE := 1.3
+## Panic starts this high above the water, as a share of the ball's radius.
+const PANIC_BAND := 0.3
+## At the waterline: the creep back uphill (m/s), the share of a downhill step lost, and the extra
+## braking on a downhill slide (times the usual friction).
+const DIG_IN_SPEED := 0.8
+const DIG_IN_STEP_RESIST := 0.4
+const DIG_IN_BRAKING := 1.0
+## The panicked lean back from the water at the waterline (radians), its wobble and how fast (Hz).
+const PANIC_TIP := deg_to_rad(14.0)
+const PANIC_WOBBLE := deg_to_rad(8.0)
+const PANIC_WOBBLE_HZ := 4.0
 ## Up-speed of a hop onto another ball (m/s), unless it has to climb higher.
 const LEAP_HOP_SPEED := 3.0
 ## Feet this close above another ball, and not rising away from it, land on it (m): fast skims
@@ -115,6 +129,7 @@ var _heels_locked := false
 var _tangle_factor := 1.0
 var _tangle_left := 0.0
 var _dodge_cooldown_left := 0.0
+var _panic_seconds := 0.0
 
 var wounds := Wounds.new()
 var guard: StrikeGuard
@@ -252,6 +267,30 @@ func body_radius() -> float:
 ## The raft the current (or last) flight left from.
 func takeoff_raft() -> RaftFrame:
 	return _takeoff_raft
+
+
+## 0 while the feet are well clear of the water (or airborne, or on a crate), rising to 1 at the
+## waterline. 0 again once under it: digging in saves nobody who is already in.
+func edge_panic() -> float:
+	if raft == null or airborne or not raft.rolls:
+		return 0.0
+	var clearance := global_position.y - water_level - WaterWaves.height_at_point(global_position)
+	if clearance <= 0.0:
+		return 0.0
+	return clampf(1.0 - clearance / (raft.radius * PANIC_BAND), 0.0, 1.0)
+
+
+## The panicked lean for the body model, in the walker's own space: back uphill, wobbling.
+func panic_tip() -> Basis:
+	var panic := edge_panic()
+	if panic <= 0.0:
+		return Basis.IDENTITY
+	var uphill := global_basis.orthonormalized().inverse() * RaftFrame.tangent(Vector3.UP, up())
+	var axis := Vector3.UP.cross(uphill)
+	if axis.length_squared() < 1e-8:
+		return Basis.IDENTITY
+	var wobble := PANIC_WOBBLE * sin(TAU * PANIC_WOBBLE_HZ * _panic_seconds)
+	return Basis(axis.normalized(), panic * (PANIC_TIP + wobble))
 
 
 ## 0 when steady, 1 while sliding at walking speed or faster; walking control fades by this much.
@@ -494,6 +533,7 @@ func walk(intent: Vector3, delta: float) -> void:
 	_stepping = intent.length() > 0.1
 	update_camera_up(delta)
 	_airborne_time = _airborne_time + delta if airborne else 0.0
+	_panic_seconds = _panic_seconds + delta if edge_panic() > 0.0 else 0.0
 	if airborne:
 		_fly(intent, delta)
 	elif jog_mode:
@@ -524,7 +564,12 @@ func _walk_shell(intent: Vector3, delta: float) -> void:
 	if _heels_locked and intent != Vector3.ZERO:
 		_heels_locked = false
 	var control := (1.0 - stagger()) * (_tangle_factor if is_tangled() else 1.0)
-	var surface_velocity := _drive_direction(intent, up_now) * walk_speed * wounds.walk_factor() * control + _slide
+	var step := _drive_direction(intent, up_now) * walk_speed * wounds.walk_factor() * control
+	var panic := edge_panic()
+	var downhill := RaftFrame.tangent(Vector3.DOWN, up_now)
+	step -= downhill * maxf(step.dot(downhill), 0.0) * DIG_IN_STEP_RESIST * panic
+	var braking := 1.0 + DIG_IN_BRAKING * panic if _slide.dot(downhill) > 0.0 else 1.0
+	var surface_velocity := step + _slide - downhill * DIG_IN_SPEED * panic
 	var before := global_position
 	var next := global_position + surface_velocity * delta
 	if not raft.holds(next):
@@ -534,7 +579,7 @@ func _walk_shell(intent: Vector3, delta: float) -> void:
 	global_position = raft.surface_point(next, height)
 	velocity = (global_position - before) / delta
 	var new_up := up()
-	_slide = RaftFrame.tangent(_slide, new_up) * move_toward(_slide.length(), 0.0, stagger_friction * wounds.recovery_factor() * delta)
+	_slide = RaftFrame.tangent(_slide, new_up) * move_toward(_slide.length(), 0.0, stagger_friction * wounds.recovery_factor() * braking * delta)
 	_turn_toward_camera(delta)
 
 

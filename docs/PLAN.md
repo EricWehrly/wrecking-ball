@@ -58,6 +58,7 @@ The pipeline works on this machine ([NOTES.md](../NOTES.md#characters-makehuman)
 - **Every enemy has its own spherical raft.** Chains for now; later typically cheaper stuff (see [enemy rafts](#enemy-rafts)).
 - **No health: it's sumo.** Nobody has a health bar (you, 2026-11-11). The point is to get them off their hill and keep yours the biggest. A hit is a shove: how hard you're hit sets how far you're pushed back, and a big enough hit staggers you (`RaftWalker.push`, `stagger()`).
 - **Touching the water loses the bout** (you, 2026-11-11), for you and for enemies alike. That's the sumo loss.
+- ✅ **Fighters feel the edge** (you, 2026-12-26; built the same day, numbers untuned). Just above the waterline a fighter digs their heels in: a creep back uphill, a slower walk down, a harder-braked slide, and a wobbling lean away from the water (`RaftWalker.edge_panic`). A firm step or a big hit still puts them in.
 - **Win or lose, you go through the gates into the next room.** The game adapts: lose and the next room goes a little easier, win and it goes a little harder. The dials are enemy count, variety, intelligence/competence, and coordination/tactics.
 - **The hero wears heels that lock into the chain links when she lands.** Landing plants her: momentum stops dead, so she can change direction. Blows unlock her feet, so a hit still shoves her normally. Built: `RaftWalker.locks_heels`, `heels_locked()`.
 - **Your raft can lose you.** You fall off before it reaches zero mass: below a minimum size there isn't enough shell to stand on.

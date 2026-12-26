@@ -55,9 +55,10 @@ func tick(delta: float) -> void:
 func _pose_model() -> void:
 	var local := walker.global_basis.orthonormalized().inverse() * lean
 	local.y = 0.0
+	var panic := walker.panic_tip()
 	if local.length_squared() < 1e-8:
-		model.transform = _rest
+		model.transform = Transform3D(panic * _rest.basis, _rest.origin)
 		return
 	var axis := Vector3.UP.cross(local.normalized())
 	var tip := Basis(axis, MAX_LEAN * minf(local.length(), 1.0))
-	model.transform = Transform3D(tip * _rest.basis, _rest.origin + local * HIP_SHIFT)
+	model.transform = Transform3D(panic * tip * _rest.basis, _rest.origin + local * HIP_SHIFT)

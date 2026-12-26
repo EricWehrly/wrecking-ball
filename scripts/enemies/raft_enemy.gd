@@ -783,7 +783,8 @@ func _process(_delta: float) -> void:
 	var grip := EnemyPoses.grip(_swing, _pose_phase(), _pose_amount(), aim_local)
 	_grip.transform = sized * grip
 	var aim_drop := clampf((EnemyPoses.SHOULDER.y - aim_local.y) * 0.25, -0.2, 0.35)
-	_lean.rotation.x = -(0.2 + aim_drop) * (1.0 if _strike_hold > 0.0 else 0.0)
+	var strike_dip := -(0.2 + aim_drop) * (1.0 if _strike_hold > 0.0 else 0.0)
+	_lean.basis = panic_tip() * Basis(Vector3.RIGHT, strike_dip)
 	if _off_hand != null:
 		_off_hand.transform = sized * EnemyPoses.off_hand(archetype.weapon, grip)
 
