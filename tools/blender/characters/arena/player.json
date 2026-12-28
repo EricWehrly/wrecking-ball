@@ -1,0 +1,6 @@
+{
+  "height_m": 1.82,
+  "body": {"gender": 1.0, "age": 0.5, "muscle": 0.85, "weight": 0.6, "proportions": 0.75, "height": 0.7},
+  "skin": {"color": [0.5271, 0.2542, 0.1221], "tris": 2400},
+  "teeth": {"tris": 400}
+}

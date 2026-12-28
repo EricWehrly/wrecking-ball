@@ -12,6 +12,8 @@ source .envrc                                                 # finds the Godot 
 etk godot --headless --path . --import                        # run until no script-class parse errors
 ```
 
+Worktrees can use the main checkout's assets instead of their own copies (`ETK_SHARE_ASSETS=1`, [shared assets](lib/edub-toolkit/docs/features/shared-assets.md)). Change an asset by writing a new file, never by writing into the old one.
+
 If `.envrc` can't find Godot, `export GODOT_CMD=/path/to/Godot_v4.7*_console.exe` first.
 
 ## Run / test
@@ -30,20 +32,17 @@ If `.envrc` can't find Godot, `export GODOT_CMD=/path/to/Godot_v4.7*_console.exe
 - Baseline copied from ball-o-guns `285d57e`: GUIDE input, Phantom Camera player rig, UI standard and theme, HUD/pause/settings/debug keys, persistence, ragdoll spike with three MakeHuman characters, enemy/wave basics. Bog-only systems (guns, dimensions, altar, save codec, track generator, rolling ball, hub, build menu) were removed 2026-11-11 and `Bog*` renamed to `Wb*`.
 - Built: `RaftFrame`/`RaftWalker` (`scripts/raft/`), `SwingSim`/`WreckingRig`/`SwingDemo` (`scripts/swing/`), `SwingInputScheme` (GUIDE), `RaftLinks`/`RaftStrikes` (links knocked out and sprayed where the ball passes), VFX (`scripts/vfx/`), arena (`scripts/environment/`, `scenes/environment/drowned_colosseum.tscn`), characters (`assets/characters/arena/`, [docs/CHARACTERS.md](docs/CHARACTERS.md)); the player is posed by `TwoBoneIK3D` (`PlayerCharacter`).
 - UI text sits on backed panels (the scene-sky contrast check was dropped 2026-11-11).
-- Toolkit pinned at `831acbe` (same as bog and roller).
 
 ## Characters (MakeHuman)
 
-Verified on this machine 2026-11-08: Blender 5.0.1 (`C:/Program Files/Blender Foundation/Blender 5.0/blender.exe`) with MPFB2 from `lairwright/.blender-ext` and the shared CC0 assets in `Games/assets/makehuman/system` generate a rigged, decimated `.glb` headless in about 30 s:
+Built by the toolkit's human builder (`lib/edub-toolkit/docs/tools/blender/mpfb-human.md`), from one data file per character in `tools/blender/characters/` `[shared-human]`:
 
 ```bash
-G=/c/FilePrograms/Syncthing/Games
-BLENDER_USER_EXTENSIONS=$G/lairwright/.blender-ext/extensions BLENDER_USER_CONFIG=$G/lairwright/.blender-ext/config \
-MH_SYSTEM_ASSETS=$G/assets/makehuman/system \
-"/c/Program Files/Blender Foundation/Blender 5.0/blender.exe" --background --python tools/blender/gen_humans.py -- bruiser
+source .envrc
+blender.sh addons/edub_toolkit/blender/mh_human.py assets/characters tools/blender/characters/*.json
+blender.sh gen_arena_humans.py   # the six arena fighters and their gear: docs/CHARACTERS.md
+etk godot --headless --path . --import
 ```
-
-Technique: `lib/edub-toolkit/docs/tools/blender/mpfb-human.md`.
 
 ---
 **Signature**: O2

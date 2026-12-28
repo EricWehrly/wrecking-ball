@@ -5,7 +5,7 @@
 # The image is a pinned, published one (tag == Blender version), not built here.
 services:
   blender:
-    image: linuxserver/blender:5.2.2
+    image: linuxserver/blender:5.3.1
     entrypoint: ["blender"]
     working_dir: /workspace
     volumes:
@@ -15,7 +15,4 @@ services:
       - ${MH_ASSETS_DIR:-./.blender-ext/assets}:/makehuman-assets:ro
     environment:
       - PYTHONUNBUFFERED=1
-      # MPFB2 lives in the bind-mounted project dir; `run --rm` would lose it from the container every run.
-      - BLENDER_USER_EXTENSIONS=/workspace/.blender-ext/extensions
-      - BLENDER_USER_CONFIG=/workspace/.blender-ext/config
       - MH_SYSTEM_ASSETS=/makehuman-assets/system

@@ -731,6 +731,8 @@ def build(name):
     os.makedirs(OUT_DIR, exist_ok=True)
     out = os.path.join(OUT_DIR, name + ".glb")
     bpy.ops.object.select_all(action="SELECT")
+    if os.path.exists(out):
+        os.remove(out)  # worktrees share assets by hard link: never write into the old file
     bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", use_selection=True, export_yup=True,
                               export_image_format="AUTO", export_apply=False)
     patch_glb(out, {"net"} if "net" in keys else set())
@@ -904,6 +906,8 @@ def main():
             reports = {r["name"]: r for r in json.load(handle)}
     for name in names:
         reports[name] = build(name)
+    if os.path.exists(report_path):
+        os.remove(report_path)
     with open(report_path, "w", encoding="utf-8") as handle:
         json.dump([reports[n] for n in WEAPONS if n in reports], handle, indent=1)
 

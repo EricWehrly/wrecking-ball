@@ -1,0 +1,10 @@
+{
+  "height_m": 1.05,
+  "body": {"gender": 0.0, "age": 0.35, "muscle": 0.55, "weight": 0.35, "proportions": 0.6, "height": 0.18},
+  "skin": {"color": [0.86, 0.66, 0.52], "tris": 2200},
+  "clothes": [
+    {"asset": "female_sportsuit01", "color": [0.16, 0.38, 0.6], "tris": 1500},
+    {"asset": "shoes05", "color": [0.85, 0.85, 0.82], "tris": 260}
+  ],
+  "teeth": {"tris": 400}
+}

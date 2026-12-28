@@ -3,7 +3,7 @@ extends GutTest
 
 const HUMAN := "res://assets/characters/bruiser.glb"
 const MAP := "res://resources/ragdoll/game_engine_to_humanoid_11.tres"
-const SKELETON_BONES := 53
+const SKELETON_BONES := 56
 
 var _world: Node3D
 

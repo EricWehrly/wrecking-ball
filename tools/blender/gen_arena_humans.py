@@ -1,11 +1,11 @@
-"""The arena cast (player, thug, netter, brute, shieldman, spearman): MakeHuman bodies on the UE4-named `game_engine` rig with modelled
-hot-climate gladiator gear, as skinned .glb files.
+"""The arena cast (player, thug, netter, brute, shieldman, spearman): the toolkit's MakeHuman humans (mh_human) in
+modelled hot-climate gladiator gear, as skinned .glb files.
 
-    blender --background --python gen_arena_humans.py [-- player thug ...]   build (all six by default)
-    blender --background --python gen_arena_humans.py -- --preview           Workbench renders of the built .glb files
+    blender.sh gen_arena_humans.py [player thug ...]   build (all six by default)
+    blender.sh gen_arena_humans.py --preview           Workbench renders of the built .glb files
 
-Writes assets/characters/arena/<name>.glb and arena_report.json; previews go to logs/blender/arena/. Run from the
-project root with MPFB2 and the CC0 system assets set up (NOTES.md, "Characters (MakeHuman)"). docs/CHARACTERS.md.
+Each body is characters/arena/<name>.json; its gear is gear_<name> here. Writes assets/characters/arena/<name>.glb;
+previews go to logs/blender/arena/. Setup: lib/edub-toolkit/docs/tools/blender/mpfb-human.md. docs/CHARACTERS.md.
 
 Most gear is a *body shell*: body faces picked by bone, height or a plane band, copied, cut clean along parallel
 planes (`Bands`), pushed out along the normals and closed with a rim back to the skin. Shell vertices are body
@@ -13,7 +13,6 @@ vertices, so they carry the body's own skin weights and deform with it. Body fac
 deleted from the body. Blender space while building: +Z up, the face looks toward -Y, feet at z=0, the character's
 right side is -X.
 """
-import json
 import math
 import os
 import sys
@@ -24,7 +23,11 @@ from mathutils import Euler, Matrix, Vector
 from mathutils.bvhtree import BVHTree
 from mathutils.kdtree import KDTree
 
-ASSETS_DIR = os.path.abspath(os.environ.get("MH_SYSTEM_ASSETS", ".blender-ext/assets/system"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "addons", "edub_toolkit", "blender"))
+import mh_character  # noqa: E402
+import mh_human  # noqa: E402
+
+DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "characters", "arena")
 OUT_DIR = os.path.abspath("assets/characters/arena")
 PREVIEW_DIR = os.path.abspath("logs/blender/arena")
 CAST = ["player", "thug", "netter", "brute", "shieldman", "spearman"]
@@ -32,7 +35,7 @@ MARGIN = 0.035
 
 PALETTE = {
     "linen": "#E8DEC6", "linen_dirty": "#BFA982", "leather": "#8E5B32", "leather_dark": "#4E321D",
-    "bronze": "#B5843C", "hair_dark": "#24180F", "hair_brown": "#4B3020", "eye": "#140E0A",
+    "bronze": "#B5843C", "hair_dark": "#24180F", "hair_brown": "#4B3020",
     "accent_player": "#D9A21E", "accent_thug": "#A3302A", "accent_netter": "#23858A", "accent_brute": "#5B3478",
     "accent_shieldman": "#2F57A3", "accent_spearman": "#5E8A34",
 }
@@ -40,6 +43,7 @@ PALETTE = {
 TORSO = {"pelvis", "spine_01", "spine_02", "spine_03", "clavicle_l", "clavicle_r"}
 HIPS = {"pelvis", "spine_01", "spine_02", "thigh_l", "thigh_r"}
 UP = Vector((0, 0, 1))
+FACE_BONES = set(mh_human.FACE_BONES.values())
 
 
 def log(*args):
@@ -153,7 +157,8 @@ class Body:
             for i in vids:
                 self.vert_faces.setdefault(i, []).append(poly.index)
                 for bone, weight in self.weights[i].items():
-                    totals[bone] = totals.get(bone, 0.0) + weight
+                    key = "head" if bone in FACE_BONES else bone  # gear is picked by region; the chin is head
+                    totals[key] = totals.get(key, 0.0) + weight
             dominant = max(totals, key=totals.get) if totals else ""
             self.faces[poly.index] = (poly.center.copy(), poly.normal.copy(), dominant, vids)
         self.bvh = BVHTree.FromPolygons(self.coords, [f[3] for f in self.faces.values()])
@@ -217,13 +222,14 @@ class Body:
         obj = self.base.copy()
         obj.data = self.base.data.copy()
         obj.name = obj.data.name = "%s_%s" % (self.name, label)
+        obj.shape_key_clear()  # gear has no face shapes, and vertex edits would miss the keys
         obj.modifiers.clear()
         obj.parent = None
         obj.data.materials.clear()
         bpy.context.scene.collection.objects.link(obj)
         return obj
 
-    def shell(self, label, faces, offset, color, tris=None, cover=False, rim=True, bands=()):
+    def shell(self, label, faces, offset, color, tris=None, cover=False, rim=True, bands=(), flatten=None):
         if not faces:
             log("WARNING empty shell", self.name, label)
             return None
@@ -240,6 +246,15 @@ class Body:
             outside = [f for f in bm.faces if not all(b.contains(f.calc_center_median()) for b in bands)]
             bmesh.ops.delete(bm, geom=outside, context="FACES")
             bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+        if flatten:  # tight relief (nipples) folds over itself when offset along normals, leaving holes
+            deform = bm.verts.layers.deform.verify()
+            group = self.group_index[flatten]
+            bumps = {v for v in bm.verts if group in v[deform]}
+            for _ in range(2):
+                bumps |= {e.other_vert(v) for v in list(bumps) for e in v.link_edges}
+            for _ in range(10):
+                bmesh.ops.smooth_vert(bm, verts=list(bumps), factor=0.5, use_axis_x=True, use_axis_y=True,
+                                      use_axis_z=True)
         bm.normal_update()
         originals = [(v, v.normal.copy()) for v in bm.verts]
         if rim:
@@ -255,7 +270,7 @@ class Body:
         return self.add(obj, color, tris)
 
     def helper(self, label, group, color, tris=None, keep=None):
-        """A MakeHuman helper mesh (eyes, skirt) kept as its own part; `keep(face_center)` trims it."""
+        """A MakeHuman helper mesh (skirt) kept as its own part; `keep(face_center)` trims it."""
         index = self.group_index[group]
         obj = self.copy_base(label)
         bm = bmesh.new()
@@ -284,11 +299,6 @@ class Body:
                     group = obj.vertex_groups.get(name) or obj.vertex_groups.new(name=name)
                     group.add([vertex.index], weight, "REPLACE")
         return self.add(obj, color, tris)
-
-    def rigid_weights(self, obj, bone):
-        for group in list(obj.vertex_groups):
-            obj.vertex_groups.remove(group)
-        obj.vertex_groups.new(name=bone).add(range(len(obj.data.vertices)), 1.0, "REPLACE")
 
     def skirt_weights(self, obj, top_z, hem_z):
         """Pelvis at the waist blending toward the thigh on each side at the hem, split smoothly at the centre."""
@@ -336,12 +346,6 @@ def sphere(center, radii, segments=8, rings=6):
 
 
 # Shared gear ---------------------------------------------------------------------------------------------------------
-
-def eyes(body):
-    for side in ("l", "r"):
-        part = body.helper("eye_" + side, "helper-%s-eye" % side, "eye", tris=48)
-        body.rigid_weights(part, "head")
-
 
 def cropped_hair(body, color, offset=0.009, nape=True):
     head_y = body.bone("head")[0].y
@@ -501,7 +505,6 @@ def skirt(body, color, hem_t, offset=0.0, tris=260):
 
 def gear_player(body):
     s = body.scale
-    eyes(body)
     cropped_hair(body, "hair_dark")
     loincloth(body, "linen")
     skirt(body, "linen", 0.30, offset=0.012)
@@ -527,7 +530,6 @@ def gear_player(body):
 
 def gear_thug(body):
     s = body.scale
-    eyes(body)
     cropped_hair(body, "hair_brown", nape=False)
     beard(body, "hair_brown")
     loincloth(body, "linen_dirty")
@@ -548,7 +550,6 @@ def gear_thug(body):
 
 def gear_netter(body):
     s = body.scale
-    eyes(body)
     cropped_hair(body, "hair_dark")
     head = body.bone("head")[0]
     body.primitive("bun", sphere(Vector((0, head.y + 0.088 * s, head.z + 0.055 * s)), (0.042 * s, 0.04 * s, 0.038 * s)),
@@ -572,7 +573,6 @@ def gear_netter(body):
 
 def gear_brute(body):
     s = body.scale
-    eyes(body)
     beard(body, "hair_dark")
     loincloth(body, "linen_dirty", offset=0.012)
     belt_z = body.belt_z()
@@ -614,7 +614,6 @@ def gear_brute(body):
 
 def gear_shieldman(body):
     s = body.scale
-    eyes(body)
     loincloth(body, "linen")
     skirt(body, "accent_shieldman", 0.36, offset=0.014)
     belt_z = belt(body, "leather", 0.07, 0.034)
@@ -624,7 +623,7 @@ def gear_shieldman(body):
     front = Bands((0, spine_y, 0), Vector((0, -1, 0)), [(-0.015 * s, 5.0)])
     plate = [Bands.z(belt_z + 0.03 * s, nipple_z + 0.085 * s), front]
     body.shell("cuirass", body.select(lambda i, c, n, d: d in TORSO, plate), 0.024, "bronze", tris=420, cover=True,
-               bands=plate)
+               bands=plate, flatten="nipple")
     body.shell("cuirass_skirt", body.select(lambda i, c, n, d: d in TORSO, [Bands.z(belt_z + 0.03 * s, belt_z + 0.075 * s)]),
                0.032, "leather_dark", tris=140, bands=[Bands.z(belt_z + 0.03 * s, belt_z + 0.075 * s)])
     brow = body.brow_z()
@@ -650,7 +649,6 @@ def gear_shieldman(body):
 
 def gear_spearman(body):
     s = body.scale
-    eyes(body)
     cropped_hair(body, "hair_dark")
     loincloth(body, "linen_dirty")
     skirt(body, "accent_spearman", 0.30, offset=0.012)
@@ -682,44 +680,10 @@ def gear_spearman(body):
     sandals(body, "leather", lacing=False)
 
 
-CHARACTERS = {
-    "player": {
-        "height_m": 1.82, "skin": "#C08A62", "body_tris": 2400, "gear": gear_player,
-        "macro": {"gender": 1.0, "age": 0.5, "muscle": 0.85, "weight": 0.6, "proportions": 0.75, "height": 0.7},
-    },
-    "thug": {
-        "height_m": 1.68, "skin": "#A56B47", "body_tris": 2400, "gear": gear_thug,
-        "macro": {"gender": 0.9, "age": 0.42, "muscle": 0.62, "weight": 0.45, "proportions": 0.35, "height": 0.4},
-    },
-    "netter": {
-        "height_m": 1.74, "skin": "#D4A27C", "body_tris": 2300, "gear": gear_netter,
-        "macro": {"gender": 0.2, "age": 0.4, "muscle": 0.6, "weight": 0.25, "proportions": 0.8, "height": 0.6},
-    },
-    "brute": {
-        "height_m": 1.9, "skin": "#7C4E34", "body_tris": 2300, "gear": gear_brute,
-        "macro": {"gender": 1.0, "age": 0.6, "muscle": 0.75, "weight": 1.0, "proportions": 0.3, "height": 0.9},
-    },
-    "shieldman": {
-        "height_m": 1.72, "skin": "#B07650", "body_tris": 2300, "gear": gear_shieldman,
-        "macro": {"gender": 1.0, "age": 0.5, "muscle": 0.8, "weight": 0.7, "proportions": 0.3, "height": 0.35},
-    },
-    "spearman": {
-        "height_m": 1.84, "skin": "#C99572", "body_tris": 2300, "gear": gear_spearman,
-        "macro": {"gender": 1.0, "age": 0.35, "muscle": 0.45, "weight": 0.2, "proportions": 0.7, "height": 0.8},
-    },
+GEAR = {
+    "player": gear_player, "thug": gear_thug, "netter": gear_netter, "brute": gear_brute,
+    "shieldman": gear_shieldman, "spearman": gear_spearman,
 }
-
-
-def strip_body(base, body_index, cover):
-    """Delete covered faces, then the MakeHuman helper geometry (everything outside the `body` vertex group)."""
-    bm = bmesh.new()
-    bm.from_mesh(base.data)
-    bm.faces.ensure_lookup_table()
-    bmesh.ops.delete(bm, geom=[bm.faces[i] for i in sorted(cover)], context="FACES")
-    layer = bm.verts.layers.deform.active
-    bmesh.ops.delete(bm, geom=[v for v in bm.verts if body_index not in v[layer] or not v.link_faces], context="VERTS")
-    bm.to_mesh(base.data)
-    bm.free()
 
 
 def join(objects, name):
@@ -732,66 +696,28 @@ def join(objects, name):
     return objects[0]
 
 
-def build(name, spec):
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    bpy.ops.preferences.addon_enable(module="bl_ext.user_default.mpfb")
-    from bl_ext.user_default.mpfb.services.humanservice import HumanService
-    from bl_ext.user_default.mpfb.services.rigservice import RigService
-    from bl_ext.user_default.mpfb.services.targetservice import TargetService
+def build(name):
+    _, character = mh_character.load(os.path.join(DATA_DIR, name + ".json"))
 
-    macro = TargetService.get_default_macro_info_dict()
-    macro.update(spec["macro"])
-    base = HumanService.create_human(mask_helpers=False, feet_on_ground=False, macro_detail_dict=macro)
-    TargetService.bake_targets(base)
-    bpy.context.view_layer.objects.active = base
-    if base.data.shape_keys:
-        bpy.ops.object.shape_key_remove(all=True, apply_mix=True)
-    body_index = base.vertex_groups["body"].index
-    lowest = min(v.co.z for v in base.data.vertices if body_index in [g.group for g in v.groups])
-    base.location.z = -lowest
-    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
-    natural_height = max(v.co.z for v in base.data.vertices if body_index in [g.group for g in v.groups])
-    factor = spec["height_m"] / natural_height
-    base.scale = (factor, factor, factor)
-    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    def dress(base, arm):
+        body = Body(name, base, arm, base.vertex_groups["body"].index, character["height_m"])
+        GEAR[name](body)
+        bm = bmesh.new()
+        bm.from_mesh(base.data)
+        bm.faces.ensure_lookup_table()
+        bmesh.ops.delete(bm, geom=[bm.faces[i] for i in sorted(body.cover)], context="FACES")
+        bm.to_mesh(base.data)
+        bm.free()
+        for obj, tris in body.parts:
+            decimate_to(obj, tris)
+        return [(join([obj for obj, _ in body.parts], name + "_gear"), 0)]
 
-    arm = HumanService.add_builtin_rig(base, "game_engine", import_weights=True)
-    body = Body(name, base, arm, body_index, spec["height_m"])
-    spec["gear"](body)
-
-    strip_body(base, body_index, body.cover)
-    for group in [g.name for g in base.vertex_groups if g.name not in body.bone_names]:
-        base.vertex_groups.remove(base.vertex_groups[group])
-    base.name = base.data.name = name + "_body"
-    arm.name = name + "_rig"
-    base.data.materials.clear()
-    base.data.materials.append(body.materials.get("skin", spec["skin"], rough=0.8, double_sided=False))
-
-    report = {"name": name, "height_m": spec["height_m"], "natural_height_m": round(natural_height, 3),
-              "covered_faces": len(body.cover)}
-    report["body_tris"] = decimate_to(base, spec["body_tris"])
-    parts = {}
-    for obj, tris in body.parts:
-        parts[obj.name[len(name) + 1:]] = decimate_to(obj, tris)
-    report["gear_parts_tris"] = parts
-    gear = join([obj for obj, _ in body.parts], name + "_gear")
-    report["gear_tris"] = triangle_count(gear)
-    for obj in (base, gear):
-        obj.parent = arm
-        RigService.ensure_armature_modifier(obj, arm)
-
-    bpy.ops.object.select_all(action="DESELECT")
-    for obj in (base, arm, gear):
-        obj.select_set(True)
-    out = os.path.join(OUT_DIR, name + ".glb")
-    bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", use_selection=True, export_apply=False,
-                              export_skins=True, export_yup=True, export_morph=False)
-    report["total_tris"] = report["body_tris"] + report["gear_tris"]
-    report["bytes"] = os.path.getsize(out)
-    report["bones"] = len(arm.data.bones)
-    report["materials"] = sorted(m.name for m in body.materials.cache.values())
-    log(json.dumps(report))
-    return report
+    arm, objects = mh_human.build(name, character, dress)
+    objects[0].data.materials[0].use_backface_culling = True
+    path = os.path.join(OUT_DIR, name + ".glb")
+    mh_human.export(path, arm, objects)
+    log(name, "bones", len(arm.data.bones), "tris", {o.name: triangle_count(o) for o in objects},
+        "bytes", os.path.getsize(path))
 
 
 # Preview -------------------------------------------------------------------------------------------------------------
@@ -878,17 +804,8 @@ def main():
     if "--preview" in argv:
         preview([a for a in argv if a != "--preview"])
         return
-    names = argv or CAST
-    os.makedirs(OUT_DIR, exist_ok=True)
-    report_path = os.path.join(OUT_DIR, "arena_report.json")
-    reports = {}
-    if os.path.isfile(report_path):
-        with open(report_path, encoding="utf-8") as handle:
-            reports = {r["name"]: r for r in json.load(handle)}
-    for name in names:
-        reports[name] = build(name, CHARACTERS[name])
-    with open(report_path, "w", encoding="utf-8") as handle:
-        json.dump([reports[n] for n in CAST if n in reports], handle, indent=1)
+    for name in argv or CAST:
+        build(name)
 
 
 main()

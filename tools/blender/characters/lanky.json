@@ -1,0 +1,10 @@
+{
+  "height_m": 1.45,
+  "body": {"gender": 0.85, "age": 0.65, "muscle": 0.1, "weight": 0.05, "proportions": 0.15, "height": 1.0},
+  "skin": {"color": [0.45, 0.31, 0.22], "tris": 2200},
+  "clothes": [
+    {"asset": "male_worksuit01", "color": [0.82, 0.62, 0.15], "tris": 1500},
+    {"asset": "shoes01", "color": [0.22, 0.14, 0.08], "tris": 260}
+  ],
+  "teeth": {"tris": 400}
+}

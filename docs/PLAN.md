@@ -82,7 +82,7 @@ The pipeline works on this machine ([NOTES.md](../NOTES.md#characters-makehuman)
 - **Right stick:** the chain hand, as an absolute offset inside arm reach (deflection = hand position), so circling the stick spins the ball by hand.
 - `RT` = the swing button (spin, launch), `A` = jump, `LB`/`RB` turn the camera (the right stick is the hand's now). On keyboard and mouse, jump is `Space`.
 - Built 2026-11-11 (`MOVE_RESPONSE_EXPONENT` = 1.8). During a launch the right stick's y tips the sweep instead of moving the hand.
-- Tests drive it through the existing GUIDE test driver (`tests/unit/input_driver.gd`).
+- Tests drive it through the existing GUIDE test driver (the toolkit's `TestInputDriver`).
 
 ### Swing changes (your answers 3 and 4)
 

@@ -84,7 +84,7 @@ Verdict: both fit. Nothing needed working around; the items below are surprises,
 
 - **Context:** testing input headless.
   **Issue:** GUIDE drops pad events from a device it does not know is connected, so injected pad events do nothing in CI. Key state is applied at the end of a frame, so a test waits two process frames; mouse delta is visible for one frame only.
-  **Solution:** `tests/unit/input_driver.gd` (`TestInputDriver`) connects a virtual stick (`GUIDE._input_state.connect_virtual_stick`) and injects through `GUIDE.inject_input`. It reaches a private field, which belongs next to `GuideInternals`.
+  **Solution:** the toolkit's `TestInputDriver` connects a virtual stick (`GUIDE._input_state.connect_virtual_stick`) and injects through `GUIDE.inject_input`. It reaches a private field, which belongs next to `GuideInternals`.
   **Scope:** every GUIDE test suite; promotion candidate.
 
 - **Context:** WASD as a 2D `move` action.
